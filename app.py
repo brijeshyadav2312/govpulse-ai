@@ -7,7 +7,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -17,7 +17,7 @@ from src.gemini_engine import GeminiJobEngine
 from src.matcher import explain_jobs_for_profile, match_jobs_for_profile
 from src.models import UserProfile
 from src.rss_fetcher import RawFeedItem, fetch_page_text, fetch_rss_items
-from src.verifier import resolve_logo_url, verify_batch_concurrently
+from src.verifier import discover_direct_logo, resolve_logo_domain, verify_batch_concurrently
 
 load_dotenv()
 
@@ -76,9 +76,12 @@ def api_matched_jobs(profile_id: str) -> dict:
     active_jobs = repo.get_all_active_jobs()
     eligible, blocked = explain_jobs_for_profile(profile, active_jobs)
     for item in eligible + blocked:
-        item["logo_url"] = resolve_logo_url(
-            item.get("official_url", ""), item.get("apply_url", "")
+        domain = resolve_logo_domain(
+            item.get("organization", ""),
+            item.get("official_url", ""),
+            item.get("apply_url", ""),
         )
+        item["logo_url"] = f"/api/logo?domain={domain}" if domain else ""
     return {
         "profile": profile.model_dump(),
         "total_active_in_db": len(active_jobs),
@@ -87,6 +90,21 @@ def api_matched_jobs(profile_id: str) -> dict:
         "jobs": eligible,
         "blocked": blocked,
     }
+
+
+@app.get("/api/logo")
+def api_org_logo(domain: str):
+    clean = domain.strip().lower()
+    if not clean or "/" in clean or " " in clean:
+        raise HTTPException(status_code=400, detail="Invalid domain")
+    repo = get_repo()
+    cached = repo.get_cached_logo(clean)
+    if cached is None:
+        cached = discover_direct_logo(clean)
+        repo.save_cached_logo(clean, cached)
+    if not cached:
+        raise HTTPException(status_code=404, detail="Logo not found")
+    return RedirectResponse(url=cached, status_code=302)
 
 
 @app.post("/api/jobs/{job_id}/ask")

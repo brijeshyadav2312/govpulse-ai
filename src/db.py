@@ -132,6 +132,12 @@ class JobRepository:
                     preferred_state TEXT NOT NULL DEFAULT 'All India',
                     updated_at TEXT NOT NULL
                 );
+
+                CREATE TABLE IF NOT EXISTS org_logos (
+                    domain TEXT PRIMARY KEY,
+                    logo_url TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
                 """
             )
             cols = {
@@ -375,3 +381,24 @@ class JobRepository:
             include_competitive_exams=bool(row["include_competitive_exams"]),
             preferred_state=row["preferred_state"],
         )
+
+    def get_cached_logo(self, domain: str) -> str | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT logo_url FROM org_logos WHERE domain = ?", (domain,)
+            ).fetchone()
+            return row["logo_url"] if row else None
+
+    def save_cached_logo(self, domain: str, logo_url: str) -> None:
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO org_logos (domain, logo_url, updated_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(domain) DO UPDATE SET
+                    logo_url = excluded.logo_url,
+                    updated_at = excluded.updated_at
+                """,
+                (domain, logo_url, now),
+            )

@@ -1,0 +1,157 @@
+"""Unit and API tests for 2-stage eligibility matching and FastAPI endpoints."""
+
+from datetime import date
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from app import app
+from src.db import JobRepository
+from src.matcher import match_jobs_for_profile
+from src.models import JobOpening, UserProfile
+
+
+def _seed_sample_jobs(repo: JobRepository) -> None:
+    ref = date(2026, 12, 9)
+    jobs = [
+        JobOpening(
+            organization="ONGC",
+            org_type="PSU",
+            post_title="IT Officer (Software Developer)",
+            role_level="Officer",
+            domains=["IT/Software"],
+            advt_number="ONGC/IT/2026",
+            total_vacancies="40",
+            qualification="B.Tech in IT/CS with 2 years experience",
+            age_limit="Max 30 years",
+            min_age=21,
+            max_age_general=30,
+            min_experience_years=2.0,
+            eligible_degrees=["BTech", "MTech", "MCA"],
+            eligible_branches=["IT_CS"],
+            requires_gate=False,
+            is_competitive_exam=False,
+            last_date="2026-12-31",
+            official_url="https://ongcindia.com/it",
+            summary="ONGC IT Officer recruitment.",
+        ),
+        JobOpening(
+            organization="IOCL",
+            org_type="PSU",
+            post_title="Chemical Engineer Trainee",
+            role_level="GET",
+            domains=["Chemical"],
+            advt_number="IOCL/CHEM/2026",
+            total_vacancies="60",
+            qualification="B.Tech Chemical",
+            age_limit="Max 26 years",
+            min_age=21,
+            max_age_general=26,
+            min_experience_years=0.0,
+            eligible_degrees=["BTech"],
+            eligible_branches=["Chemical"],
+            requires_gate=False,
+            is_competitive_exam=False,
+            last_date="2026-12-31",
+            official_url="https://iocl.com/chem",
+            summary="IOCL Chemical Engineer opening.",
+        ),
+        JobOpening(
+            organization="SSC",
+            org_type="Central Gov",
+            post_title="SSC CGL 2026",
+            role_level="Officer",
+            domains=["UPSC/SSC/PCS"],
+            advt_number="SSC/CGL/2026",
+            total_vacancies="8000",
+            qualification="Any Graduate",
+            age_limit="18-30 years",
+            min_age=18,
+            max_age_general=30,
+            min_experience_years=0.0,
+            eligible_degrees=["AnyGraduate"],
+            eligible_branches=["All"],
+            requires_gate=False,
+            is_competitive_exam=True,
+            last_date="2026-12-31",
+            official_url="https://ssc.gov.in/cgl",
+            summary="Combined Graduate Level Examination.",
+        ),
+    ]
+    for j in jobs:
+        repo.upsert_job(j, "test", today=ref, trust_level="VERIFIED")
+
+
+def test_matcher_filters_by_stream_age_and_competitive_toggle(tmp_path: Path) -> None:
+    repo = JobRepository(tmp_path / "match.db")
+    _seed_sample_jobs(repo)
+    active = repo.get_all_active_jobs(today=date(2026, 12, 9))
+
+    # B.Tech IT, 3 yrs exp, Age 28, competitive exams OFF
+    it_profile = UserProfile(
+        name="Brijesh",
+        age=28,
+        category="General",
+        degree="BTech",
+        stream="IT_CS",
+        experience_years=3.0,
+        has_gate_score=False,
+        interests=["PSU", "Central Gov"],
+        include_competitive_exams=False,
+    )
+    matched = match_jobs_for_profile(it_profile, active, today=date(2026, 12, 9))
+    assert [m["organization"] for m in matched] == ["ONGC"]
+
+    # Turn competitive exams ON -> should now include SSC CGL too
+    it_profile_with_comp = it_profile.model_copy(update={"include_competitive_exams": True})
+    matched_comp = match_jobs_for_profile(it_profile_with_comp, active, today=date(2026, 12, 9))
+    assert [m["organization"] for m in matched_comp] == ["ONGC", "SSC"]
+
+    # Chemical engineer age 28, OBC (+3 yrs relaxation -> effective max 29 >= 28)
+    chem_obc = UserProfile(
+        name="Asha",
+        age=28,
+        category="OBC",
+        degree="BTech",
+        stream="Chemical",
+        experience_years=0.0,
+        interests=["PSU"],
+        include_competitive_exams=False,
+    )
+    matched_chem = match_jobs_for_profile(chem_obc, active, today=date(2026, 12, 9))
+    assert [m["organization"] for m in matched_chem] == ["IOCL"]
+
+
+def test_fastapi_profile_and_matched_endpoint(tmp_path: Path, monkeypatch) -> None:
+    db_file = tmp_path / "api.db"
+    monkeypatch.setenv("JOBSEARCH_DB_PATH", str(db_file))
+    repo = JobRepository(db_file)
+    _seed_sample_jobs(repo)
+
+    client = TestClient(app)
+    res_home = client.get("/")
+    assert res_home.status_code == 200
+    assert "GovPulse AI" in res_home.text
+
+    res_prof = client.post(
+        "/api/profile",
+        json={
+            "name": "Brijesh",
+            "age": 28,
+            "category": "General",
+            "degree": "BTech",
+            "stream": "IT_CS",
+            "experience_years": 3,
+            "has_gate_score": False,
+            "interests": ["PSU", "Central Gov"],
+            "include_competitive_exams": True,
+        },
+    )
+    assert res_prof.status_code == 200
+    pid = res_prof.json()["profile_id"]
+
+    res_match = client.get(f"/api/jobs/matched?profile_id={pid}")
+    assert res_match.status_code == 200
+    data = res_match.json()
+    assert data["matched_count"] == 2
+    assert data["jobs"][0]["organization"] == "ONGC"

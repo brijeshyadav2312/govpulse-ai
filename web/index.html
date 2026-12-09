@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GovPulse AI — Personalized Gov & PSU Job Search</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
+  <!-- Top Nav -->
+  <header class="border-b border-slate-800 bg-slate-900/70 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="h-9 w-9 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white shadow">G</div>
+        <div>
+          <h1 class="font-semibold text-base leading-tight">GovPulse AI</h1>
+          <p class="text-xs text-slate-400">Targeted Indian Gov, PSU &amp; Exam Finder</p>
+        </div>
+      </div>
+      <div id="nav-actions" class="hidden flex items-center gap-2">
+        <button onclick="refreshJobs()" id="btn-refresh"
+          class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+          ↻ Scan Latest Jobs
+        </button>
+        <button onclick="openOnboarding(true)"
+          class="px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition">
+          Edit Profile
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-8">
+    <!-- Dynamic Onboarding Wizard -->
+    <section id="onboarding-section" class="max-w-2xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
+      <div class="mb-6">
+        <span class="inline-block px-2.5 py-1 text-xs font-medium rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 mb-3">
+          Smart Eligibility Setup
+        </span>
+        <h2 class="text-2xl font-bold text-white">Find Gov &amp; PSU jobs tailored to you</h2>
+        <p class="text-sm text-slate-400 mt-1">
+          Answer a few quick questions so we filter out irrelevant notifications and show only openings you actually qualify for.
+        </p>
+      </div>
+
+      <form id="profile-form" class="space-y-6" onsubmit="submitProfile(event)">
+        <!-- Step 1: Formal Info -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-1">
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Your Name</label>
+            <input type="text" id="inp-name" required placeholder="e.g., Brijesh"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Age (Years)</label>
+            <input type="number" id="inp-age" required min="16" max="65" value="28"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Category (Age Relaxation)</label>
+            <select id="inp-category"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500">
+              <option value="General">General / UR</option>
+              <option value="OBC">OBC-NCL (+3 yrs)</option>
+              <option value="SC">SC (+5 yrs)</option>
+              <option value="ST">ST (+5 yrs)</option>
+              <option value="PwBD">PwBD (+10 yrs)</option>
+              <option value="Ex-Serviceman">Ex-Serviceman (+5 yrs)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Step 2: Degree + Conditional Stream -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Highest Qualification</label>
+            <select id="inp-degree" onchange="handleDegreeChange()"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500">
+              <option value="BTech">B.Tech / B.E.</option>
+              <option value="MTech">M.Tech / M.E.</option>
+              <option value="Diploma">Engineering Diploma</option>
+              <option value="MCA">MCA / M.Sc (CS/IT)</option>
+              <option value="MBA">MBA / PGDM</option>
+              <option value="AnyGraduate">B.Sc / B.Com / B.A. (Graduate)</option>
+              <option value="12th">12th Pass</option>
+              <option value="10th">10th / ITI</option>
+              <option value="LLB">LLB (Law)</option>
+              <option value="MBBS">MBBS / Medical</option>
+            </select>
+          </div>
+
+          <div id="stream-wrapper">
+            <label id="stream-label" class="block text-xs font-medium text-slate-300 mb-1.5">Engineering Stream / Branch</label>
+            <select id="inp-stream"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500">
+              <!-- Populated dynamically by JS -->
+            </select>
+          </div>
+        </div>
+
+        <!-- Step 3: Experience + GATE (Conditional) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Work Experience (Years)</label>
+            <input type="number" id="inp-exp" min="0" max="40" step="0.5" value="3"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div id="gate-wrapper" class="flex items-center gap-2.5 pb-2.5">
+            <input type="checkbox" id="inp-gate" class="h-4 w-4 rounded border-slate-600 bg-slate-950 text-indigo-600" />
+            <label for="inp-gate" class="text-sm text-slate-300">I have a valid GATE score</label>
+          </div>
+        </div>
+
+        <!-- Step 4: Interest Chips -->
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-2">Interested Sectors (Select one or more)</label>
+          <div id="interest-chips" class="flex flex-wrap gap-2">
+            <!-- Chips rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Step 5: Optional Competitive Exam Awareness -->
+        <div class="p-4 rounded-xl bg-slate-950/80 border border-slate-800 flex items-start gap-3">
+          <input type="checkbox" id="inp-comp" checked class="mt-1 h-4 w-4 rounded border-slate-600 bg-slate-950 text-indigo-600" />
+          <div>
+            <label for="inp-comp" class="text-sm font-medium text-slate-200 cursor-pointer">
+              Also alert me about age-eligible Competitive Exams
+            </label>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Include SSC CGL, CHSL, UPSC, State PCS, IBPS/SBI PO &amp; Clerk, and Police/Railway exams that match your age &amp; qualification.
+            </p>
+          </div>
+        </div>
+
+        <button type="submit"
+          class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm text-white shadow-lg shadow-indigo-600/25 transition">
+          Show My Matched Jobs →
+        </button>
+      </form>
+    </section>
+
+    <!-- Personalized Feed Section -->
+    <section id="feed-section" class="hidden space-y-6">
+      <!-- Profile Banner -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-white" id="banner-greeting">Welcome back</h2>
+          <p class="text-xs text-slate-400 mt-1" id="banner-summary"></p>
+        </div>
+        <div class="flex items-center gap-3 text-right">
+          <div class="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800">
+            <div class="text-lg font-bold text-indigo-400" id="stat-matched">0</div>
+            <div class="text-[11px] text-slate-400">Matched for You</div>
+          </div>
+          <div class="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800">
+            <div class="text-lg font-bold text-slate-300" id="stat-total">0</div>
+            <div class="text-[11px] text-slate-400">Total Active</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search Filter -->
+      <div class="flex flex-col sm:flex-row gap-3">
+        <input type="text" id="feed-search" oninput="renderJobCards()" placeholder="Filter matched jobs by organization, skill, or role..."
+          class="flex-1 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm focus:outline-none focus:border-indigo-500" />
+      </div>
+
+      <!-- Jobs Grid -->
+      <div id="jobs-container" class="space-y-4"></div>
+    </section>
+  </main>
+
+  <!-- AI Advisor Modal -->
+  <div id="advisor-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+      <div class="flex items-start justify-between gap-4 mb-4">
+        <div>
+          <span class="text-xs font-medium text-indigo-400">AI Eligibility Advisor</span>
+          <h3 id="advisor-job-title" class="text-base font-bold text-white mt-0.5"></h3>
+        </div>
+        <button onclick="closeAdvisor()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <div class="flex gap-2 mb-4">
+        <input type="text" id="advisor-question" value="Am I eligible for this post based on my profile, and what should I check?"
+          class="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500" />
+        <button onclick="askAdvisor()" id="advisor-send-btn"
+          class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-medium text-white">
+          Ask
+        </button>
+      </div>
+      <div id="advisor-answer" class="text-sm text-slate-300 bg-slate-950 border border-slate-800 rounded-xl p-4 min-h-[100px] whitespace-pre-line">
+        Click "Ask" to check your eligibility and key preparation notes.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STREAM_OPTIONS = {
+      BTech: [
+        ["IT_CS", "IT / Computer Science / Software"],
+        ["ECE", "Electronics & Comm. (ECE)"],
+        ["Electrical", "Electrical Engineering"],
+        ["Mechanical", "Mechanical Engineering"],
+        ["Chemical", "Chemical Engineering"],
+        ["Civil", "Civil Engineering"],
+        ["All", "Other / Any Engineering"],
+      ],
+      MTech: [
+        ["IT_CS", "IT / Computer Science"],
+        ["ECE", "Electronics / VLSI / Comm."],
+        ["Electrical", "Electrical Engineering"],
+        ["Mechanical", "Mechanical Engineering"],
+        ["Chemical", "Chemical Engineering"],
+        ["Civil", "Civil Engineering"],
+        ["All", "Other Specialization"],
+      ],
+      Diploma: [
+        ["IT_CS", "IT / Computer Science"],
+        ["ECE", "Electronics Engineering"],
+        ["Electrical", "Electrical Engineering"],
+        ["Mechanical", "Mechanical Engineering"],
+        ["Chemical", "Chemical Engineering"],
+        ["Civil", "Civil Engineering"],
+        ["All", "Other Trade"],
+      ],
+      MCA: [["IT_CS", "Computer Applications / IT / CS"]],
+      MBA: [
+        ["HR", "Human Resources (HR)"],
+        ["Finance", "Finance / Banking"],
+        ["All", "Operations / General Management"],
+      ],
+      AnyGraduate: [["All", "General / Any Discipline"]],
+      "12th": [["All", "General (12th Pass)"]],
+      "10th": [["All", "General (10th / ITI)"]],
+      LLB: [["Legal", "Law / Legal"]],
+      MBBS: [["Medical", "Medical / Healthcare"]],
+    };
+
+    const INTEREST_OPTIONS = [
+      "PSU",
+      "Central Gov",
+      "State Gov",
+      "Semi-Gov",
+      "Bank/Regulator",
+      "Police/Defence",
+      "Railway",
+    ];
+
+    let selectedInterests = new Set(["PSU", "Central Gov", "Bank/Regulator"]);
+    let currentProfile = null;
+    let matchedJobs = [];
+    let activeAdvisorJobId = null;
+
+    function renderInterestChips() {
+      const container = document.getElementById("interest-chips");
+      container.innerHTML = INTEREST_OPTIONS.map((item) => {
+        const active = selectedInterests.has(item);
+        return `<button type="button" onclick="toggleInterest('${item}')"
+          class="px-3.5 py-1.5 rounded-full text-xs font-medium border transition ${
+            active
+              ? "bg-indigo-600 text-white border-indigo-500 shadow-sm"
+              : "bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500"
+          }">${active ? "✓ " : ""}${item}</button>`;
+      }).join("");
+    }
+
+    function toggleInterest(item) {
+      if (selectedInterests.has(item)) {
+        if (selectedInterests.size > 1) selectedInterests.delete(item);
+      } else {
+        selectedInterests.add(item);
+      }
+      renderInterestChips();
+    }
+
+    function handleDegreeChange() {
+      const deg = document.getElementById("inp-degree").value;
+      const streamSelect = document.getElementById("inp-stream");
+      const opts = STREAM_OPTIONS[deg] || [["All", "All Streams"]];
+      streamSelect.innerHTML = opts
+        .map(([val, label]) => `<option value="${val}">${label}</option>`)
+        .join("");
+
+      const isEng = ["BTech", "MTech", "Diploma"].includes(deg);
+      document.getElementById("gate-wrapper").classList.toggle("hidden", !isEng);
+      document.getElementById("stream-label").textContent = isEng
+        ? "Engineering Stream / Branch"
+        : "Specialization / Track";
+    }
+
+    async function submitProfile(e) {
+      e.preventDefault();
+      const payload = {
+        profile_id: localStorage.getItem("govpulse_profile_id"),
+        name: document.getElementById("inp-name").value.trim(),
+        age: Number(document.getElementById("inp-age").value),
+        category: document.getElementById("inp-category").value,
+        degree: document.getElementById("inp-degree").value,
+        stream: document.getElementById("inp-stream").value,
+        experience_years: Number(document.getElementById("inp-exp").value),
+        has_gate_score: document.getElementById("inp-gate").checked,
+        interests: Array.from(selectedInterests),
+        include_competitive_exams: document.getElementById("inp-comp").checked,
+      };
+
+      const res = await fetch("/api/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        alert("Failed to save profile.");
+        return;
+      }
+      currentProfile = await res.json();
+      localStorage.setItem("govpulse_profile_id", currentProfile.profile_id);
+      await loadMatchedFeed(currentProfile.profile_id);
+    }
+
+    async function loadMatchedFeed(profileId) {
+      const res = await fetch(`/api/jobs/matched?profile_id=${encodeURIComponent(profileId)}`);
+      if (!res.ok) {
+        openOnboarding(false);
+        return;
+      }
+      const data = await res.json();
+      currentProfile = data.profile;
+      matchedJobs = data.jobs;
+
+      document.getElementById("onboarding-section").classList.add("hidden");
+      document.getElementById("feed-section").classList.remove("hidden");
+      document.getElementById("nav-actions").classList.remove("hidden");
+
+      document.getElementById("banner-greeting").textContent = `Hi ${currentProfile.name}, here are your matched openings`;
+      document.getElementById("banner-summary").textContent =
+        `${currentProfile.degree} (${currentProfile.stream}) • ${currentProfile.experience_years} yrs exp • Age ${currentProfile.age} (${currentProfile.category}) • Sectors: ${currentProfile.interests.join(", ")}`;
+      document.getElementById("stat-matched").textContent = data.matched_count;
+      document.getElementById("stat-total").textContent = data.total_active_in_db;
+
+      renderJobCards();
+    }
+
+    function renderJobCards() {
+      const q = (document.getElementById("feed-search").value || "").toLowerCase();
+      const filtered = matchedJobs.filter(
+        (j) =>
+          !q ||
+          j.organization.toLowerCase().includes(q) ||
+          j.post_title.toLowerCase().includes(q) ||
+          j.qualification.toLowerCase().includes(q) ||
+          j.summary.toLowerCase().includes(q)
+      );
+
+      const container = document.getElementById("jobs-container");
+      if (!filtered.length) {
+        container.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-slate-400">
+          No jobs matched your exact filters yet. Try expanding your Interest Chips, enabling Competitive Exams, or clicking "Scan Latest Jobs".
+        </div>`;
+        return;
+      }
+
+      container.innerHTML = filtered
+        .map((j) => {
+          const reasons = (j.match_reasons || [])
+            .map((r) => `<span class="px-2 py-0.5 rounded-md text-[11px] bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">✓ ${r}</span>`)
+            .join(" ");
+          const applyHref = j.apply_url || j.official_url;
+          return `<article class="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl p-5 transition shadow-lg">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                  <span class="px-2 py-0.5 text-[11px] font-semibold rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">${j.org_type}</span>
+                  <span class="text-xs text-slate-400">${j.organization}</span>
+                  ${j.advt_number ? `<span class="text-xs text-slate-500">• ${j.advt_number}</span>` : ""}
+                </div>
+                <h3 class="text-base font-bold text-white">${j.post_title}</h3>
+              </div>
+              <div class="shrink-0 text-right">
+                <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  ${j.match_score}% Match
+                </span>
+                <div class="text-xs text-amber-300 mt-1 font-medium">Last Date: ${j.last_date}</div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 mt-3">${reasons}</div>
+
+            <p class="text-sm text-slate-300 mt-3 leading-relaxed">${j.summary}</p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mt-4 text-xs bg-slate-950/70 border border-slate-800/80 rounded-xl p-3">
+              <div><span class="text-slate-500">Vacancies:</span> <span class="text-slate-200 font-medium">${j.total_vacancies}</span></div>
+              <div><span class="text-slate-500">Age:</span> <span class="text-slate-200 font-medium">${j.age_limit}</span></div>
+              <div><span class="text-slate-500">Pay:</span> <span class="text-slate-200 font-medium">${j.salary_or_pay_level}</span></div>
+              <div><span class="text-slate-500">Fee:</span> <span class="text-slate-200 font-medium">${j.application_fee || "As per notice"}</span></div>
+            </div>
+
+            <div class="mt-4 flex flex-wrap items-center gap-2.5">
+              <a href="${j.official_url}" target="_blank" rel="noopener"
+                class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-100 border border-slate-700 transition">
+                Official Notice ↗
+              </a>
+              <a href="${applyHref}" target="_blank" rel="noopener"
+                class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition">
+                Apply Portal ↗
+              </a>
+              <button onclick="openAdvisor(${j.id}, '${j.post_title.replace(/'/g, "\\'")}')"
+                class="px-3.5 py-2 rounded-xl bg-emerald-600/15 hover:bg-emerald-600/25 text-xs font-medium text-emerald-300 border border-emerald-500/30 transition ml-auto">
+                ✨ Ask AI Eligibility
+              </button>
+            </div>
+          </article>`;
+        })
+        .join("");
+    }
+
+    function openOnboarding(prefill) {
+      document.getElementById("feed-section").classList.add("hidden");
+      document.getElementById("onboarding-section").classList.remove("hidden");
+      if (prefill && currentProfile) {
+        document.getElementById("inp-name").value = currentProfile.name;
+        document.getElementById("inp-age").value = currentProfile.age;
+        document.getElementById("inp-category").value = currentProfile.category;
+        document.getElementById("inp-degree").value = currentProfile.degree;
+        handleDegreeChange();
+        document.getElementById("inp-stream").value = currentProfile.stream;
+        document.getElementById("inp-exp").value = currentProfile.experience_years;
+        document.getElementById("inp-gate").checked = currentProfile.has_gate_score;
+        document.getElementById("inp-comp").checked = currentProfile.include_competitive_exams;
+        selectedInterests = new Set(currentProfile.interests);
+        renderInterestChips();
+      }
+    }
+
+    async function refreshJobs() {
+      const btn = document.getElementById("btn-refresh");
+      btn.disabled = true;
+      btn.textContent = "Scanning...";
+      try {
+        await fetch("/api/discover", { method: "POST" });
+        if (currentProfile) await loadMatchedFeed(currentProfile.profile_id);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "↻ Scan Latest Jobs";
+      }
+    }
+
+    function openAdvisor(jobId, title) {
+      activeAdvisorJobId = jobId;
+      document.getElementById("advisor-job-title").textContent = title;
+      document.getElementById("advisor-answer").textContent = 'Click "Ask" to check your eligibility and key preparation notes.';
+      document.getElementById("advisor-modal").classList.remove("hidden");
+    }
+
+    function closeAdvisor() {
+      document.getElementById("advisor-modal").classList.add("hidden");
+    }
+
+    async function askAdvisor() {
+      if (!activeAdvisorJobId) return;
+      const btn = document.getElementById("advisor-send-btn");
+      const box = document.getElementById("advisor-answer");
+      btn.disabled = true;
+      box.textContent = "Analyzing job notification against your profile...";
+      try {
+        const res = await fetch(`/api/jobs/${activeAdvisorJobId}/ask`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            profile_id: currentProfile ? currentProfile.profile_id : null,
+            question: document.getElementById("advisor-question").value,
+          }),
+        });
+        const data = await res.json();
+        box.textContent = res.ok ? data.answer : (data.detail || "Error contacting AI Advisor.");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // Boot
+    handleDegreeChange();
+    renderInterestChips();
+    const savedId = localStorage.getItem("govpulse_profile_id");
+    if (savedId) {
+      loadMatchedFeed(savedId);
+    }
+  </script>
+</body>
+</html>

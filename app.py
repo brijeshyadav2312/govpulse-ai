@@ -1,0 +1,149 @@
+"""FastAPI web application for the Personalized AI Gov/PSU Job Search Website."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+
+from config.categories import DEFAULT_RSS_FEEDS
+from src.db import JobRepository
+from src.gemini_engine import GeminiJobEngine
+from src.matcher import match_jobs_for_profile
+from src.models import UserProfile
+from src.rss_fetcher import RawFeedItem, fetch_page_text, fetch_rss_items
+from src.verifier import verify_batch_concurrently
+
+load_dotenv()
+
+DB_PATH = os.getenv("JOBSEARCH_DB_PATH", "data/jobs.db")
+WEB_DIR = Path(__file__).parent / "web"
+
+app = FastAPI(title="GovPulse AI — Targeted Gov & PSU Job Search")
+
+
+def get_repo() -> JobRepository:
+    return JobRepository(os.getenv("JOBSEARCH_DB_PATH", DB_PATH))
+
+
+class AskQuestionRequest(BaseModel):
+    profile_id: str | None = None
+    question: str
+
+
+@app.get("/")
+def serve_home() -> FileResponse:
+    return FileResponse(WEB_DIR / "index.html")
+
+
+@app.get("/api/stats")
+def api_stats() -> dict:
+    repo = get_repo()
+    return {
+        "stats": repo.get_stats(),
+        "active_jobs_count": len(repo.get_all_active_jobs()),
+    }
+
+
+@app.post("/api/profile", response_model=UserProfile)
+def api_save_profile(profile: UserProfile) -> UserProfile:
+    repo = get_repo()
+    return repo.save_profile(profile)
+
+
+@app.get("/api/profile/{profile_id}", response_model=UserProfile)
+def api_get_profile(profile_id: str) -> UserProfile:
+    repo = get_repo()
+    profile = repo.get_profile(profile_id)
+    if not profile:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    return profile
+
+
+@app.get("/api/jobs/matched")
+def api_matched_jobs(profile_id: str) -> dict:
+    repo = get_repo()
+    profile = repo.get_profile(profile_id)
+    if not profile:
+        raise HTTPException(status_code=404, detail="Profile not found")
+
+    active_jobs = repo.get_all_active_jobs()
+    matched = match_jobs_for_profile(profile, active_jobs)
+    return {
+        "profile": profile.model_dump(),
+        "total_active_in_db": len(active_jobs),
+        "matched_count": len(matched),
+        "jobs": matched,
+    }
+
+
+@app.post("/api/jobs/{job_id}/ask")
+def api_ask_job_advisor(job_id: int, req: AskQuestionRequest) -> dict:
+    repo = get_repo()
+    job = repo.get_job_by_id(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    profile_summary = "General Indian job applicant"
+    if req.profile_id:
+        prof = repo.get_profile(req.profile_id)
+        if prof:
+            profile_summary = (
+                f"Name: {prof.name}, Age: {prof.age}, Category: {prof.category}, "
+                f"Degree: {prof.degree}, Stream: {prof.stream}, "
+                f"Experience: {prof.experience_years} years, GATE: {prof.has_gate_score}"
+            )
+
+    try:
+        engine = GeminiJobEngine()
+        answer = engine.answer_job_question(job, profile_summary, req.question)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"AI Advisor unavailable: {exc}")
+
+    return {"job_id": job_id, "answer": answer}
+
+
+@app.post("/api/discover")
+def api_trigger_discover() -> dict:
+    """Fetch unseen RSS items, extract structured eligibility, verify, and store."""
+    repo = get_repo()
+    raw_items = fetch_rss_items(DEFAULT_RSS_FEEDS, max_per_feed=15)
+    unseen = [it for it in raw_items if not repo.is_url_seen(it.link)]
+    if not unseen:
+        return {"message": "No new RSS items found.", "inserted": 0}
+
+    batch_items = unseen[:6]
+    enriched = [
+        RawFeedItem(
+            source_name=it.source_name,
+            title=it.title,
+            link=it.link,
+            published=it.published,
+            summary=it.summary,
+            page_text=fetch_page_text(it.link),
+        )
+        for it in batch_items
+    ]
+    engine = GeminiJobEngine()
+    batch = engine.extract_from_scraped_items(enriched)
+    verifications = verify_batch_concurrently(
+        [(j.official_url, j.apply_url) for j in batch.jobs]
+    )
+    inserted = 0
+    for job, ver in zip(batch.jobs, verifications):
+        res = repo.upsert_job(
+            job,
+            source_track="rss",
+            trust_level=ver.trust_level,
+            verification_note=ver.note,
+        )
+        if res == "inserted":
+            inserted += 1
+    for it in batch_items:
+        repo.mark_url_seen(it.link)
+
+    return {"message": f"Processed {len(batch_items)} items.", "inserted": inserted}

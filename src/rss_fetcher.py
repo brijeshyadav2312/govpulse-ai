@@ -56,6 +56,62 @@ _IGNORED_LINK_DOMAINS = (
 )
 
 
+_ANTI_BOT_MARKERS = (
+    "verify you are human",
+    "checking your browser",
+    "cf-browser-verification",
+    "cf-chl-",
+    "g-recaptcha",
+    "h-captcha",
+    "challenges.cloudflare.com",
+    "enable javascript and cookies to continue",
+)
+
+_AD_NOISE_PATTERN = re.compile(
+    r"(sidebar|advertisement|adsense|ad-box|popup|modal|related-post)", re.IGNORECASE
+)
+
+
+def extract_clean_article(html: str, url: str, max_chars: int = 8000) -> str:
+    """Extract main article text & official outbound links, skipping CAPTCHA/ad noise."""
+    lower_html = html.lower()
+    if any(marker in lower_html for marker in _ANTI_BOT_MARKERS):
+        return ""
+
+    soup = BeautifulSoup(html, "html.parser")
+    for tag in soup(["script", "style", "noscript", "header", "footer", "nav", "aside", "iframe"]):
+        tag.decompose()
+    for el in soup.find_all(attrs={"class": _AD_NOISE_PATTERN}):
+        el.decompose()
+    for el in soup.find_all(attrs={"id": _AD_NOISE_PATTERN}):
+        el.decompose()
+
+    container = soup.select_one("article, .post-body, .entry-content, .post-content, main")
+    if container is None or len(container.get_text(" ", strip=True)) < 200:
+        container = soup
+
+    source_domain = httpx.URL(url).host.lower().lstrip("www.")
+    outbound_links: list[str] = []
+    seen_hrefs: set[str] = set()
+    for a in container.find_all("a", href=True):
+        href = a["href"].strip()
+        if not href.startswith("http") or href in seen_hrefs:
+            continue
+        lower_href = href.lower()
+        if source_domain and source_domain in lower_href:
+            continue
+        if any(dom in lower_href for dom in _IGNORED_LINK_DOMAINS):
+            continue
+        label = re.sub(r"\s+", " ", a.get_text(" ", strip=True)) or "Official Link"
+        seen_hrefs.add(href)
+        outbound_links.append(f"- {label}: {href}")
+
+    text = re.sub(r"\s+", " ", container.get_text(" ", strip=True))
+    links_block = "\nOUTBOUND OFFICIAL LINKS:\n" + "\n".join(outbound_links[:15]) if outbound_links else ""
+    budget = max(1000, max_chars - len(links_block))
+    return text[:budget] + links_block
+
+
 def fetch_page_text(url: str, max_chars: int = 8000) -> str:
     """Fetch a web page, extract clean text, and append outbound official links."""
     try:
@@ -66,30 +122,7 @@ def fetch_page_text(url: str, max_chars: int = 8000) -> str:
             headers={"User-Agent": "Mozilla/5.0 (compatible; GovJobBot/1.0)"},
         )
         resp.raise_for_status()
-        soup = BeautifulSoup(resp.text, "html.parser")
-
-        source_domain = httpx.URL(url).host.lower().lstrip("www.")
-        outbound_links: list[str] = []
-        seen_hrefs: set[str] = set()
-        for a in soup.find_all("a", href=True):
-            href = a["href"].strip()
-            if not href.startswith("http") or href in seen_hrefs:
-                continue
-            lower_href = href.lower()
-            if source_domain and source_domain in lower_href:
-                continue
-            if any(dom in lower_href for dom in _IGNORED_LINK_DOMAINS):
-                continue
-            label = re.sub(r"\s+", " ", a.get_text(" ", strip=True)) or "Official Link"
-            seen_hrefs.add(href)
-            outbound_links.append(f"- {label}: {href}")
-
-        for tag in soup(["script", "style", "noscript", "header", "footer", "nav"]):
-            tag.decompose()
-        text = re.sub(r"\s+", " ", soup.get_text(" ", strip=True))
-        links_block = "\nOUTBOUND OFFICIAL LINKS:\n" + "\n".join(outbound_links[:15]) if outbound_links else ""
-        budget = max(1000, max_chars - len(links_block))
-        return text[:budget] + links_block
+        return extract_clean_article(resp.text, url, max_chars=max_chars)
     except Exception:
         return ""
 

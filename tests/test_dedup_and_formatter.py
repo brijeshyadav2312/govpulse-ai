@@ -6,6 +6,7 @@ from pathlib import Path
 from src.db import JobRepository
 from src.formatter import format_whatsapp_post
 from src.models import JobOpening
+from src.rss_fetcher import extract_clean_article
 from src.verifier import is_trusted_official_domain
 
 
@@ -117,3 +118,25 @@ def test_official_domain_trust_rules(tmp_path: Path) -> None:
     repo.upsert_job(_sample_job(), "rss", today=date(2026, 12, 9), trust_level="UNVERIFIED")
     assert len(repo.get_pending_jobs()) == 1
     assert repo.get_pending_jobs(include_unverified=False) == []
+
+
+def test_antibot_and_ad_stripping() -> None:
+    bot_html = "<html><body><h1>Just a moment...</h1><p>Verify you are human</p></body></html>"
+    assert extract_clean_article(bot_html, "https://example.com/job") == ""
+
+    article_html = """
+    <html><body>
+      <aside class="sidebar"><a href="https://ads.example.com/buy">Buy Course</a></aside>
+      <div class="post-body">
+        <p>ONGC invites applications for 100 IT Officer posts across India.
+        Candidates with B.Tech in IT or Computer Science can apply online before 31 Dec 2026.</p>
+        <a href="https://ongcindia.com/notice.pdf">Official Notice</a>
+      </div>
+      <div class="popup-modal">Subscribe Now!</div>
+    </body></html>
+    """
+    cleaned = extract_clean_article(article_html, "https://www.indgovtjobs.in/2026/12/ongc.html")
+    assert "ONGC invites applications" in cleaned
+    assert "https://ongcindia.com/notice.pdf" in cleaned
+    assert "Buy Course" not in cleaned
+    assert "Subscribe Now" not in cleaned

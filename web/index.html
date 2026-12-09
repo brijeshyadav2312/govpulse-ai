@@ -1030,6 +1030,7 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
     if (!data || !data.profile_id) throw new Error('The server did not return a profile.');
     store(LS.profile, data.profile_id);
     S.profile = data;
+    saveProfilePayload(data);
     S.needsResave = false;
     if (payload.name) store('govpulse.name', String(payload.name));
     if (payload.dob) store(LS.dob, payload.dob);
@@ -1046,10 +1047,23 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
     S.error = null;
   }
   async function restoreProfile(profileId) {
-    var payload = cachedPayload();
-    if (!payload) return false;
+    var src = cachedPayload() || S.profile;
+    if (!src || !src.name || !src.age || !src.degree) return false;
+    var clean = {
+      profile_id: profileId || src.profile_id || null,
+      name: String(src.name),
+      age: Number(src.age),
+      category: src.category || 'General',
+      degree: String(src.degree),
+      stream: src.stream || 'All',
+      experience_years: Number(src.experience_years || 0),
+      has_gate_score: Boolean(src.has_gate_score),
+      interests: Array.isArray(src.interests) && src.interests.length ? src.interests : ['PSU', 'Central Gov', 'Bank/Regulator'],
+      include_competitive_exams: src.include_competitive_exams !== false,
+      preferred_state: src.preferred_state || 'All India',
+    };
     try {
-      await postProfile(Object.assign({}, payload, { profile_id: profileId }));
+      await postProfile(clean);
       return true;
     } catch (e) { return false; }
   }
@@ -1067,8 +1081,11 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
         try {
           data = await fetchMatches(id);
         } catch (err) {
-          if (err.status === 404 && await restoreProfile(id)) data = await fetchMatches(id);
-          else throw err;
+          if (err.status === 404 && await restoreProfile(id)) {
+            data = await fetchMatches(S.profile.profile_id);
+          } else {
+            throw err;
+          }
         }
         applyMatches(data);
         S.loading = false;
@@ -1077,11 +1094,12 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
       } catch (err) {
         S.loading = false;
         if (err.status === 404) {
-          S.error = 'This profile is no longer on the server. Review your details and save again to rebuild the shortlist.';
-          S.needsResave = true;
-        } else {
-          S.error = 'The shortlist could not be loaded. ' + (err.message || 'Check that the API is running, then try again.');
+          try { localStorage.removeItem(LS.profile); } catch (e) {}
+          S.profile = null;
+          showOnboarding(false);
+          return;
         }
+        S.error = 'The shortlist could not be loaded. ' + (err.message || 'Check that the API is running, then try again.');
         render();
       } finally {
         matchesPromise = null;

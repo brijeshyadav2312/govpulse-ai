@@ -117,6 +117,7 @@ def serve_home() -> FileResponse:
 
 
 @app.get("/api/stats")
+@app.head("/api/stats")
 def api_stats() -> dict:
     repo = get_repo()
     return {

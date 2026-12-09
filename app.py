@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from config.categories import DEFAULT_RSS_FEEDS
 from src.db import JobRepository
 from src.gemini_engine import GeminiJobEngine
-from src.matcher import match_jobs_for_profile
+from src.matcher import explain_jobs_for_profile, match_jobs_for_profile
 from src.models import UserProfile
 from src.rss_fetcher import RawFeedItem, fetch_page_text, fetch_rss_items
 from src.verifier import verify_batch_concurrently
@@ -74,12 +74,14 @@ def api_matched_jobs(profile_id: str) -> dict:
         raise HTTPException(status_code=404, detail="Profile not found")
 
     active_jobs = repo.get_all_active_jobs()
-    matched = match_jobs_for_profile(profile, active_jobs)
+    eligible, blocked = explain_jobs_for_profile(profile, active_jobs)
     return {
         "profile": profile.model_dump(),
         "total_active_in_db": len(active_jobs),
-        "matched_count": len(matched),
-        "jobs": matched,
+        "matched_count": len(eligible),
+        "blocked_count": len(blocked),
+        "jobs": eligible,
+        "blocked": blocked,
     }
 
 

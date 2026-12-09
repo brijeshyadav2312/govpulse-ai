@@ -111,6 +111,42 @@ def _interest_matches(profile: UserProfile, job_row: dict, job_domains: list[str
     return False
 
 
+def _blocking_reason(profile: UserProfile, row: dict) -> str:
+    """Name the first rule that keeps this notice out of the user's shortlist."""
+    is_comp = bool(row.get("is_competitive_exam"))
+    if is_comp and not profile.include_competitive_exams:
+        return "Competitive exam — not included in your alerts"
+    if bool(row.get("requires_gate")) and not profile.has_gate_score:
+        return "GATE score required"
+
+    min_age = row.get("min_age") or 18
+    if profile.age < min_age:
+        return f"Minimum age {min_age}, you are {profile.age}"
+    max_age = row.get("max_age_general")
+    relaxation = CATEGORY_RELAXATION.get(profile.category, 0)
+    if max_age is not None and profile.age > (max_age + relaxation):
+        return f"Age limit {max_age + relaxation} for {profile.category}, you are {profile.age}"
+
+    min_exp = float(row.get("min_experience_years") or 0.0)
+    if profile.experience_years < min_exp:
+        return f"Needs {min_exp:g} yrs experience, you have {profile.experience_years:g}"
+
+    job_degrees = json.loads(row.get("eligible_degrees_json") or '["AnyGraduate"]')
+    if not _degree_matches(profile.degree, job_degrees, is_comp):
+        return "Asks for " + " / ".join(job_degrees)
+
+    job_branches = json.loads(row.get("eligible_branches_json") or '["All"]')
+    job_domains = json.loads(row.get("domains_json") or "[]")
+    stream_ok, _ = _stream_matches(profile.stream, job_branches, job_domains, is_comp)
+    if not stream_ok:
+        specific = [b for b in job_branches if b != "All"]
+        return "Branch limited to " + " / ".join(specific or job_domains or ["other disciplines"])
+
+    if not _interest_matches(profile, row, job_domains):
+        return f"Outside the sectors you follow ({row.get('org_type') or 'this sector'})"
+    return "Does not meet the stated eligibility"
+
+
 def match_jobs_for_profile(
     profile: UserProfile, jobs: list[dict], today: date | None = None
 ) -> list[dict]:
@@ -196,3 +232,37 @@ def match_jobs_for_profile(
 
     matched.sort(key=lambda x: (-x["match_score"], x.get("last_date", "9999-99-99")))
     return matched
+
+
+def explain_jobs_for_profile(
+    profile: UserProfile, jobs: list[dict], today: date | None = None
+) -> tuple[list[dict], list[dict]]:
+    """Return (eligible, blocked) over every active notice, each with a verdict.
+
+    Eligible rows keep the score and reasons from ``match_jobs_for_profile`` so the
+    two paths can never disagree; blocked rows carry ``blocked_by`` instead, which
+    lets the shortlist show why a notice is not yours rather than hiding it.
+    """
+    ref_date = today or date.today()
+    eligible: list[dict] = []
+    blocked: list[dict] = []
+
+    for row in jobs:
+        verdict = match_jobs_for_profile(profile, [row], today=ref_date)
+        if verdict:
+            job = verdict[0]
+            job["eligible"] = True
+            eligible.append(job)
+            continue
+
+        job = dict(row)
+        job["eligible"] = False
+        job["match_score"] = 0
+        job["match_reasons"] = []
+        job["blocked_by"] = _blocking_reason(profile, row)
+        job["domains"] = json.loads(row.get("domains_json") or "[]")
+        blocked.append(job)
+
+    eligible.sort(key=lambda x: (-x["match_score"], x.get("last_date", "9999-99-99")))
+    blocked.sort(key=lambda x: x.get("last_date", "9999-99-99"))
+    return eligible, blocked

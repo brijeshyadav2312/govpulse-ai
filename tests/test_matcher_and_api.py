@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from app import app
 from src.db import JobRepository
-from src.matcher import match_jobs_for_profile
+from src.matcher import explain_jobs_for_profile, match_jobs_for_profile
 from src.models import JobOpening, UserProfile
 
 
@@ -155,3 +155,60 @@ def test_fastapi_profile_and_matched_endpoint(tmp_path: Path, monkeypatch) -> No
     data = res_match.json()
     assert data["matched_count"] == 2
     assert data["jobs"][0]["organization"] == "ONGC"
+    # Every active notice is accounted for: eligible rows plus the blocked ones.
+    assert data["blocked_count"] == len(data["blocked"])
+    assert data["matched_count"] + data["blocked_count"] == data["total_active_in_db"]
+    assert all(j["eligible"] is True for j in data["jobs"])
+    assert all(j["eligible"] is False and j["blocked_by"] for j in data["blocked"])
+
+
+def test_blocked_rows_name_the_blocking_rule() -> None:
+    active = [
+        {
+            "id": "med-1",
+            "organization": "ESIC",
+            "org_type": "Central Gov",
+            "post_title": "Insurance Medical Officer",
+            "qualification": "MBBS",
+            "min_age": 21,
+            "max_age_general": 30,
+            "min_experience_years": 0.0,
+            "eligible_degrees_json": '["MBBS"]',
+            "eligible_branches_json": '["All"]',
+            "domains_json": '["Medical"]',
+            "requires_gate": False,
+            "is_competitive_exam": False,
+            "last_date": "2026-12-31",
+        },
+        {
+            "id": "gate-1",
+            "organization": "BARC",
+            "org_type": "Central Gov",
+            "post_title": "Scientific Officer",
+            "qualification": "B.Tech with GATE",
+            "min_age": 18,
+            "max_age_general": 26,
+            "min_experience_years": 0.0,
+            "eligible_degrees_json": '["BTech"]',
+            "eligible_branches_json": '["IT_CS"]',
+            "domains_json": '["Engineering"]',
+            "requires_gate": True,
+            "is_competitive_exam": False,
+            "last_date": "2026-12-31",
+        },
+    ]
+    profile = UserProfile(
+        name="Brijesh",
+        age=28,
+        category="General",
+        degree="BTech",
+        stream="IT_CS",
+        experience_years=3.0,
+        interests=["Central Gov"],
+        include_competitive_exams=False,
+    )
+    eligible, blocked = explain_jobs_for_profile(profile, active, today=date(2026, 12, 9))
+    assert eligible == []
+    reasons = {b["organization"]: b["blocked_by"] for b in blocked}
+    assert "MBBS" in reasons["ESIC"]
+    assert reasons["BARC"] == "GATE score required"

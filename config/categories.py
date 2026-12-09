@@ -12,11 +12,27 @@ class SearchTrack:
     query_prompt: str
 
 
-# Default RSS feeds for fast, low-cost discovery before Gemini enrichment
+# Verified live RSS feeds covering Central Gov, State Gov, PSUs, Banks, and Exams
 DEFAULT_RSS_FEEDS: list[dict[str, str]] = [
     {
         "name": "IndGovtJobs",
         "url": "https://www.indgovtjobs.in/feeds/posts/default?alt=rss",
+    },
+    {
+        "name": "SarkariResult",
+        "url": "https://www.sarkariresult.com/feed/",
+    },
+    {
+        "name": "SarkariNaukriBlog",
+        "url": "https://www.sarkarinaukriblog.com/feeds/posts/default?alt=rss",
+    },
+    {
+        "name": "FreeJobAlert",
+        "url": "https://www.freejobalert.com/feed/",
+    },
+    {
+        "name": "20Govt",
+        "url": "https://www.20govt.com/feed/",
     },
 ]
 

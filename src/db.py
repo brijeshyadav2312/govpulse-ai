@@ -39,10 +39,19 @@ def compute_canonical_key(job: JobOpening) -> str:
 
 def parse_deadline(date_str: str) -> date | None:
     """Best-effort parser for common Indian job deadline formats."""
-    candidate = date_str.strip()
+    candidate = re.sub(r"(\d+)(st|nd|rd|th)\b", r"\1", date_str.strip(), flags=re.IGNORECASE)
     if not candidate:
         return None
-    for fmt in ("%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y", "%d %b %Y", "%d %B %Y", "%b %d, %Y"):
+    for fmt in (
+        "%Y-%m-%d",
+        "%d-%m-%Y",
+        "%d/%m/%Y",
+        "%d.%m.%Y",
+        "%d %b %Y",
+        "%d %B %Y",
+        "%b %d, %Y",
+        "%B %d, %Y",
+    ):
         try:
             return datetime.strptime(candidate, fmt).date()
         except ValueError:

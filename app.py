@@ -116,7 +116,7 @@ def api_trigger_discover() -> dict:
     if not unseen:
         return {"message": "No new RSS items found.", "inserted": 0}
 
-    batch_items = unseen[:6]
+    batch_items = unseen[:10]
     enriched = [
         RawFeedItem(
             source_name=it.source_name,
@@ -133,7 +133,13 @@ def api_trigger_discover() -> dict:
     verifications = verify_batch_concurrently(
         [(j.official_url, j.apply_url) for j in batch.jobs]
     )
-    inserted = 0
+    counts = {
+        "inserted": 0,
+        "updated_extension": 0,
+        "duplicate_exact": 0,
+        "duplicate_fuzzy": 0,
+        "expired": 0,
+    }
     for job, ver in zip(batch.jobs, verifications):
         res = repo.upsert_job(
             job,
@@ -141,9 +147,11 @@ def api_trigger_discover() -> dict:
             trust_level=ver.trust_level,
             verification_note=ver.note,
         )
-        if res == "inserted":
-            inserted += 1
+        counts[res] += 1
     for it in batch_items:
         repo.mark_url_seen(it.link)
 
-    return {"message": f"Processed {len(batch_items)} items.", "inserted": inserted}
+    return {
+        "message": f"Processed {len(batch_items)} items across {len(DEFAULT_RSS_FEEDS)} feeds.",
+        **counts,
+    }

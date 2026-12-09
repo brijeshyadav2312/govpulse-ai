@@ -3,10 +3,27 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 import re
 from bs4 import BeautifulSoup
 import feedparser
 import httpx
+
+_NON_JOB_TITLE_KEYWORDS = (
+    "admit card",
+    "hall ticket",
+    "answer key",
+    "result out",
+    "results out",
+    "check result",
+    "merit list",
+    "cut off",
+    "cutoff",
+    "score card",
+    "scorecard",
+    "syllabus",
+    "exam date",
+)
 
 
 @dataclass(frozen=True)
@@ -77,19 +94,48 @@ def fetch_page_text(url: str, max_chars: int = 8000) -> str:
         return ""
 
 
-def fetch_rss_items(feeds: list[dict[str, str]], max_per_feed: int = 15) -> list[RawFeedItem]:
-    """Fetch recent entries from configured RSS feeds."""
-    items: list[RawFeedItem] = []
+def fetch_rss_items(
+    feeds: list[dict[str, str]],
+    max_per_feed: int = 10,
+    max_age_days: int = 30,
+) -> list[RawFeedItem]:
+    """Fetch recent job-opening entries across feeds, skipping stale/non-job items."""
+    cutoff = datetime.now(timezone.utc) - timedelta(days=max_age_days)
+    per_feed_buckets: list[list[RawFeedItem]] = []
+
     for feed in feeds:
         name = feed["name"]
         url = feed["url"]
-        parsed = feedparser.parse(url)
-        for entry in parsed.entries[:max_per_feed]:
+        bucket: list[RawFeedItem] = []
+        try:
+            resp = httpx.get(
+                url,
+                follow_redirects=True,
+                timeout=12.0,
+                headers={"User-Agent": "Mozilla/5.0 (compatible; GovJobBot/1.0)"},
+            )
+            parsed = feedparser.parse(resp.text)
+        except Exception:
+            continue
+
+        for entry in parsed.entries:
+            if len(bucket) >= max_per_feed:
+                break
             link = getattr(entry, "link", "").strip()
             title = getattr(entry, "title", "").strip()
             if not link or not title:
                 continue
-            items.append(
+            lower_title = title.lower()
+            if any(kw in lower_title for kw in _NON_JOB_TITLE_KEYWORDS):
+                continue
+
+            pub_parsed = getattr(entry, "published_parsed", None)
+            if pub_parsed is not None:
+                pub_dt = datetime(*pub_parsed[:6], tzinfo=timezone.utc)
+                if pub_dt < cutoff:
+                    continue
+
+            bucket.append(
                 RawFeedItem(
                     source_name=name,
                     title=title,
@@ -98,4 +144,19 @@ def fetch_rss_items(feeds: list[dict[str, str]], max_per_feed: int = 15) -> list
                     summary=getattr(entry, "summary", "")[:800],
                 )
             )
-    return items
+        if bucket:
+            per_feed_buckets.append(bucket)
+
+    # Interleave across feeds so every source gets fair representation
+    interleaved: list[RawFeedItem] = []
+    idx = 0
+    while True:
+        added = False
+        for b in per_feed_buckets:
+            if idx < len(b):
+                interleaved.append(b[idx])
+                added = True
+        if not added:
+            break
+        idx += 1
+    return interleaved

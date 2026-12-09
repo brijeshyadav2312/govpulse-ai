@@ -43,6 +43,8 @@ def _degree_matches(user_degree: str, job_degrees: list[str], is_competitive: bo
         return True
     if user_degree == "MTech" and "BTech" in job_degrees:
         return True
+    if user_degree == "12th" and "10th" in job_degrees:
+        return True
     if is_competitive and user_degree in GRADUATE_OR_HIGHER and any(
         d in job_degrees for d in ("10th", "12th")
     ):

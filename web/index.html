@@ -562,10 +562,29 @@ svg{display:block}
 .sheet__foot .btn--ghost{min-height:44px}
 
 /* ---------- toast ---------- */
-.flash{display:flex;gap:9px;align-items:flex-start;background:var(--ok-soft);color:#0B5C3B;border:1px solid #CBE6D6;border-radius:var(--r-sm);padding:11px 14px;font-size:var(--fs-xs);line-height:1.45;margin-bottom:var(--sp-4);animation:toast-in .2s ease-out}
+.flash{
+  position:fixed;z-index:45;left:16px;right:16px;
+  bottom:calc(var(--tabbar-h) + 12px + env(safe-area-inset-bottom));
+  display:flex;gap:10px;align-items:flex-start;
+  background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;
+  border-radius:var(--r-lg);padding:12px 14px;font-size:var(--fs-xs);line-height:1.45;
+  box-shadow:var(--shadow-2);animation:toast-in .22s ease-out;
+}
+body:not(.app-mode) .flash{bottom:max(16px, env(safe-area-inset-bottom))}
+@media (min-width:1024px){
+  .flash{left:auto;right:24px;bottom:24px;max-width:420px}
+}
 .flash svg{width:16px;height:16px;flex:none;margin-top:1px}
-.flash--error{background:var(--danger-soft);color:#7A2A22;border-color:#F3D3CF}
-@keyframes toast-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.flash span{flex:1;min-width:0}
+.flash__close{background:none;border:0;padding:0 2px;cursor:pointer;opacity:.7;font-size:14px;line-height:1}
+.flash__close:hover{opacity:1}
+.flash--error{background:#FEF2F2;color:#991B1B;border-color:#FECACA}
+html[data-theme="dark"] .flash{background:#122920;color:#A7F3D0;border-color:rgba(52,211,153,.32)}
+html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-color:rgba(248,113,113,.35)}
+@keyframes toast-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (max-width:719px){
+  .screen-head--compact-mobile{display:none}
+}
 </style>
 </head>
 <body>
@@ -952,10 +971,10 @@ svg{display:block}
     node.id = 'flash';
     node.className = 'flash' + (S.flash.kind === 'error' ? ' flash--error' : '');
     node.setAttribute('role', 'status');
-    node.innerHTML = (S.flash.kind === 'error' ? ICON_ALERT : ICON_CHECK) + '<span>' + esc(S.flash.msg) + '</span>';
-    var onboarding = $('#onboarding');
-    var host = onboarding && !onboarding.hidden ? $('.onb__wrap') : $('#view');
-    if (host) host.insertBefore(node, host.firstChild);
+    node.innerHTML = (S.flash.kind === 'error' ? ICON_ALERT : ICON_CHECK) +
+      '<span>' + esc(S.flash.msg) + '</span>' +
+      '<button type="button" class="flash__close" aria-label="Dismiss notification" onclick="this.parentNode.remove()">✕</button>';
+    document.body.appendChild(node);
   }
   function allJobs() { return S.jobs.concat(S.blocked); }
   function byId(id) {
@@ -1522,7 +1541,7 @@ svg{display:block}
   }
   function matchesHead() {
     var soon = closingSoon(7);
-    return '<header class="screen-head">' +
+    return '<header class="screen-head screen-head--compact-mobile">' +
       '<p class="eyebrow">Matches \u00b7 ' + S.jobs.length + ' eligible \u00b7 ' + soon + ' closing this week</p>' +
       '<h1 tabindex="-1">Everything you qualify for, and everything you saved, one tab apart</h1>' +
       '<p class="lede">Your onboarding details decide this shelf. Save a notice and it moves to Saved with its last date counted down, so nothing closes on you unnoticed.</p>' +
@@ -1758,7 +1777,7 @@ svg{display:block}
     } else {
       body = '<div class="saved-list">' + list.map(savedRow).join('') + '</div>';
     }
-    $('#view').innerHTML = '<header class="screen-head">' +
+    $('#view').innerHTML = '<header class="screen-head screen-head--compact-mobile">' +
       '<p class="eyebrow">Saved \u00b7 ' + list.length + ' bookmarked' + (soon ? ' \u00b7 ' + soon + ' closing this week' : '') + '</p>' +
       '<h1 tabindex="-1">Saved notices, with the clock running</h1>' +
       '<p class="lede">Each notice keeps its closing date and the days left. Reminders arrive three days before the last date, so a bookmark is never just a list.</p>' +

@@ -2,713 +2,719 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>GovPulse AI — Find the government posts you actually qualify for</title>
-<meta name="description" content="Answer four short steps and see only the central government, state, PSU and competitive exam posts that match your age, category, qualification and branch." />
-<meta name="theme-color" content="#F7F8FA" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#F5F6F8" />
+<meta name="description" content="GovPulse AI matches your age, category, qualification and branch against central, state, PSU and semi-government notices — and counts down the last date on every notice you save." />
+<title>GovPulse AI — Government, PSU and semi-gov posts you qualify for</title>
+<link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin />
 <style>
-@font-face{
-  font-family:'Inter'; src:url('/fonts/inter-variable.woff2') format('woff2');
-  font-weight:400 700; font-style:normal; font-display:swap;
-}
-/* Clear Desk — one accent (terracotta) on cool paper greys, radius 12, dense rows */
+@font-face{font-family:"Inter";src:url("/fonts/inter-variable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+
 :root{
-  --bg:#F4F6F9; --surface:#FFFFFF; --surface-2:#EDF1F6; --sunken:#E7ECF3;
-  --text:#101A24; --muted:#55616D; --faint:#78848F;
-  --border:#E1E7EE; --border-strong:#C9D3DE;
-  --accent:#B3421B; --accent-hover:#983512; --accent-soft:#FBECE6; --accent-ink:#8B3313;
-  --ok:#14603F; --ok-soft:#E3F1E9; --ok-border:#BEDFCC;
-  --warn:#845100; --warn-soft:#FCF2DF; --warn-border:#E8D3AB;
-  --danger:#A2211B; --danger-soft:#FBEDEC; --danger-border:#EFCBC7;
-  --r-sm:8px; --r:12px; --r-lg:16px; --r-pill:999px;
-  --sh-1:0 1px 2px rgba(16,26,36,.05);
-  --sh-2:0 18px 40px -28px rgba(16,26,36,.45);
-  --font-text:'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display:var(--font-text);
-  --fs-xs:12px; --fs-sm:13.5px; --fs-md:15px; --fs-lg:19px; --fs-xl:24px; --fs-2xl:clamp(27px,4.2vw,36px);
-  --ease:cubic-bezier(.2,.7,.3,1);
+  --bg:#F5F6F8;
+  --surface:#FFFFFF;
+  --surface-2:#FAFBFC;
+  --text:#111827;
+  --text-2:#374151;
+  --muted:#4E5967;
+  --faint:#5F6B79;
+  --border:#E3E7EC;
+  --border-strong:#CBD3DC;
+  --accent:#1D4ED8;
+  --accent-hover:#1A44BC;
+  --accent-soft:#EAF0FE;
+  --accent-ink:#163C9E;
+  --ok:#0F7A4D;
+  --ok-soft:#E7F4EC;
+  --warn:#8A5300;
+  --warn-soft:#FDF3E3;
+  --danger:#A8281F;
+  --danger-soft:#FDECEA;
+  --r-lg:14px;
+  --r-sm:10px;
+  --r-pill:999px;
+  --shadow-1:0 1px 2px rgba(17,24,39,.06), 0 1px 3px rgba(17,24,39,.05);
+  --shadow-2:0 10px 30px rgba(17,24,39,.12), 0 2px 8px rgba(17,24,39,.06);
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px; --sp-10:40px; --sp-12:48px;
+  --fs-xs:12px; --fs-sm:13px; --fs-base:15px; --fs-md:17px; --fs-lg:20px; --fs-xl:24px; --fs-2xl:30px; --fs-3xl:38px;
+  --rail:248px;
+  --tabbar-h:64px;
+  --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
 *,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none !important}
 html{-webkit-text-size-adjust:100%}
 body{
-  margin:0; background:var(--bg); color:var(--text);
-  font-family:var(--font-text); font-size:var(--fs-md); line-height:1.55;
-  -webkit-font-smoothing:antialiased; font-feature-settings:'cv05' 1,'cv11' 1;
-}
-h1,h2,h3,p{margin:0}
-button{font:inherit;color:inherit}
-a{color:var(--accent)}
-:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:6px}
-.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-[hidden]{display:none !important}
-
-/* ---------- shell ---------- */
-.app-bar{
-  position:relative; z-index:30; background:rgba(244,246,249,.92);
-  border-bottom:1px solid var(--border);
-}
-.app-bar__in{
-  max-width:1180px; margin:0 auto; padding:12px 24px;
-  display:flex; align-items:center; gap:12px;
-}
-.brand{display:flex; align-items:center; gap:11px; text-decoration:none; color:inherit; min-width:0}
-.brand > span:last-child{min-width:0; overflow:hidden}
-.brand__mark{
-  width:32px; height:32px; border-radius:9px; background:var(--accent); color:#fff;
-  display:grid; place-items:center; font-size:12px; letter-spacing:.02em; flex:none;
-  font-weight:700; box-shadow:var(--sh-2);
-}
-.brand__name{display:block; font-weight:650; font-size:15.5px; letter-spacing:-.015em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.brand__tag{display:block; font-size:12px; color:var(--muted); white-space:nowrap; margin-top:0; letter-spacing:.005em}
-.app-bar__actions{margin-left:auto; display:flex; align-items:center; gap:8px}
-.avatar{
-  width:34px; height:34px; border-radius:var(--r-pill); background:var(--surface); color:var(--accent-ink);
-  display:grid; place-items:center; font-size:12px; font-weight:700; border:1px solid var(--border); flex:none;
-}
-.page{max-width:1180px; margin:0 auto; padding:32px 24px 96px}
-@media (max-width:520px){
-  .app-bar__in{padding:10px 16px}
-  .brand__tag{display:none}
-  .page{padding:20px 14px 64px}
-  .app-bar .btn--sm{padding:0 11px; min-width:44px}
-  .app-bar .btn-label{display:none}
-}
-
-/* ---------- buttons ---------- */
-.btn{
-  display:inline-flex; align-items:center; justify-content:center; gap:8px;
-  min-height:44px; padding:0 16px; border-radius:var(--r-sm); border:1px solid transparent;
-  font-size:var(--fs-sm); font-weight:600; letter-spacing:-.003em; cursor:pointer;
-  text-decoration:none; transition:background .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease), transform .12s var(--ease), box-shadow .16s var(--ease);
-  white-space:nowrap;
-}
-.btn:active{transform:translateY(1px)}
-.btn[disabled]{cursor:not-allowed; opacity:.5}
-.btn--primary{background:var(--accent); color:#fff; border-color:var(--accent); box-shadow:0 1px 2px rgba(139,51,19,.24)}
-.btn--primary:hover:not([disabled]){background:var(--accent-hover); border-color:var(--accent-hover)}
-.btn--ghost{background:var(--surface); color:var(--text); border-color:var(--border)}
-.btn--ghost:hover:not([disabled]){background:var(--surface); border-color:var(--border-strong); box-shadow:var(--sh-1)}
-.btn--quiet{background:transparent; color:var(--muted); padding:0 8px; min-height:40px}
-.btn--quiet:hover{background:var(--surface-2); color:var(--text)}
-.btn--sm{min-height:36px; padding:0 12px; font-size:var(--fs-xs); border-radius:var(--r-sm)}
-.btn svg{width:16px; height:16px; flex:none}
-.btn .spin{animation:spin .9s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-
-/* ---------- intro ---------- */
-.intro{max-width:760px; margin-bottom:28px}
-.intro__dateline{
-  display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;
-  font-size:12px; letter-spacing:.02em; color:var(--muted);
-  padding-bottom:12px; margin-bottom:22px; border-bottom:1px solid var(--border);
-}
-.intro__dateline span:first-child{font-weight:650; color:var(--text)}
-.eyebrow{
-  font-size:12px; font-weight:650; letter-spacing:.1em; text-transform:uppercase;
-  color:var(--accent); display:flex; align-items:center; gap:8px; margin-bottom:10px;
-}
-.eyebrow::before{content:""; width:16px; height:2px; background:currentColor; border-radius:2px}
-.intro h1{
-  font-weight:680; font-size:var(--fs-2xl);
-  line-height:1.08; letter-spacing:-.028em; text-wrap:balance; max-width:24ch;
-}
-.intro .lede{color:var(--muted); margin-top:14px; max-width:62ch; font-size:var(--fs-md); line-height:1.6}
-.trust{display:flex; flex-wrap:wrap; gap:8px 20px; margin:20px 0 0; padding:0; list-style:none}
-.trust li{display:flex; align-items:center; gap:7px; font-size:var(--fs-xs); color:var(--muted)}
-.trust svg{width:14px; height:14px; color:var(--ok); flex:none}
-
-/* ---------- wizard ---------- */
-.wizard{display:grid; grid-template-columns:268px minmax(0,1fr); gap:24px; align-items:start}
-.rail{
-  position:sticky; top:82px; background:var(--surface); border:1px solid var(--border);
-  border-radius:var(--r); padding:14px 8px 10px; box-shadow:var(--sh-1);
-}
-.rail__label{
-  font-size:12px; letter-spacing:.09em; text-transform:uppercase; color:var(--faint);
-  font-weight:650; padding:0 10px 10px; border-bottom:1px solid var(--border); margin-bottom:8px;
-}
-.rail ol{list-style:none; margin:0; padding:0; display:grid; gap:2px}
-.rail__item{position:relative}
-.rail__btn{
-  width:100%; display:flex; gap:11px; align-items:flex-start; text-align:left;
-  background:none; border:0; border-radius:var(--r-sm);
-  padding:10px; cursor:pointer; color:var(--muted);
-  transition:background .16s var(--ease), color .16s var(--ease);
-}
-.rail__btn:hover{background:var(--surface-2); color:var(--text)}
-.rail__btn[aria-current="step"]{background:var(--accent-soft); color:var(--text)}
-.rail__num{
-  width:24px; height:24px; border-radius:50%; border:1px solid var(--border-strong); background:var(--surface);
-  display:grid; place-items:center; font-size:12px; font-weight:700; flex:none; color:var(--muted);
+  margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);
+  font-size:var(--fs-base);line-height:1.55;-webkit-font-smoothing:antialiased;
   font-variant-numeric:tabular-nums;
 }
-.rail__btn[aria-current="step"] .rail__num{background:var(--accent); border-color:var(--accent); color:#fff}
-.rail__item.is-done .rail__num{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok)}
-.rail__item.is-done .rail__num svg{width:11px;height:11px}
-.rail__text{min-width:0}
-.rail__text strong{display:block; font-size:var(--fs-sm); font-weight:600; color:var(--text); line-height:1.35}
-.rail__text small{display:block; font-size:12px; color:var(--muted); line-height:1.4; margin-top:1px}
-.rail__note{
-  margin-top:8px; border-top:1px solid var(--border); padding:12px 10px 6px;
-  display:flex; gap:8px; font-size:12px; color:var(--muted); line-height:1.5;
-}
-.rail__note svg{width:14px;height:14px;flex:none;color:var(--faint);margin-top:1px}
+h1,h2,h3,p,dl,dd,dt,ul,ol{margin:0}
+button{font:inherit;color:inherit}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:fixed;left:12px;top:-60px;z-index:80;background:var(--surface);color:var(--text);padding:10px 16px;border-radius:var(--r-sm);box-shadow:var(--shadow-2);transition:top .15s ease}
+.skip:focus{top:12px}
+svg{display:block}
 
-.panel{
-  background:var(--surface); border:1px solid var(--border); border-radius:var(--r);
-  padding:28px 30px 22px; min-height:420px; box-shadow:var(--sh-1);
-  display:flex; flex-direction:column;
+/* ---------- shell ---------- */
+.shell{min-height:100dvh}
+.rail{display:none}
+.main{min-width:0}
+.topbar{
+  position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;
+  gap:var(--sp-3);padding:10px var(--sp-4);padding-top:max(10px, env(safe-area-inset-top));
+  background:rgba(245,246,248,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);
 }
-.step{flex:1}
-.step.is-active{animation:stepIn .28s var(--ease) both}
-@keyframes stepIn{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
-.step__title{
-  font-size:clamp(23px,3.2vw,28px); font-weight:680;
-  line-height:1.16; letter-spacing:-.024em; margin:10px 0 8px; text-wrap:balance; max-width:26ch;
+.topbar__actions{display:flex;align-items:center;gap:var(--sp-2)}
+.brand{display:inline-flex;align-items:center;gap:10px;color:var(--text);font-weight:700;letter-spacing:-.02em;font-size:var(--fs-md)}
+.brand:hover{text-decoration:none}
+.brand__mark{width:32px;height:32px;border-radius:9px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:16px;font-weight:800;letter-spacing:-.03em}
+.brand__mark svg{width:18px;height:18px}
+.brand small{display:block;font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.view{padding:var(--sp-5) var(--sp-4) calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom))}
+@media (min-width:720px){ .view{padding:var(--sp-8) var(--sp-6) calc(var(--tabbar-h) + 48px)} }
+@media (min-width:1024px){
+  .shell{display:grid;grid-template-columns:var(--rail) minmax(0,1fr)}
+  .topbar{display:none}
+  .view{padding:var(--sp-10) var(--sp-10) var(--sp-12);max-width:1180px;margin:0 auto}
+  .rail{
+    display:flex;flex-direction:column;gap:var(--sp-6);
+    position:sticky;top:0;height:100dvh;padding:var(--sp-6) var(--sp-4);
+    background:var(--surface);border-right:1px solid var(--border);
+  }
+}
+.rail__brand{padding:0 var(--sp-2)}
+.rail__eyebrow{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-weight:600;padding:0 var(--sp-2);margin-top:var(--sp-2)}
+.railnav{display:flex;flex-direction:column;gap:2px;margin-top:calc(-1 * var(--sp-2))}
+.railnav__item{
+  display:flex;align-items:center;gap:var(--sp-3);width:100%;border:0;background:transparent;
+  color:var(--text-2);font-size:var(--fs-base);font-weight:600;padding:11px var(--sp-3);
+  border-radius:var(--r-sm);cursor:pointer;text-align:left;min-height:44px;
+}
+.railnav__item svg{width:19px;height:19px;flex:none;color:var(--muted)}
+.railnav__item:hover{background:var(--surface-2);color:var(--text)}
+.railnav__item.is-active{background:var(--accent-soft);color:var(--accent-ink)}
+.railnav__item.is-active svg{color:var(--accent)}
+.railnav__count{margin-left:auto;font-size:var(--fs-xs);font-weight:700;color:var(--faint);background:var(--bg);border-radius:var(--r-pill);padding:1px 8px;min-width:24px;text-align:center}
+.railnav__item.is-active .railnav__count{background:#fff;color:var(--accent)}
+.rail__foot{margin-top:auto;display:flex;flex-direction:column;gap:var(--sp-3)}
+.rail__note{font-size:var(--fs-xs);color:var(--faint);line-height:1.5;padding:0 var(--sp-2)}
+
+/* ---------- tab bar ---------- */
+.tabbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(3,1fr);
+  background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-top:1px solid var(--border);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.tabbar__item{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-height:var(--tabbar-h);border:0;background:transparent;color:var(--faint);
+  font-size:11px;font-weight:600;letter-spacing:.01em;cursor:pointer;
+}
+.tabbar__item svg{width:22px;height:22px}
+.tabbar__item.is-active{color:var(--accent)}
+.tabbar__item.is-active::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:28px;height:3px;border-radius:0 0 3px 3px;background:var(--accent)}
+.tabbar__badge{
+  position:absolute;top:8px;left:calc(50% + 7px);min-width:17px;height:17px;padding:0 4px;
+  border-radius:var(--r-pill);background:var(--accent);color:#fff;font-size:10px;font-weight:700;
+  display:grid;place-items:center;line-height:1;
+}
+@media (min-width:1024px){ .tabbar{display:none} }
+@media (max-width:1023px){
+  body.app-mode{overflow:hidden;display:flex;flex-direction:column;height:100dvh}
+  body.app-mode .shell{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  body.app-mode .main{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  body.app-mode .topbar{position:relative;flex:none;margin-bottom:4px}
+  body.app-mode .view{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:var(--sp-8)}
+  body.app-mode .tabbar{position:static;flex:none}
 }
 
-.step__hint{color:var(--muted); font-size:var(--fs-sm); max-width:62ch; margin-bottom:22px; line-height:1.6}
-.field{margin-bottom:18px}
-.field__label{display:block; font-size:var(--fs-sm); font-weight:600; margin-bottom:7px}
-.field__help{display:block; font-size:var(--fs-xs); color:var(--muted); margin-top:6px}
-.input{
-  width:100%; min-height:48px; padding:11px 13px; font:inherit; font-size:15px; color:var(--text);
-  background:var(--surface); border:1px solid var(--border-strong); border-radius:var(--r-sm);
-  transition:border-color .16s var(--ease), box-shadow .16s var(--ease);
+/* ---------- atoms ---------- */
+.eyebrow{font-size:11px;letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--accent);margin-bottom:10px}
+.screen-head{margin-bottom:var(--sp-5)}
+.screen-head h1{font-size:clamp(26px,5vw,var(--fs-2xl));line-height:1.15;letter-spacing:-.03em;font-weight:750;max-width:22ch}
+.screen-head .lede{margin-top:10px;color:var(--muted);font-size:var(--fs-sm);max-width:62ch;line-height:1.6}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:var(--r-sm);
+  border:1px solid transparent;font-size:var(--fs-sm);font-weight:650;padding:0 14px;min-height:40px;
+  cursor:pointer;transition:background .15s ease, border-color .15s ease, color .15s ease, transform .12s ease, box-shadow .15s ease;
+  white-space:nowrap;
 }
-.input::placeholder{color:var(--faint)}
-.input:hover{border-color:#AEBAC7}
-.input:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(179,66,27,.16)}
-.input[aria-invalid="true"]{border-color:var(--danger); box-shadow:0 0 0 3px rgba(162,33,27,.12)}
-.field__error{display:flex; gap:6px; align-items:flex-start; color:var(--danger); font-size:var(--fs-xs); margin-top:7px}
-.field__error svg{width:13px;height:13px;flex:none;margin-top:2px}
-
-.age-readout{
-  margin-top:12px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;
-  background:var(--surface-2); border:1px solid var(--border); border-radius:var(--r-sm);
-  padding:10px 12px; font-size:var(--fs-sm); color:var(--muted); line-height:1.5;
+.btn svg{width:16px;height:16px;flex:none}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.btn--primary{background:var(--accent);color:#fff;box-shadow:0 1px 2px rgba(29,78,216,.25)}
+.btn--primary:hover{background:var(--accent-hover)}
+.btn--ghost{background:var(--surface);border-color:var(--border-strong);color:var(--text-2)}
+.btn--ghost:hover{background:var(--surface-2);border-color:var(--faint)}
+.btn--quiet{background:transparent;color:var(--muted)}
+.btn--quiet:hover{background:var(--bg);color:var(--text)}
+.btn--sm{min-height:34px;font-size:var(--fs-xs);padding:0 11px}
+.btn--block{width:100%}
+.icon-btn{
+  width:40px;height:40px;border-radius:var(--r-sm);border:1px solid transparent;background:transparent;
+  display:grid;place-items:center;color:var(--text-2);cursor:pointer;position:relative;flex:none;
 }
-.age-readout strong{font-variant-numeric:tabular-nums; color:var(--text); font-weight:650}
-.age-readout em{font-style:normal; color:var(--muted)}
-.age-readout--muted{opacity:.85}
+.icon-btn svg{width:20px;height:20px}
+.icon-btn:hover{background:var(--surface);border-color:var(--border);color:var(--text)}
+.icon-btn.has-dot::after{content:"";position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--accent);border:2px solid var(--bg)}
+.avatar{
+  width:36px;height:36px;border-radius:50%;border:0;background:var(--accent-soft);color:var(--accent-ink);
+  display:grid;place-items:center;font-size:var(--fs-xs);font-weight:750;cursor:pointer;flex:none;
+}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:var(--r-pill);padding:3px 9px;font-size:11px;font-weight:600;background:var(--bg);color:var(--text-2);border:1px solid var(--border)}
+.alert{
+  display:flex;gap:10px;align-items:flex-start;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-sm);
+  background:var(--danger-soft);color:var(--danger);font-size:var(--fs-sm);border:1px solid #F3D3CF;
+}
+.alert svg{width:17px;height:17px;flex:none;margin-top:1px}
+.alert strong{display:block}
 
-.chips{display:flex; flex-wrap:wrap; gap:8px}
-.chips--grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:8px}
+/* rotate + spinner */
+.spin{display:inline-flex;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+}
+/* ---------- toolbar ---------- */
+.toolbar{display:flex;flex-direction:column;gap:var(--sp-3);margin-bottom:var(--sp-4)}
+@media (min-width:760px){ .toolbar{flex-direction:row;align-items:center;justify-content:space-between} }
+.search{position:relative;flex:1;max-width:520px}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--faint);pointer-events:none}
+.search input{
+  width:100%;min-height:44px;padding:0 14px 0 38px;border-radius:var(--r-sm);
+  border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font-size:var(--fs-sm);
+  transition:border-color .15s ease, box-shadow .15s ease;
+}
+.search input::placeholder{color:var(--faint)}
+.search input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.segmented{display:inline-flex;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:3px;gap:2px;align-self:flex-start}
+.segmented button{border:0;background:transparent;color:var(--muted);font-size:var(--fs-xs);font-weight:600;padding:7px 11px;border-radius:7px;cursor:pointer;min-height:34px}
+.segmented button.is-on{background:var(--accent-soft);color:var(--accent-ink)}
+.filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.filters::-webkit-scrollbar{display:none}
 .chip{
-  position:relative; display:inline-flex; align-items:center; gap:9px;
-  min-height:46px; padding:9px 12px; border:1px solid var(--border); border-radius:var(--r-sm);
-  background:var(--surface); cursor:pointer; font-size:var(--fs-sm); font-weight:500; color:var(--text);
-  transition:background .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease), box-shadow .16s var(--ease);
-  user-select:none; line-height:1.3; text-align:left;
+  display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border-strong);background:var(--surface);
+  color:var(--text-2);border-radius:var(--r-pill);padding:0 12px;height:34px;font-size:var(--fs-xs);font-weight:600;
+  cursor:pointer;white-space:nowrap;flex:none;transition:background .15s ease,border-color .15s ease,color .15s ease;
 }
-.chip:hover{background:var(--surface-2); border-color:var(--border-strong)}
-.chip:active{transform:translateY(1px)}
-.chip input{position:absolute; opacity:0; width:1px; height:1px; margin:0; pointer-events:none}
-.chip .tick{
-  width:18px; height:18px; border-radius:50%; border:1px solid var(--border-strong); flex:none;
-  display:grid; place-items:center; color:#fff; background:var(--surface);
-  transition:background .16s var(--ease), border-color .16s var(--ease);
-}
-.chip .tick svg{width:10px;height:10px;opacity:0;transition:opacity .12s var(--ease)}
-.chip:has(input:checked){background:var(--accent-soft); border-color:var(--accent); color:var(--accent-ink); font-weight:600}
-.chip:has(input:checked) .tick{background:var(--accent); border-color:var(--accent); color:#fff}
-.chip:has(input:checked) .tick svg{opacity:1}
-.chip:has(input:focus-visible){outline:2px solid var(--accent); outline-offset:2px}
-.chip__hint{display:block; font-size:12px; color:var(--muted); font-weight:400; margin-top:1px}
-.chip:has(input:checked) .chip__hint{color:var(--accent-ink); opacity:.85}
-.chip--wide{justify-content:flex-start; padding:10px 13px}
-.chip--wide .chip__body{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
-.chip--wide .tick{order:-1}
-.chips__legend{
-  font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); font-weight:650;
-  margin:20px 0 8px; padding-top:14px; border-top:1px solid var(--border);
-}
-.chips__legend:first-of-type{margin-top:0; padding-top:0; border-top:0}
+.chip:hover{border-color:var(--faint)}
+.chip.is-on{background:var(--text);border-color:var(--text);color:#fff}
+.chip span{font-size:11px;opacity:.7;font-weight:700}
 
+/* ---------- cards ---------- */
+.cards{display:grid;gap:var(--sp-3);grid-template-columns:1fr}
+@media (min-width:640px){ .cards{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (min-width:1300px){ .cards{grid-template-columns:repeat(3,minmax(0,1fr))} }
+.card{
+  display:flex;flex-direction:column;gap:var(--sp-3);background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-4);
+  box-shadow:var(--shadow-1);min-width:0;transition:border-color .15s ease, box-shadow .15s ease;
+}
+.card:hover{border-color:var(--border-strong);box-shadow:0 4px 14px rgba(17,24,39,.07)}
+.card__top{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.card__org{min-width:0;flex:1}
+.card__orgname{font-size:var(--fs-sm);font-weight:650;color:var(--text);line-height:1.35;overflow-wrap:anywhere}
+.card__orgmeta{font-size:11px;color:var(--faint);margin-top:3px;font-weight:500}
+.mono{
+  width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none;
+  font-size:13px;font-weight:750;letter-spacing:-.02em;background:var(--accent-soft);color:var(--accent-ink);
+  border:1px solid rgba(29,78,216,.1);
+}
+.mono--b{background:#EEF6F0;color:#25603E;border-color:#DCEBE1}
+.mono--c{background:#FBF2E8;color:#7C4A12;border-color:#F1E2CE}
+.mono--d{background:#F1EEF9;color:#4C3A78;border-color:#E4DEF2}
+.mono--lg{width:48px;height:48px;border-radius:13px;font-size:15px}
+.card__title{font-size:var(--fs-md);font-weight:700;line-height:1.3;letter-spacing:-.015em;overflow-wrap:anywhere}
+.card__lead{display:flex;align-items:baseline;gap:6px;margin-top:auto}
+.card__lead strong{font-size:var(--fs-lg);font-weight:750;letter-spacing:-.02em}
+.card__lead span{font-size:var(--fs-xs);color:var(--muted);font-weight:500}
+.card__pay{font-size:var(--fs-xs);color:var(--muted);line-height:1.45;margin-top:0;overflow-wrap:anywhere}
+.card__signal{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.signal{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:650;border-radius:var(--r-pill);padding:3px 9px;max-width:100%}
+.signal svg{width:12px;height:12px;flex:none}
+.signal--ok{background:var(--ok-soft);color:var(--ok)}
+.signal--no{background:var(--warn-soft);color:var(--warn)}
+.signal--soft{background:var(--bg);color:var(--muted);font-weight:500}
+.card__foot{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--border);padding-top:var(--sp-3);margin-top:auto}
+.deadline{display:inline-flex;flex-direction:column;gap:1px;min-width:0}
+.deadline__main{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-xs);font-weight:650;color:var(--text-2)}
+.deadline__main svg{width:13px;height:13px;flex:none}
+.deadline__date{font-size:11px;color:var(--faint);padding-left:18px}
+.deadline.is-urgent .deadline__main{color:var(--danger)}
+.deadline.is-soon .deadline__main{color:var(--warn)}
+.deadline.is-closed .deadline__main{color:var(--faint)}
+.card__actions{display:flex;align-items:center;gap:6px;flex:none}
+.savebtn{
+  width:36px;height:36px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface);
+  color:var(--muted);display:grid;place-items:center;cursor:pointer;flex:none;
+  transition:background .15s ease,color .15s ease,border-color .15s ease;
+}
+.savebtn svg{width:17px;height:17px}
+.savebtn:hover{border-color:var(--accent);color:var(--accent)}
+.savebtn.is-on{background:var(--accent);border-color:var(--accent);color:#fff}
+.savebtn.is-on svg path{fill:currentColor}
+.savebtn--lg{width:44px;height:44px}
+.card--blocked{background:var(--surface-2);border-style:dashed}
+.card--blocked .card__title{color:var(--text-2)}
+.card--blocked .card__lead strong{color:var(--muted)}
+.card--blocked .mono{filter:grayscale(.4);opacity:.85}
 
-.summary{
-  border:1px solid var(--border); border-radius:var(--r); overflow:hidden;
-  background:var(--surface); position:relative; box-shadow:var(--sh-1);
+/* ---------- blocked disclosure ---------- */
+.blocked{margin-top:var(--sp-6);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}
+.blocked summary{
+  display:flex;align-items:center;gap:10px;padding:var(--sp-4);cursor:pointer;list-style:none;
+  font-size:var(--fs-sm);font-weight:650;min-height:52px;
 }
-.summary__head{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 16px; border-bottom:1px solid var(--border); background:var(--surface-2)}
-.summary__title{font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:650}
-.summary__rows{margin:0; padding:0 16px 4px; display:grid; gap:0}
-.summary__row{display:grid; grid-template-columns:128px minmax(0,1fr); gap:12px; padding:10px 0; border-bottom:1px solid var(--border); font-size:var(--fs-sm)}
-.summary__row:last-child{border-bottom:0}
-.summary__row dt{color:var(--faint); font-size:12px; text-transform:uppercase; letter-spacing:.07em; padding-top:2px; font-weight:600}
-.summary__row dd{margin:0; color:var(--text); font-weight:500; line-height:1.45}
-.summary__actions{display:flex; gap:8px; flex-wrap:wrap; padding:12px 16px 16px; border-top:1px solid var(--border)}
+.blocked summary::-webkit-details-marker{display:none}
+.blocked summary svg{width:17px;height:17px;color:var(--muted);flex:none;transition:transform .2s ease}
+.blocked[open] summary svg.chev{transform:rotate(180deg)}
+.blocked summary .pill{margin-left:auto;flex:none}
+.blocked__list{display:grid;gap:0;border-top:1px solid var(--border)}
+.blocked:not([open]) .blocked__list{display:none}
+.blocked__row{display:flex;gap:10px;padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--border);min-width:0}
+.blocked__row:last-child{border-bottom:0}
+.blocked__main{min-width:0;flex:1}
+.blocked__org{font-size:11px;color:var(--faint);font-weight:600}
+.blocked__title{font-size:var(--fs-sm);font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.blocked__why{font-size:11px;color:var(--warn);margin-top:2px}
+.blocked__date{font-size:11px;color:var(--faint);flex:none;text-align:right}
 
-.panel__foot{
-  display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
-  border-top:1px solid var(--border); padding-top:16px; margin-top:22px;
+/* ---------- saved ---------- */
+.saved-list{display:grid;gap:var(--sp-3)}
+.srow{
+  display:grid;grid-template-columns:64px minmax(0,1fr);gap:var(--sp-3);
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);
+  padding:var(--sp-4);box-shadow:var(--shadow-1);
 }
-.panel__foot-left{display:flex; align-items:center; gap:2px}
-.progress-mobile{display:none}
-.save-note{font-size:var(--fs-xs); color:var(--muted); display:flex; align-items:center; gap:6px}
-.save-note svg{width:13px;height:13px;color:var(--ok)}
+@media (min-width:700px){ .srow{grid-template-columns:64px minmax(0,1fr) auto;align-items:center} }
+.days{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  border-radius:var(--r-sm);background:var(--bg);border:1px solid var(--border);min-height:64px;padding:6px 4px;
+}
+.days strong{font-size:22px;font-weight:750;line-height:1.05;letter-spacing:-.02em}
+.days span{font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.days.is-urgent{background:var(--danger-soft);border-color:#F2D4D0}
+.days.is-urgent strong,.days.is-urgent span{color:var(--danger)}
+.days.is-soon{background:var(--warn-soft);border-color:#F2E4CC}
+.days.is-soon strong,.days.is-soon span{color:var(--warn)}
+.days.is-closed{background:var(--surface-2)}
+.days.is-closed strong{font-size:15px;color:var(--faint);letter-spacing:0}
+.srow__body{min-width:0}
+.srow__org{font-size:11px;color:var(--faint);font-weight:600;overflow-wrap:anywhere}
+.srow__title{font-size:var(--fs-base);font-weight:650;line-height:1.35;letter-spacing:-.01em;margin-top:1px;overflow-wrap:anywhere}
+.srow__meta{font-size:var(--fs-xs);color:var(--muted);margin-top:3px}
+.srow__actions{display:flex;align-items:center;gap:6px;grid-column:2;flex-wrap:wrap}
+@media (min-width:700px){ .srow__actions{grid-column:auto;justify-content:flex-end} }
+.srow--stale{opacity:.85}
 
-.banner{
-  display:flex; gap:10px; align-items:flex-start; border-radius:var(--r-sm);
-  padding:11px 13px; font-size:var(--fs-sm); margin-bottom:16px; border:1px solid var(--danger-border);
-  background:var(--danger-soft); color:var(--danger); line-height:1.5;
+/* ---------- reminder banner ---------- */
+.remind{
+  display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);
+  background:linear-gradient(180deg,#FDF7EC,#FFFDF9);border:1px solid #F0E2C8;border-radius:var(--r-lg);
+  padding:var(--sp-4);margin-bottom:var(--sp-4);
 }
-.banner svg{width:16px;height:16px;flex:none;margin-top:2px}
-.banner__body{flex:1; min-width:0}
-.banner strong{display:block; font-weight:650; margin-bottom:2px}
-.banner--resume{background:var(--surface); border-color:var(--border); color:var(--text); align-items:center}
-.banner--resume .btn{margin-left:auto}
+.remind__icon{width:38px;height:38px;border-radius:11px;background:#fff;border:1px solid #F0E2C8;color:var(--warn);display:grid;place-items:center;flex:none}
+.remind__icon svg{width:19px;height:19px}
+.remind__body{min-width:0;flex:1}
+.remind__body strong{display:block;font-size:var(--fs-sm);font-weight:650}
+.remind__body span{font-size:var(--fs-xs);color:var(--muted);line-height:1.45;display:block;margin-top:1px}
+.remind .btn{flex:none}
 
-/* ---------- feed ---------- */
-.feed-head{display:grid; gap:6px; margin-bottom:22px}
-.feed-head h1{font-size:var(--fs-2xl); font-weight:680; line-height:1.1; letter-spacing:-.026em; text-wrap:balance; max-width:30ch}
-.feed-head .lede{color:var(--muted); font-size:var(--fs-md); max-width:66ch; line-height:1.6; margin-top:2px}
-.profile-line{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px}
-.pill{
-  display:inline-flex; align-items:center; gap:5px; min-height:26px; padding:2px 9px;
-  border-radius:var(--r-pill); background:var(--surface); border:1px solid var(--border);
-  font-size:var(--fs-xs); color:var(--muted); font-weight:500;
+/* ---------- profile ---------- */
+.profile-head{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap;margin-bottom:var(--sp-5)}
+.avatar--xl{width:64px;height:64px;font-size:20px;border-radius:20px;background:var(--accent);color:#fff}
+.profile-head__text{flex:1;min-width:200px}
+.profile-head h1{font-size:var(--fs-xl);letter-spacing:-.02em;line-height:1.2}
+.profile-head p{color:var(--muted);font-size:var(--fs-sm);margin-top:4px}
+.pcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-5);margin-bottom:var(--sp-4);box-shadow:var(--shadow-1)}
+.pcard h2{font-size:var(--fs-base);font-weight:700;letter-spacing:-.01em}
+.pcard__hint{font-size:var(--fs-xs);color:var(--muted);margin-top:3px;line-height:1.5}
+.facts{display:grid;gap:0;margin-top:var(--sp-3)}
+@media (min-width:720px){ .facts{grid-template-columns:1fr 1fr;column-gap:var(--sp-8)} }
+.fact{display:block;padding:10px 0;border-bottom:1px solid var(--border);min-width:0}
+.fact dt{font-size:var(--fs-xs);color:var(--muted);font-weight:550;display:block}
+.fact dd{font-size:var(--fs-sm);font-weight:600;margin-top:5px;overflow-wrap:anywhere;min-width:0}
+.fact--wide{grid-column:1 / -1}
+@media (min-width:720px){ .fact dd{text-align:right} .fact--wide dd{text-align:left} }
+.switch-row{display:flex;align-items:center;gap:var(--sp-4);padding-top:var(--sp-3)}
+.switch-row__text{flex:1;min-width:0}
+.switch-row__text strong{display:block;font-size:var(--fs-sm);font-weight:650}
+.switch-row__text span{display:block;font-size:var(--fs-xs);color:var(--muted);margin-top:5px;line-height:1.45}
+.switch{
+  position:relative;flex:none;width:48px;height:28px;border-radius:var(--r-pill);
+  border:1px solid var(--border-strong);background:var(--bg);cursor:pointer;padding:0;
+  transition:background .18s ease, border-color .18s ease;
 }
-.pill strong{color:var(--text); font-weight:600}
-.pill--accent{background:var(--accent-soft); border-color:#F0CDBF; color:var(--accent-ink)}
-.stats{
-  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:18px 0 20px;
+.switch::after{
+  content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 3px rgba(17,24,39,.25);transition:transform .18s ease;
 }
-.stat{background:var(--surface); border:1px solid var(--border); border-radius:var(--r); padding:13px 15px; box-shadow:var(--sh-1); min-width:0}
-.stat__n{font-size:27px; font-weight:680; letter-spacing:-.03em; font-variant-numeric:tabular-nums; line-height:1.15; color:var(--text)}
-.stat__l{font-size:12px; color:var(--muted); margin-top:2px; font-weight:500}
-.stat--accent .stat__n{color:var(--accent)}
-.stat--warn .stat__n{color:var(--warn)}
-.stat--muted .stat__n{color:var(--faint)}
-.toolbar{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px}
-.search{position:relative; flex:1; min-width:200px; min-width:min(200px,100%)}
-.search svg{position:absolute; left:12px; top:50%; transform:translateY(-50%); width:16px; height:16px; color:var(--faint); pointer-events:none}
-.search .input{padding-left:36px; min-height:44px; font-size:var(--fs-sm)}
-.filters{display:flex; gap:4px; flex-wrap:wrap}
-.filter{
-  min-height:36px; padding:0 12px; border:1px solid var(--border); border-radius:var(--r-pill);
-  background:var(--surface); color:var(--muted); font-size:var(--fs-xs); font-weight:600; cursor:pointer;
-  transition:background .16s var(--ease), color .16s var(--ease), border-color .16s var(--ease);
-}
-.filter:hover{background:var(--surface-2); color:var(--text); border-color:var(--border-strong)}
-.filter[aria-pressed="true"]{background:var(--text); border-color:var(--text); color:#fff}
-.feed-count{
-  display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap;
-  margin:22px 0 8px; font-size:12px; color:var(--muted); font-weight:600;
-}
-.feed-count strong{color:var(--text); font-variant-numeric:tabular-nums; font-weight:650}
+.switch[aria-checked="true"]{background:var(--accent);border-color:var(--accent)}
+.switch[aria-checked="true"]::after{transform:translateX(20px)}
+.pcard__foot{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-4);padding-top:var(--sp-4);border-top:1px solid var(--border)}
+.note{font-size:var(--fs-xs);color:var(--faint);line-height:1.55;max-width:70ch}
+.device-note{display:flex;gap:8px;align-items:flex-start;margin-top:var(--sp-4);font-size:var(--fs-xs);color:var(--faint);line-height:1.55}
+.device-note svg{width:15px;height:15px;flex:none;margin-top:1px}
 
-/* ---------- notice rows ---------- */
-.notices{
-  list-style:none; margin:0; padding:0; background:var(--surface);
-  border:1px solid var(--border); border-radius:var(--r); overflow:hidden; box-shadow:var(--sh-1);
+/* ---------- empty / error / skeleton ---------- */
+.state{
+  text-align:center;padding:var(--sp-10) var(--sp-4);background:var(--surface);
+  border:1px dashed var(--border-strong);border-radius:var(--r-lg);max-width:560px;margin:var(--sp-2) auto;
 }
-.notice{
-  display:grid; grid-template-columns:minmax(0,1fr) 168px; gap:6px 22px;
-  grid-template-areas:"main deadline" "main actions";
-  padding:15px 18px; border-top:1px solid var(--border); transition:background .16s var(--ease);
-}
-.notice:first-child{border-top:0}
-.notice:hover{background:#FAFBFC}
-.notice__main{min-width:0}
-.notice__org{
-  display:flex; align-items:center; gap:7px; flex-wrap:wrap;
-  font-size:12px; font-weight:650; letter-spacing:.06em; text-transform:uppercase; color:var(--muted);
-  line-height:1.4;
-}
-.notice__post{
-  font-size:16.5px; font-weight:600; letter-spacing:-.012em; line-height:1.35;
-  margin-top:4px; overflow-wrap:anywhere; color:var(--text);
-}
-.notice__meta{display:flex; flex-wrap:wrap; gap:2px 16px; margin-top:7px; font-size:var(--fs-sm); color:var(--muted); line-height:1.5}
-.notice__meta b{color:var(--text); font-weight:650; font-variant-numeric:tabular-nums}
-.notice__block{
-  display:inline-flex; align-items:flex-start; gap:6px; margin-top:9px; max-width:100%;
-  background:var(--surface-2); border:1px solid var(--border); border-radius:var(--r-sm);
-  padding:5px 9px; font-size:12.5px; color:var(--muted); line-height:1.45;
-}
-.notice__block svg{width:13px;height:13px;flex:none;margin-top:1px;color:var(--faint)}
-.notice__block b{color:var(--text); font-weight:650}
-.notice__block--ok{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok)}
-.notice__block--ok svg{color:var(--ok)}
-.notice__block--ok b{color:var(--ok)}
-.notice__deadline{grid-area:deadline; display:flex; flex-direction:column; align-items:flex-end; gap:2px; text-align:right; min-width:0}
-.deadline{display:flex; flex-direction:column; align-items:flex-end; gap:1px; font-size:12px; color:var(--muted); line-height:1.35}
-.deadline__date{font-size:var(--fs-sm); font-weight:650; color:var(--text); font-variant-numeric:tabular-nums}
-.deadline__left{font-weight:600; font-size:12px; color:var(--muted)}
-.deadline.is-soon .deadline__left{color:var(--warn)}
-.deadline.is-urgent .deadline__left{color:var(--accent-ink)}
-.deadline.is-closed .deadline__date{color:var(--faint); text-decoration:line-through}
-.notice__actions{grid-area:actions; display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; align-self:start}
-.notice__actions .btn--sm{min-height:32px; font-size:12px; padding:0 10px}
-.notice--blocked{background:#FCFDFE}
-.notice--blocked .notice__post{color:var(--muted); font-weight:550}
-.notice--blocked:hover{background:var(--surface-2)}
-.tag{font-size:12px; padding:2px 7px; border-radius:var(--r-pill); background:var(--surface-2); border:1px solid var(--border); color:var(--muted); text-transform:none; letter-spacing:.01em; font-weight:600}
-.tag--verified{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok)}
-.tag--blocked{background:var(--accent-soft); border-color:#F0CDBF; color:var(--accent-ink)}
-.more-blocked{margin-top:10px}
-.more-blocked summary{
-  cursor:pointer; list-style:none; display:inline-flex; align-items:center; gap:7px;
-  font-size:var(--fs-sm); font-weight:600; color:var(--muted); padding:10px 2px;
-}
-.more-blocked summary::-webkit-details-marker{display:none}
-.more-blocked summary:hover{color:var(--text)}
-.more-blocked summary svg{width:15px;height:15px;transition:transform .18s var(--ease)}
-.more-blocked[open] summary svg{transform:rotate(180deg)}
-.more-blocked:not([open]) > .notices{display:none}
-
-.state-card{
-  background:var(--surface); border:1px solid var(--border); border-radius:var(--r);
-  padding:40px 24px; text-align:center; box-shadow:var(--sh-1);
-}
-.state-card__icon{
-  width:44px; height:44px; border-radius:var(--r-pill); background:var(--accent-soft); color:var(--accent);
-  display:grid; place-items:center; margin:0 auto 14px;
-}
-.state-card__icon svg{width:22px;height:22px}
-.state-card__icon--danger{background:var(--danger-soft); color:var(--danger)}
-.state-card h2{font-weight:680; font-size:21px; letter-spacing:-.02em; margin-bottom:6px}
-.state-card p{color:var(--muted); font-size:var(--fs-sm); max-width:48ch; margin:0 auto 18px; line-height:1.6}
-.state-card__actions{display:flex; gap:8px; justify-content:center; flex-wrap:wrap}
-.state-card--error{border-color:var(--danger-border)}
-
-.skel{background:var(--surface); border:1px solid var(--border); border-radius:var(--r); padding:16px 18px; margin-bottom:10px}
-.skel__row{height:13px; border-radius:5px; background:linear-gradient(90deg,#EDF1F6 0%,#F7F9FB 50%,#EDF1F6 100%); background-size:200% 100%; animation:shimmer 1.3s linear infinite; margin-bottom:9px}
-.skel__row:last-child{margin-bottom:0}
-.skel__row.w40{width:40%} .skel__row.w70{width:70%} .skel__row.w25{width:25%}
+.state__icon{width:52px;height:52px;border-radius:15px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;margin:0 auto var(--sp-3)}
+.state__icon svg{width:24px;height:24px}
+.state h2{font-size:var(--fs-md);letter-spacing:-.01em}
+.state p{color:var(--muted);font-size:var(--fs-sm);margin-top:6px;line-height:1.6;max-width:42ch;margin-left:auto;margin-right:auto}
+.state__actions{display:flex;gap:var(--sp-2);justify-content:center;flex-wrap:wrap;margin-top:var(--sp-4)}
+.error-card{padding:var(--sp-5);border:1px solid #F3D3CF;background:var(--danger-soft);border-radius:var(--r-lg);color:var(--danger);display:flex;gap:var(--sp-3);align-items:flex-start;flex-wrap:wrap;margin-bottom:var(--sp-4)}
+.error-card svg{width:20px;height:20px;flex:none;margin-top:2px}
+.error-card__body{flex:1;min-width:220px}
+.error-card strong{display:block;font-size:var(--fs-sm)}
+.error-card span{display:block;font-size:var(--fs-xs);margin-top:2px;line-height:1.5;color:#7A2A22}
+.skel{pointer-events:none}
+.skel i,.skel__tile{display:block;background:linear-gradient(90deg,#EDF0F3 25%,#F6F8FA 50%,#EDF0F3 75%);background-size:200% 100%;animation:shimmer 1.4s ease-in-out infinite;border-radius:6px}
 @keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+.skel__row{display:flex;gap:10px;align-items:center}
+.skel__tile{width:40px;height:40px;border-radius:11px;flex:none}
+.skel__lines{flex:1;display:grid;gap:6px}
+.skel__lines i{height:9px}
+.skel__lines i:last-child{width:55%}
+.skel__h{height:16px;width:80%}
+.skel__l{height:10px;width:100%}
+.skel__l--sm{width:45%}
+.skel__foot{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--border);padding-top:14px}
+.skel__foot i{height:12px;width:96px}
+.skel__foot i:last-child{width:120px;height:32px;border-radius:8px}
 
+/* ---------- onboarding ---------- */
+.onb{padding:var(--sp-5) var(--sp-4) var(--sp-10);min-height:100dvh}
+.onb__wrap{max-width:1040px;margin:0 auto;display:grid;gap:var(--sp-6)}
+.onb__brand{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:2px 0}
+@media (min-width:900px){
+  .onb{padding:var(--sp-10) var(--sp-8)}
+  .onb__wrap{grid-template-columns:minmax(0,1fr) minmax(0,540px);gap:var(--sp-10);align-items:start}
+}
+.onb__intro h1{font-size:clamp(26px,4.4vw,var(--fs-3xl));line-height:1.12;letter-spacing:-.035em;font-weight:750;max-width:18ch}
+.onb__lede{margin-top:14px;color:var(--muted);font-size:var(--fs-sm);line-height:1.65;max-width:46ch}
+.wizrail{list-style:none;padding:0;margin:var(--sp-6) 0 0;display:grid;gap:2px;max-width:360px}
+.wizrail__btn{
+  display:flex;align-items:center;gap:12px;width:100%;background:transparent;border:0;text-align:left;
+  padding:9px 10px;border-radius:var(--r-sm);cursor:pointer;color:var(--muted);
+}
+.wizrail__btn:hover{background:var(--surface)}
+.wizrail__btn em{font-style:normal;display:block;font-size:11px;font-weight:500;color:var(--faint);margin-top:1px}
+.wizrail__btn strong{font-size:var(--fs-sm);font-weight:600;display:block}
+.wizrail__n{width:26px;height:26px;border-radius:50%;border:1px solid var(--border-strong);background:var(--surface);display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--muted);flex:none}
+.wizrail__n svg{width:13px;height:13px}
+.wizrail__item.is-done .wizrail__n{background:var(--ok-soft);border-color:#CBE6D6;color:var(--ok)}
+.wizrail__item.is-active .wizrail__btn{color:var(--text);background:var(--surface);box-shadow:var(--shadow-1)}
+.wizrail__item.is-active .wizrail__n{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (max-width:899px){
+  .wizrail,.onb__note,.onb__lede{display:none}
+  .onb__intro h1{font-size:clamp(24px,7vw,30px);max-width:20ch}
+  .onb__wrap{gap:var(--sp-5)}
+  .onb__brand{margin-bottom:var(--sp-4)}
+}
+.onb__note{margin-top:var(--sp-5);font-size:var(--fs-xs);color:var(--faint);max-width:34ch;line-height:1.55}
+.wiz__card{background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow-2);padding:var(--sp-5);min-width:0}
+@media (min-width:640px){ .wiz__card{padding:var(--sp-6)} }
+.wiz__top{display:flex;flex-direction:column;gap:10px;margin-bottom:var(--sp-5)}
+.pips{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.pips i{height:4px;border-radius:2px;background:var(--border);transition:background .2s ease}
+.pips i.is-done{background:var(--accent)}
+.pips i.is-current{background:var(--accent);opacity:.55}
+.wiz__count{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:600}
+.wiz__count b{color:var(--text-2);font-weight:700}
+.step__title{font-size:var(--fs-lg);letter-spacing:-.02em;line-height:1.25;font-weight:750;outline:none}
+.step__hint{font-size:var(--fs-xs);color:var(--muted);margin-top:4px;line-height:1.5}
+.field{margin-top:var(--sp-4)}
+.field__label{display:block;font-size:var(--fs-xs);font-weight:650;color:var(--text-2);margin-bottom:6px}
+.field__hint{font-size:11px;color:var(--faint);margin-top:5px}
+.input{
+  width:100%;min-height:46px;padding:0 13px;border-radius:var(--r-sm);border:1px solid var(--border-strong);
+  background:var(--surface);color:var(--text);font-size:var(--fs-base);transition:border-color .15s ease, box-shadow .15s ease;
+}
+.input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.input[aria-invalid="true"]{border-color:var(--danger);box-shadow:0 0 0 3px var(--danger-soft)}
+.field__error{display:flex;gap:6px;align-items:flex-start;color:var(--danger);font-size:var(--fs-xs);margin-top:7px;line-height:1.45}
+.field__error svg{width:14px;height:14px;flex:none;margin-top:1px}
+.chips{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:var(--sp-3)}
+@media (min-width:560px){ .chips{grid-template-columns:repeat(3,minmax(0,1fr))} }
+.chip-opt{position:relative;display:flex;align-items:center;gap:8px;padding:11px 12px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);cursor:pointer;min-height:46px;transition:border-color .15s ease,background .15s ease}
+.chip-opt:hover{border-color:var(--faint)}
+.chip-opt input{position:absolute;opacity:0;width:1px;height:1px}
+.chip-opt .tick{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--border-strong);flex:none;display:grid;place-items:center;color:transparent;transition:background .15s ease,border-color .15s ease}
+.chip-opt .tick svg{width:9px;height:9px}
+.chip-opt__body{min-width:0;font-size:var(--fs-sm);font-weight:600;line-height:1.3}
+.chip-opt__hint{display:block;font-size:10px;font-weight:500;color:var(--faint);margin-top:1px;line-height:1.3}
+.chip-opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.chip-opt:has(input:checked) .tick{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip-opt:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.age-readout{display:flex;gap:8px;align-items:flex-start;margin-top:10px;background:var(--bg);border-radius:var(--r-sm);padding:10px 12px;font-size:var(--fs-xs);color:var(--text-2);line-height:1.5}
+.age-readout svg{width:15px;height:15px;flex:none;margin-top:1px;color:var(--muted)}
+.age-readout--muted{color:var(--muted)}
+.toggle-line{display:flex;align-items:center;gap:10px;margin-top:var(--sp-4);padding:12px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface-2);cursor:pointer;position:relative}
+.toggle-line input{position:absolute;opacity:0;width:1px;height:1px}
+.toggle-line .box{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--border-strong);flex:none;display:grid;place-items:center;color:transparent;background:var(--surface)}
+.toggle-line .box svg{width:12px;height:12px}
+.toggle-line__body{font-size:var(--fs-sm);font-weight:600;line-height:1.35}
+.toggle-line__body small{display:block;font-size:11px;font-weight:500;color:var(--muted);margin-top:2px}
+.toggle-line:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.toggle-line:has(input:checked) .box{background:var(--accent);border-color:var(--accent);color:#fff}
+.toggle-line:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.wiz__foot{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);margin-top:var(--sp-6);padding-top:var(--sp-4);border-top:1px solid var(--border);flex-wrap:wrap}
+.wiz__foot-right{display:flex;align-items:center;gap:var(--sp-2);margin-left:auto;flex-wrap:wrap}
+#wizard-error{margin-top:var(--sp-4)}
+@media (max-width:480px){
+  .wiz__foot{gap:10px}
+  .wiz__foot-right{width:100%;margin-left:0}
+  .wiz__foot-right .btn--primary{flex:1}
+  .wiz__foot #btn-save{order:3;width:100%}
+}
 
-.notice__main{grid-area:main; min-width:0; overflow-wrap:anywhere}
-.notice__org{overflow-wrap:anywhere}
-.notice__org > *{flex:none; max-width:100%}
-/* ---------- advisor dialog ---------- */
-dialog{
-  width:min(540px, calc(100vw - 24px)); padding:0; border:1px solid var(--border); border-radius:var(--r);
-  background:var(--surface); color:var(--text); box-shadow:0 30px 80px -24px rgba(16,26,36,.45);
+/* ---------- sheet ---------- */
+.sheet{
+  width:100%;max-width:560px;border:0;padding:0;background:var(--surface);color:var(--text);
+  border-radius:20px;box-shadow:var(--shadow-2);max-height:90dvh;margin:auto;
 }
-dialog::backdrop{background:rgba(16,26,36,.4); backdrop-filter:blur(2px)}
-.dialog__head{display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--border)}
-.dialog__head h2{font-size:var(--fs-md); font-weight:650; flex:1; letter-spacing:-.01em}
-.dialog__body{padding:16px; display:grid; gap:12px}
-.dialog__body p{font-size:var(--fs-sm); color:var(--muted); line-height:1.55}
-.dialog__answer{
-  font-size:var(--fs-sm); line-height:1.6; background:var(--surface-2); border:1px solid var(--border);
-  border-radius:var(--r-sm); padding:12px 14px; white-space:pre-wrap; max-height:300px; overflow:auto;
+.sheet::backdrop{background:rgba(17,24,39,.44);backdrop-filter:blur(2px)}
+@media (max-width:640px){
+  .sheet{position:fixed;inset:auto 0 0 0;margin:0;max-width:none;max-height:92dvh;border-radius:22px 22px 0 0}
 }
-.dialog__answer.is-error{background:var(--danger-soft); border-color:var(--danger-border); color:var(--danger)}
-.dialog__foot{display:flex; justify-content:flex-end; gap:8px; padding:0 16px 16px}
-.typing{display:inline-flex; gap:4px; align-items:center}
-.typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}
-.typing i:nth-child(2){animation-delay:.15s} .typing i:nth-child(3){animation-delay:.3s}
-@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.sheet__inner{display:flex;flex-direction:column;max-height:inherit}
+.sheet__grip{width:40px;height:4px;border-radius:2px;background:var(--border-strong);margin:10px auto 0}
+@media (min-width:641px){ .sheet__grip{display:none} }
+.sheet__top{display:flex;align-items:center;gap:12px;padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border)}
+.sheet__top .mono{width:44px;height:44px}
+.sheet__org{min-width:0;flex:1}
+.sheet__org strong{display:block;font-size:var(--fs-sm);font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+.sheet__org span{display:block;font-size:11px;color:var(--faint);margin-top:3px}
+.sheet__scroll{padding:var(--sp-4) var(--sp-5) var(--sp-5);overflow-y:auto;overscroll-behavior:contain}
+.sheet__title{font-size:var(--fs-xl);line-height:1.2;letter-spacing:-.025em;font-weight:750;outline:none}
+.sheet__pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.fact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden;margin-top:var(--sp-4)}
+.fact-grid div{background:var(--surface);padding:10px 12px;min-width:0}
+.fact-grid dt{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--faint);font-weight:650}
+.fact-grid dd{font-size:var(--fs-sm);font-weight:600;margin-top:2px;line-height:1.4;overflow-wrap:anywhere}
+.verdict{margin-top:var(--sp-4);border-radius:var(--r-sm);padding:var(--sp-3) var(--sp-4);border:1px solid}
+.verdict--ok{background:var(--ok-soft);border-color:#CBE6D6;color:#0B5C3B}
+.verdict--no{background:var(--warn-soft);border-color:#F0E2C8;color:#6E4300}
+.verdict strong{font-size:var(--fs-sm);display:flex;align-items:center;gap:6px}
+.verdict strong svg{width:15px;height:15px;flex:none}
+.verdict ul{margin:6px 0 0;padding-left:18px;font-size:var(--fs-xs);line-height:1.6}
+.verdict p{font-size:var(--fs-xs);margin-top:4px}
+.sheet__sub{font-size:var(--fs-sm);font-weight:700;margin-top:var(--sp-5)}
+.sheet__text{font-size:var(--fs-sm);color:var(--text-2);line-height:1.65;margin-top:6px;overflow-wrap:anywhere}
+.sheet__source{font-size:11px;color:var(--faint);line-height:1.5;margin-top:var(--sp-4)}
+.sheet__foot{display:flex;gap:8px;align-items:center;padding:var(--sp-3) var(--sp-5);padding-bottom:max(var(--sp-3), env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--surface)}
+.sheet__foot .btn--primary{flex:1;min-height:44px}
+.sheet__foot .btn--ghost{min-height:44px}
 
 /* ---------- toast ---------- */
-.toast-region{display:grid; gap:8px; margin-bottom:16px}
-.toast{
-  display:flex; gap:9px; align-items:flex-start; background:var(--text); color:#fff; border-radius:var(--r-sm);
-  padding:11px 13px; font-size:var(--fs-sm); box-shadow:var(--sh-2); animation:toastIn .22s var(--ease) both; line-height:1.5;
-}
-.toast svg{width:15px;height:15px;flex:none;margin-top:2px;color:#8FD3BF}
-.toast--error svg{color:#F3A7A1}
-@keyframes toastIn{from{opacity:0; transform:translateY(10px)}to{opacity:1; transform:none}}
-
-@media (max-width:1040px){
-  .notice{grid-template-columns:minmax(0,1fr) 148px; gap:6px 16px}
-}
-@media (max-width:760px){
-  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .stat__n{font-size:24px}
-  .feed-head h1{max-width:100%}
-  .toolbar{gap:8px}
-  .search{min-width:100%}
-  .filters{width:100%}
-  .filter{flex:1 1 auto; min-height:40px; padding:0 10px}
-  .notice{grid-template-columns:minmax(0,1fr); grid-template-areas:"deadline" "main" "actions"; gap:6px; padding:14px 14px 15px}
-  .notice__deadline{flex-direction:row; align-items:baseline; justify-content:flex-start; gap:10px; text-align:left}
-  .deadline{flex-direction:row; align-items:baseline; gap:10px; flex-wrap:wrap}
-  .notice__post{font-size:16px; margin-top:2px}
-  .notice__actions{justify-content:flex-start; margin-top:4px}
-  .notice__actions .btn--sm{min-height:38px; font-size:var(--fs-xs); padding:0 12px}
-  .state-card{padding:32px 18px}
-  .feed-count{margin-top:18px}
-  .intro{margin-bottom:22px}
-}
-@media (max-width:860px){
-  .wizard{grid-template-columns:1fr; gap:14px}
-  .rail{position:static; display:none}
-  .progress-mobile{display:block; margin-bottom:16px}
-  .progress-mobile__top{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px}
-  .progress-mobile__label{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:650;color:var(--accent)}
-  .progress-mobile__title{font-size:13.5px; font-weight:600; color:var(--text)}
-  .progress-mobile__bars{display:grid; grid-template-columns:repeat(4,1fr); gap:4px}
-  .progress-mobile__bar{height:3px; border-radius:2px; background:var(--sunken)}
-  .progress-mobile__bar.is-done{background:var(--accent)}
-  .progress-mobile__bar.is-current{background:var(--accent); opacity:.45}
-  .panel{padding:22px 18px 18px; min-height:0}
-  .summary__row{grid-template-columns:1fr; gap:2px}
-  .panel__foot{gap:10px}
-  .panel__foot .btn--primary{flex:1}
-}
-@media (max-width:420px){
-  .notice__actions .btn{flex:1 1 auto}
-}
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; scroll-behavior:auto !important}
-}
-
+.flash{display:flex;gap:9px;align-items:flex-start;background:var(--ok-soft);color:#0B5C3B;border:1px solid #CBE6D6;border-radius:var(--r-sm);padding:11px 14px;font-size:var(--fs-xs);line-height:1.45;margin-bottom:var(--sp-4);animation:toast-in .2s ease-out}
+.flash svg{width:16px;height:16px;flex:none;margin-top:1px}
+.flash--error{background:var(--danger-soft);color:#7A2A22;border-color:#F3D3CF}
+@keyframes toast-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
-<a class="sr-only" href="#main">Skip to main content</a>
+<a class="skip" href="#view">Skip to main content</a>
 
-<header class="app-bar">
-  <div class="app-bar__in">
-    <a class="brand" href="/" aria-label="GovPulse AI — home">
-      <span class="brand__mark" aria-hidden="true">GP</span>
-      <span>
-        <span class="brand__name">GovPulse AI</span>
-        <span class="brand__tag">Central, state &amp; PSU posts</span>
-      </span>
+<div class="shell" id="shell" hidden>
+  <aside class="rail">
+    <a class="brand rail__brand" href="/" aria-label="GovPulse AI — home">
+      <span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6"/></svg></span>
+      <span>GovPulse<small>AI notice desk</small></span>
     </a>
-    <div class="app-bar__actions">
-      <button class="btn btn--ghost btn--sm" id="btn-scan" type="button" aria-label="Scan latest jobs">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
-        <span class="btn-label">Scan latest jobs</span>
+    <p class="rail__eyebrow">Your desk</p>
+    <nav class="railnav" aria-label="Main">
+      <button type="button" class="railnav__item navitem" data-tab="matches">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>Matches</span><span class="railnav__count" id="rail-count">0</span>
       </button>
-      <span class="avatar" id="bar-avatar" hidden aria-hidden="true"></span>
+      <button type="button" class="railnav__item navitem" data-tab="saved">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z"/></svg>
+        <span>Saved</span><span class="railnav__count" id="rail-saved-count">0</span>
+      </button>
+      <button type="button" class="railnav__item navitem" data-tab="profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+        <span>Profile</span>
+      </button>
+    </nav>
+    <div class="rail__foot">
+      <button type="button" class="btn btn--primary btn--block" data-act="scan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+        Scan latest notices
+      </button>
+      <p class="rail__note">Every notice is checked against your profile. Apply only through the official notification.</p>
     </div>
-  </div>
-</header>
+  </aside>
 
-<main class="page" id="main">
-
-  <section id="screen-wizard" aria-labelledby="intro-title">
-    <div class="intro">
-      <div class="intro__dateline"><span>GovPulse AI</span><span>Central · State · PSU · Autonomous · Bank</span></div>
-      <p class="eyebrow">Four answers · one shortlist</p>
-      <h1 id="intro-title">Four short answers, then only the notices you are eligible for</h1>
-      <p class="lede">Your age, category, qualification and branch decide which posts are open to you. Answers stay on this device until you ask us to match them, and you can edit any answer before the shortlist is built.</p>
-      <ul class="trust">
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Answers stay on this device</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>One question per screen</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Official notices only</li>
-      </ul>
-    </div>
-
-    <div id="resume-slot"></div>
-
-    <div class="wizard">
-      <aside class="rail" aria-label="Profile steps">
-        <p class="rail__label">Your profile</p>
-        <ol id="rail-list">
-          <li class="rail__item" data-rail="0">
-            <button class="rail__btn" type="button" data-goto="0" aria-current="step">
-              <span class="rail__num" aria-hidden="true">1</span>
-              <span class="rail__text"><strong>Your name</strong><small>Name and date of birth</small></span>
-            </button>
-          </li>
-          <li class="rail__item" data-rail="1">
-            <button class="rail__btn" type="button" data-goto="1">
-              <span class="rail__num" aria-hidden="true">2</span>
-              <span class="rail__text"><strong>Age &amp; category</strong><small>Relaxation that applies to you</small></span>
-            </button>
-          </li>
-          <li class="rail__item" data-rail="2">
-            <button class="rail__btn" type="button" data-goto="2">
-              <span class="rail__num" aria-hidden="true">3</span>
-              <span class="rail__text"><strong>Qualification</strong><small>Degree, branch or specialisation</small></span>
-            </button>
-          </li>
-          <li class="rail__item" data-rail="3">
-            <button class="rail__btn" type="button" data-goto="3">
-              <span class="rail__num" aria-hidden="true">4</span>
-              <span class="rail__text"><strong>Experience &amp; alerts</strong><small>Sectors you want to hear about</small></span>
-            </button>
-          </li>
-        </ol>
-        <p class="rail__note">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          Used only to find matching posts. Never sold, never shown to employers.
-        </p>
-      </aside>
-
-      <form class="panel" id="wizard-form" novalidate autocomplete="on">
-        <div class="progress-mobile">
-          <div class="progress-mobile__top">
-            <span class="progress-mobile__label" id="pm-label">Step 1 of 4</span>
-            <span class="progress-mobile__title" id="pm-title">About you</span>
-          </div>
-          <div class="progress-mobile__bars" aria-hidden="true">
-            <span class="progress-mobile__bar is-current"></span>
-            <span class="progress-mobile__bar"></span>
-            <span class="progress-mobile__bar"></span>
-            <span class="progress-mobile__bar"></span>
-          </div>
-        </div>
-
-        <div id="wizard-error" hidden></div>
-
-        <div class="step is-active" data-step="0">
-          <p class="eyebrow">Step 1 of 4 · Your name</p>
-          <h2 class="step__title" tabindex="-1">What should we call you?</h2>
-          <p class="step__hint">Use the name exactly as printed on your degree certificate. It is only used to label your matcher profile.</p>
-
-          <div class="field">
-            <label class="field__label" for="f-name">Full name</label>
-            <input class="input" id="f-name" name="name" type="text" autocomplete="name" placeholder="e.g. Brijesh Yadav" maxlength="80" aria-describedby="help-name err-name" />
-            <span class="field__help" id="help-name">As printed on your certificate, in English.</span>
-            <p class="field__error" id="err-name" hidden></p>
-          </div>
-
-          <div class="field">
-            <label class="field__label" for="f-dob">Date of birth</label>
-            <input class="input" id="f-dob" name="dob" type="date" aria-describedby="help-dob err-dob" />
-            <span class="field__help" id="help-dob">We calculate your age from this date, so relaxation is applied correctly.</span>
-            <p class="field__error" id="err-dob" hidden></p>
-            <div class="age-readout age-readout--muted" id="age-readout">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-              <span id="age-readout-text">Enter your date of birth to see your age.</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="step" data-step="1" hidden>
-          <p class="eyebrow">Step 2 of 4 · Age &amp; category</p>
-          <h2 class="step__title" tabindex="-1">Which category do you apply under?</h2>
-          <p class="step__hint">Category decides the age relaxation. Pick the one on your certificate — you can change it before matching.</p>
-          <div class="chips chips--grid" id="cat-chips" role="radiogroup" aria-label="Category"></div>
-          <p class="field__error" id="err-category" hidden></p>
-          <div class="age-readout" id="relax-readout" style="margin-top:18px">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span id="relax-text">Pick a category to see the age limit you qualify for.</span>
-          </div>
-        </div>
-
-        <div class="step" data-step="2" hidden>
-          <p class="eyebrow">Step 3 of 4 · Qualification</p>
-          <h2 class="step__title" tabindex="-1">What have you completed?</h2>
-          <p class="step__hint">Matching uses the highest qualification you already hold, not the one in progress.</p>
-          <div class="chips chips--grid" id="degree-chips" role="radiogroup" aria-label="Highest qualification"></div>
-          <p class="field__error" id="err-degree" hidden></p>
-          <div id="stream-block" hidden>
-            <p class="chips__legend" id="stream-legend">Your branch or specialisation</p>
-            <div class="chips" id="stream-chips" role="radiogroup" aria-labelledby="stream-legend"></div>
-            <p class="field__error" id="err-stream" hidden></p>
-          </div>
-        </div>
-
-        <div class="step" data-step="3" hidden>
-          <p class="eyebrow">Step 4 of 4 · Experience &amp; alerts</p>
-          <h2 class="step__title" tabindex="-1">How much experience, and where should we look?</h2>
-          <p class="step__hint">Fresher-friendly posts are scored separately. Sector picks decide what actually reaches your feed.</p>
-
-          <p class="chips__legend" id="exp-legend">Work experience</p>
-          <div class="chips" id="exp-chips" role="radiogroup" aria-labelledby="exp-legend"></div>
-
-          <div id="gate-block" hidden style="margin-top:14px">
-            <label class="chip">
-              <input type="checkbox" id="f-gate" name="gate" />
-              <span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
-              <span>I have a valid GATE score</span>
-            </label>
-          </div>
-
-          <p class="chips__legend">Sectors you want to hear about</p>
-          <div class="chips chips--grid" id="sector-chips" role="group" aria-label="Sectors"></div>
-          <p class="field__error" id="err-interests" hidden></p>
-
-          <p class="chips__legend">Exams &amp; alerts</p>
-          <label class="chip">
-            <input type="checkbox" id="f-competitive" name="competitive" checked />
-            <span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
-            <span class="chip__body"><span>Include competitive exam posts</span><span class="chip__hint">SSC, UPSC, IBPS, state PSCs</span></span>
-          </label>
-
-          <div class="summary" id="summary" style="margin-top:22px" aria-live="polite">
-            <div class="summary__head">
-              <span class="summary__title">Your matcher profile</span>
-              <span class="pill pill--accent">Ready to match</span>
-            </div>
-            <dl class="summary__rows" id="summary-rows"></dl>
-          </div>
-        </div>
-
-        <div class="panel__foot">
-          <div class="panel__foot-left">
-            <button class="btn btn--ghost" id="btn-back" type="button" hidden>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
-              Back
-            </button>
-            <button class="btn btn--quiet" id="btn-save" type="button">Save and finish later</button>
-          </div>
-          <button class="btn btn--primary" id="btn-next" type="submit">
-            <span id="btn-next-label">Continue to category</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-          </button>
-        </div>
-      </form>
-    </div>
-  </section>
-
-  <section id="screen-feed" hidden aria-labelledby="feed-title">
-    <div class="feed-head">
-      <p class="eyebrow" id="feed-eyebrow">Profile complete · 0 notices scanned</p>
-      <h1 id="feed-title">Every open post, and the one reason it is or is not yours</h1>
-      <p class="lede" id="feed-lede">Your age, category, qualification and branch are checked against each notification. Posts you cannot apply for stay on screen with the blocking rule named, so an empty list never looks like a broken page.</p>
-      <div class="profile-line" id="feed-pills"></div>
-      <div class="toolbar" style="margin-top:14px;margin-bottom:0">
-        <button class="btn btn--ghost btn--sm" id="btn-edit" type="button">Edit answers</button>
-        <button class="btn btn--primary btn--sm" id="btn-rescan" type="button" aria-label="Scan the latest notices">
+  <div class="main">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="GovPulse AI — home">
+        <span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6"/></svg></span>
+        <span>GovPulse</span>
+      </a>
+      <div class="topbar__actions">
+        <button type="button" class="icon-btn" data-act="remind" aria-label="Closing-date reminders">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        </button>
+        <button type="button" class="icon-btn" data-act="scan" aria-label="Scan the latest notices">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
-          <span class="btn-label">Scan latest notices</span>
         </button>
       </div>
-    </div>
+    </header>
+    <main class="view" id="view" tabindex="-1"></main>
+  </div>
+</div>
 
-    <div class="stats" id="feed-stats">
-      <div class="stat stat--accent"><div class="stat__n" id="stat-matched">0</div><div class="stat__l">You are eligible for</div></div>
-      <div class="stat"><div class="stat__n" id="stat-active">0</div><div class="stat__l">Open notices scanned</div></div>
-      <div class="stat stat--warn"><div class="stat__n" id="stat-closing">0</div><div class="stat__l">Closing in 10 days</div></div>
-      <div class="stat stat--muted"><div class="stat__n" id="stat-blocked">0</div><div class="stat__l">Ruled out for you</div></div>
-    </div>
-
-    <div class="toolbar">
-      <div class="search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <label class="sr-only" for="feed-search">Search notices</label>
-        <input class="input" id="feed-search" type="search" placeholder="Search post, organisation or qualification" autocomplete="off" />
+<div class="onb" id="onboarding" hidden>
+  <div class="onb__wrap">
+    <div>
+      <div class="onb__brand">
+        <a class="brand" href="/" aria-label="GovPulse AI — home">
+          <span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6"/></svg></span>
+          <span>GovPulse<small>AI notice desk</small></span>
+        </a>
       </div>
-      <div class="filters" id="feed-filters" role="group" aria-label="Filter by sector"></div>
+      <div class="onb__intro">
+        <p class="eyebrow">Set up · about a minute</p>
+        <h1>Four short steps, then only what fits you</h1>
+        <p class="onb__lede">No CV to upload. Your age, category, qualification and branch decide the shortlist, and every notice says why it is — or is not — yours.</p>
+        <ol class="wizrail" id="rail-list">
+          <li class="wizrail__item" data-rail="0"><button type="button" class="wizrail__btn" data-goto="0"><span class="wizrail__n">1</span><span><strong>Your name</strong><em>And date of birth</em></span></button></li>
+          <li class="wizrail__item" data-rail="1"><button type="button" class="wizrail__btn" data-goto="1"><span class="wizrail__n">2</span><span><strong>Age &amp; category</strong><em>Relaxation that applies</em></span></button></li>
+          <li class="wizrail__item" data-rail="2"><button type="button" class="wizrail__btn" data-goto="2"><span class="wizrail__n">3</span><span><strong>Qualification</strong><em>Degree and branch</em></span></button></li>
+          <li class="wizrail__item" data-rail="3"><button type="button" class="wizrail__btn" data-goto="3"><span class="wizrail__n">4</span><span><strong>Experience &amp; alerts</strong><em>Sectors and exams</em></span></button></li>
+        </ol>
+        <p class="onb__note">Saved on this device. Change any of it later from Profile — the shortlist rebuilds straight away.</p>
+      </div>
     </div>
 
-    <div id="feed-body" aria-live="polite"></div>
-  </section>
-</main>
+    <form class="wiz__card" id="wizard-form" novalidate>
+      <div class="wiz__top">
+        <div class="pips" aria-hidden="true"><i class="progress-mobile__bar"></i><i class="progress-mobile__bar"></i><i class="progress-mobile__bar"></i><i class="progress-mobile__bar"></i></div>
+        <p class="wiz__count"><span id="pm-label">Step 1 of 4</span> · <b id="pm-title">Your name</b></p>
+      </div>
 
-<dialog id="advisor" aria-labelledby="advisor-title">
-  <form method="dialog" style="margin:0">
-    <div class="dialog__head">
-      <h2 id="advisor-title">Ask about this post</h2>
-      <button class="btn btn--quiet btn--sm" id="advisor-close" value="close" aria-label="Close" type="submit">✕</button>
-    </div>
-  </form>
-  <div class="dialog__body">
-    <p id="advisor-context"></p>
-    <div class="field" style="margin:0">
-      <label class="field__label" for="advisor-q">Your question</label>
-      <input class="input" id="advisor-q" type="text" placeholder="Am I eligible with an OBC certificate?" autocomplete="off" />
-    </div>
-    <div id="advisor-answer" class="dialog__answer" hidden></div>
+      <section class="step" data-step="0">
+        <h2 class="step__title" tabindex="-1">Who is applying?</h2>
+        <p class="step__hint">Use the name and date of birth printed on your certificates. Age is calculated for you.</p>
+        <div class="field">
+          <label class="field__label" for="f-name">Full name</label>
+          <input class="input" id="f-name" name="name" type="text" autocomplete="name" placeholder="e.g. Priya Sharma" />
+          <p class="field__error" id="err-name" hidden></p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="f-dob">Date of birth</label>
+          <input class="input" id="f-dob" name="dob" type="date" max="2010-12-31" min="1940-01-01" />
+          <p class="field__hint">Used only to check age limits and relaxation on each notice.</p>
+          <p class="field__error" id="err-dob" hidden></p>
+        </div>
+        <div class="age-readout age-readout--muted" id="age-readout">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span id="age-readout-text">Enter your date of birth to see your age.</span>
+        </div>
+      </section>
+
+      <section class="step" data-step="1" hidden>
+        <h2 class="step__title" tabindex="-1">Which category are you applying under?</h2>
+        <p class="step__hint">This sets the age relaxation used against each notice's maximum age.</p>
+        <fieldset style="border:0;padding:0;margin:0">
+          <legend class="sr-only">Category</legend>
+          <div class="chips" id="cat-chips"></div>
+        </fieldset>
+        <p class="field__error" id="err-category" hidden></p>
+        <div class="age-readout" id="relax-readout">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 0-3.1 6.3"/><path d="M20 5v7h-7"/></svg>
+          <span id="relax-text">Enter your date of birth to see the age limit you qualify for.</span>
+        </div>
+      </section>
+
+      <section class="step" data-step="2" hidden>
+        <h2 class="step__title" tabindex="-1">What have you completed?</h2>
+        <p class="step__hint">Choose the highest qualification you have finished, then your branch if it applies.</p>
+        <fieldset style="border:0;padding:0;margin:0">
+          <legend class="sr-only">Highest qualification</legend>
+          <div class="chips" id="degree-chips"></div>
+        </fieldset>
+        <p class="field__error" id="err-degree" hidden></p>
+        <div id="stream-block" hidden>
+          <div class="field">
+            <p class="field__label" id="stream-legend">Your branch or specialisation</p>
+            <div class="chips" id="stream-chips" role="radiogroup" aria-labelledby="stream-legend"></div>
+          </div>
+          <p class="field__error" id="err-stream" hidden></p>
+        </div>
+      </section>
+
+      <section class="step" data-step="3" hidden>
+        <h2 class="step__title" tabindex="-1">Experience, sectors and exams</h2>
+        <p class="step__hint">Pick the sectors you want to hear about. Everything stays on this device.</p>
+        <p class="field__label" style="margin-top:18px">Work experience</p>
+        <div class="chips" id="exp-chips" role="radiogroup" aria-label="Work experience"></div>
+        <div id="gate-block" hidden>
+          <label class="toggle-line" for="f-gate">
+            <input type="checkbox" id="f-gate" />
+            <span class="box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <span class="toggle-line__body">I have a GATE score<small>Unlocks PSU posts that ask for GATE.</small></span>
+          </label>
+        </div>
+        <p class="field__label" style="margin-top:18px">Sectors you want</p>
+        <div class="chips" id="sector-chips" role="group" aria-label="Sectors"></div>
+        <p class="field__error" id="err-interests" hidden></p>
+        <label class="toggle-line" for="f-competitive" style="margin-top:16px">
+          <input type="checkbox" id="f-competitive" checked />
+          <span class="box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+          <span class="toggle-line__body">Include competitive-exam posts<small>UPSC, SSC, state PSC and similar recruitment.</small></span>
+        </label>
+      </section>
+
+      <div id="wizard-error" hidden></div>
+
+      <div class="wiz__foot">
+        <button type="button" class="btn btn--ghost" id="btn-back" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          Back
+        </button>
+        <div class="wiz__foot-right">
+          <button type="button" class="btn btn--quiet" id="btn-save">Save for later</button>
+          <button type="submit" class="btn btn--primary" id="btn-next">
+            <span id="btn-next-label">Continue to category</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+          </button>
+        </div>
+      </div>
+    </form>
   </div>
-  <div class="dialog__foot">
-    <button class="btn btn--ghost" id="advisor-cancel" type="button">Close</button>
-    <button class="btn btn--primary" id="advisor-ask" type="button">Ask the advisor</button>
-  </div>
+</div>
+
+<nav class="tabbar" id="tabbar" aria-label="Main" hidden>
+  <button type="button" class="tabbar__item navitem" data-tab="matches">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    Matches
+  </button>
+  <button type="button" class="tabbar__item navitem" data-tab="saved">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z"/></svg>
+    Saved
+    <span class="tabbar__badge" id="tab-saved-badge" hidden>0</span>
+  </button>
+  <button type="button" class="tabbar__item navitem" data-tab="profile">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+    Profile
+  </button>
+</nav>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+  <div class="sheet__inner" id="sheet-inner"></div>
 </dialog>
 
-<div class="toast-region" id="toasts" role="status" aria-live="polite"></div>
+<div id="flash-host"></div>
 
 <script>
 (function () {
@@ -716,13 +722,24 @@ dialog::backdrop{background:rgba(16,26,36,.4); backdrop-filter:blur(2px)}
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var nf = new Intl.NumberFormat('en-IN');
-  var LS = { profile: 'govpulse.profile_id', dob: 'govpulse.dob', draft: 'govpulse.draft', payload: 'govpulse.profile' };
+  var LS = {
+    profile: 'govpulse.profile_id', dob: 'govpulse.dob', draft: 'govpulse.draft',
+    payload: 'govpulse.profile', saved: 'govpulse.saved', remind: 'govpulse.reminders'
+  };
 
-  var ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
-  var ICON_CHECK_SM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  var ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
   var ICON_ALERT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>';
   var ICON_EXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
+  var ICON_BOOKMARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z"/></svg>';
+  var ICON_LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+  var ICON_CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
+  var ICON_BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
+  var ICON_CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  var ICON_REFRESH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>';
+  var ICON_SEARCH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
+  var ICON_CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  var ICON_DEVICE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>';
+  var ICON_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.2-7-11a7 7 0 0 1 14 0c0 5.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
 
   var CATEGORIES = [
     { v: 'General', l: 'General', h: 'No relaxation' },
@@ -751,12 +768,7 @@ dialog::backdrop{background:rgba(16,26,36,.4); backdrop-filter:blur(2px)}
   var STREAMS = {
     BTech: ['IT_CS', 'ECE', 'Electrical', 'Mechanical', 'Chemical', 'Civil'],
     MTech: ['IT_CS', 'ECE', 'Electrical', 'Mechanical', 'Chemical', 'Civil'],
-    MCA: ['IT_CS'],
-    MSc: ['IT_CS'],
-    MBA: ['HR', 'Finance'],
-    LLB: ['Legal'],
-    MBBS: ['Medical'],
-    CA: ['Finance']
+    MCA: ['IT_CS'], MSc: ['IT_CS'], MBA: ['HR', 'Finance'], LLB: ['Legal'], MBBS: ['Medical'], CA: ['Finance']
   };
   var STREAM_LABELS = {
     IT_CS: 'IT / Computer Science', ECE: 'Electronics & Communication', Electrical: 'Electrical',
@@ -773,7 +785,7 @@ dialog::backdrop{background:rgba(16,26,36,.4); backdrop-filter:blur(2px)}
   var SECTORS = [
     { v: 'Central Gov', l: 'Central government', h: 'UPSC, SSC, ministries' },
     { v: 'State Gov', l: 'State government', h: 'State PSCs, departments' },
-    { v: 'PSU', l: 'PSU', h: 'ONGC, NTPC, BHEL\u2026' },
+    { v: 'PSU', l: 'PSU', h: 'BHEL, NTPC, BEL\u2026' },
     { v: 'Semi-Gov', l: 'Semi-government', h: 'Boards, authorities' },
     { v: 'Autonomous', l: 'Autonomous bodies', h: 'Institutes, research' },
     { v: 'Bank/Regulator', l: 'Bank / regulator', h: 'RBI, SBI, IBPS, NABARD' }
@@ -785,8 +797,10 @@ dialog::backdrop{background:rgba(16,26,36,.4); backdrop-filter:blur(2px)}
   var ALL_SECTORS = SECTORS.map(function (s) { return s.v; });
 
   var S = {
-    step: 0, profile: null, data: null, jobs: [], blocked: [], filter: 'All', query: '',
-    editing: false, loading: false, error: null, scanning: false, advisorJob: null, needsResave: false
+    view: 'matches', step: 0, profile: null, jobs: [], blocked: [], saved: loadSaved(),
+    notify: loadNotify(), query: '', filter: 'All', sort: 'best', loading: false, error: null,
+    scanning: false, editing: false, returnTo: 'matches', detail: null, needsResave: false,
+    loadedAt: null, draftNote: false, flash: null
   };
 
   function esc(v) {
@@ -797,20 +811,29 @@ dialog::backdrop{background:rgba(16,26,36,.4); backdrop-filter:blur(2px)}
   function safeUrl(u) {
     try {
       var x = new URL(String(u), location.origin);
-      return (x.protocol === 'http:' || x.protocol === 'https:') ? x.href : '';
+      return /^https?:$/.test(x.protocol) ? x.href : '';
     } catch (e) { return ''; }
   }
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
+  function unstore(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+  function readStore(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function loadSaved() {
+    try { var raw = JSON.parse(readStore(LS.saved) || '{}'); return raw && typeof raw === 'object' ? raw : {}; }
+    catch (e) { return {}; }
+  }
+  function loadNotify() { return readStore(LS.remind) === '1'; }
+  function persistSaved() { store(LS.saved, JSON.stringify(S.saved)); }
+  function persistNotify() { store(LS.remind, S.notify ? '1' : '0'); }
+
   function getRadio(name) {
     var el = $('input[name="' + name + '"]:checked');
     return el ? el.value : '';
   }
   function streamOptions(degree) {
-    var list = STREAMS[degree] || [];
-    return list.map(function (v) { return { v: v, l: STREAM_LABELS[v] || v }; });
+    return (STREAMS[degree] || []).map(function (v) { return { v: v, l: STREAM_LABELS[v] || v }; });
   }
   function ageFromDob(v) {
-    if (!v) return null;
-    var m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    var m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (!m) return null;
     var d = new Date(+m[1], +m[2] - 1, +m[3]);
     if (isNaN(d.getTime()) || d.getDate() !== +m[3]) return null;
@@ -824,53 +847,197 @@ dialog::backdrop{background:rgba(16,26,36,.4); backdrop-filter:blur(2px)}
     if (!s) return null;
     var m = String(s).match(/(\d{4})-(\d{2})-(\d{2})/);
     if (m) { var d = new Date(+m[1], +m[2] - 1, +m[3]); return isNaN(d.getTime()) ? null : d; }
-    var x = new Date(s);
+    var x = new Date(String(s).replace(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/, '$3-$2-$1'));
     return isNaN(x.getTime()) ? null : x;
   }
-  function fmtDate(d) {
-    return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-  }
+  function fmtDate(d) { return d ? d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not stated'; }
   function daysUntil(d) {
+    if (!d) return null;
     var t = new Date(); t.setHours(0, 0, 0, 0);
-    var c = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    return Math.round((c - t) / 86400000);
+    return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - t) / 86400000);
   }
-  function shortText(s, n) {
-    var t = String(s || '').replace(/\s+/g, ' ').trim();
-    if (t.length <= n) return t;
-    var cut = t.slice(0, n);
-    var sp = cut.lastIndexOf(' ');
-    return (sp > 40 ? cut.slice(0, sp) : cut) + '\u2026';
-  }
+  function daysLeft(raw) { return daysUntil(parseDate(raw)); }
   function initials(name) {
     return String(name || '').trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ''; }).join('').toUpperCase() || 'GP';
   }
+  function monogram(org) {
+    var name = String(org || 'Government');
+    var m = name.match(/\(([^)]+)\)\s*$/);
+    var base = (m ? m[1] : name).replace(/[^A-Za-z ]/g, ' ').trim();
+    var words = base.split(/\s+/).filter(Boolean);
+    var txt = words.length > 1 ? (words[0][0] + words[1][0]) : (words[0] || 'G').slice(0, 2);
+    var hue = 0;
+    for (var i = 0; i < name.length; i++) hue = (hue * 31 + name.charCodeAt(i)) % 4;
+    return '<span class="mono mono--' + ['a', 'b', 'c', 'd'][hue] + '" aria-hidden="true">' + esc(txt.toUpperCase()) + '</span>';
+  }
+  var flashTimer = null;
+  function toast(message, kind) {
+    S.flash = { msg: message, kind: kind === 'error' ? 'error' : 'ok' };
+    mountFlash();
+    if (flashTimer) clearTimeout(flashTimer);
+    flashTimer = setTimeout(function () {
+      S.flash = null;
+      var el = $('#flash');
+      if (el) el.remove();
+    }, 6000);
+  }
+  function mountFlash() {
+    var old = $('#flash');
+    if (old) old.remove();
+    if (!S.flash) return;
+    var node = document.createElement('div');
+    node.id = 'flash';
+    node.className = 'flash' + (S.flash.kind === 'error' ? ' flash--error' : '');
+    node.setAttribute('role', 'status');
+    node.innerHTML = (S.flash.kind === 'error' ? ICON_ALERT : ICON_CHECK) + '<span>' + esc(S.flash.msg) + '</span>';
+    var onboarding = $('#onboarding');
+    var host = onboarding && !onboarding.hidden ? $('.onb__wrap') : $('#view');
+    if (host) host.insertBefore(node, host.firstChild);
+  }
+  function allJobs() { return S.jobs.concat(S.blocked); }
+  function byId(id) {
+    var list = allJobs();
+    for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) return list[i];
+    return null;
+  }
+  function isSaved(id) { return !!S.saved[String(id)]; }
+  function savedList() {
+    return Object.keys(S.saved).map(function (k) {
+      var snap = S.saved[k];
+      var live = byId(k);
+      var base = live ? Object.assign({}, live) : Object.assign({}, snap, { stale: true });
+      base.savedAt = snap.savedAt;
+      return base;
+    }).sort(function (a, b) {
+      var da = daysLeft(a.last_date), db = daysLeft(b.last_date);
+      if (da === null) da = 9999;
+      if (db === null) db = 9999;
+      if (da < 0) da = 9000 - da;
+      if (db < 0) db = 9000 - db;
+      return da - db;
+    });
+  }
+  function eligibleCount() { return S.jobs.length; }
+  function closingSoon(days) {
+    return S.jobs.filter(function (j) { var d = daysLeft(j.last_date); return d !== null && d >= 0 && d <= (days || 7); }).length;
+  }
+
+  /* ---------- API ---------- */
+  async function api(path, opts) {
+    var res = await fetch(path, opts);
+    var text = await res.text();
+    var data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+    if (!res.ok) {
+      var detail = data && data.detail ? data.detail : data;
+      var msg = typeof detail === 'string' && detail ? detail : 'The server answered with ' + res.status + '.';
+      var err = new Error(msg); err.status = res.status; throw err;
+    }
+    return data;
+  }
+  function saveProfilePayload(f) {
+    store(LS.payload, JSON.stringify(f));
+  }
+  function cachedPayload() {
+    try { return JSON.parse(readStore(LS.payload) || 'null'); } catch (e) { return null; }
+  }
+  async function postProfile(payload) {
+    var data = await api('/api/profile', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload)
+    });
+    if (!data || !data.profile_id) throw new Error('The server did not return a profile.');
+    store(LS.profile, data.profile_id);
+    S.profile = data;
+    S.needsResave = false;
+    if (payload.name) store('govpulse.name', String(payload.name));
+    if (payload.dob) store(LS.dob, payload.dob);
+    return data;
+  }
+  async function fetchMatches(profileId) {
+    return api('/api/jobs/matched?profile_id=' + encodeURIComponent(profileId));
+  }
+  function applyMatches(data) {
+    if (!data) return;
+    S.jobs = Array.isArray(data.jobs) ? data.jobs : [];
+    S.blocked = Array.isArray(data.blocked) ? data.blocked : [];
+    S.loadedAt = new Date();
+    S.error = null;
+  }
+  async function restoreProfile(profileId) {
+    var payload = cachedPayload();
+    if (!payload) return false;
+    try {
+      await postProfile(Object.assign({}, payload, { profile_id: profileId }));
+      return true;
+    } catch (e) { return false; }
+  }
+  var matchesPromise = null;
+  async function loadMatches(opts) {
+    opts = opts || {};
+    if (!S.profile) return;
+    if (matchesPromise && !opts.force) return matchesPromise;
+    var id = S.profile.profile_id;
+    S.loading = true; S.error = null;
+    if (!opts.quiet) render();
+    matchesPromise = (async function () {
+      try {
+        var data;
+        try {
+          data = await fetchMatches(id);
+        } catch (err) {
+          if (err.status === 404 && await restoreProfile(id)) data = await fetchMatches(id);
+          else throw err;
+        }
+        applyMatches(data);
+        S.loading = false;
+        render();
+        reminderCheck();
+      } catch (err) {
+        S.loading = false;
+        if (err.status === 404) {
+          S.error = 'This profile is no longer on the server. Review your details and save again to rebuild the shortlist.';
+          S.needsResave = true;
+        } else {
+          S.error = 'The shortlist could not be loaded. ' + (err.message || 'Check that the API is running, then try again.');
+        }
+        render();
+      } finally {
+        matchesPromise = null;
+      }
+    })();
+    return matchesPromise;
+  }
+  /* ---------- onboarding ---------- */
+  var ERROR_HOSTS = { name: 'err-name', dob: 'err-dob', category: 'err-category', degree: 'err-degree', stream: 'err-stream', interests: 'err-interests' };
+  var ERROR_INPUTS = { name: '#f-name', dob: '#f-dob' };
+  var onbBound = false;
 
   function radioChips(host, name, options, selected) {
+    if (!host) return;
     host.innerHTML = options.map(function (o) {
-      return '<label class="chip">' +
+      return '<label class="chip-opt">' +
         '<input type="radio" name="' + name + '" value="' + esc(o.v) + '"' + (o.v === selected ? ' checked' : '') + ' />' +
         '<span class="tick" aria-hidden="true">' + ICON_CHECK + '</span>' +
-        '<span class="chip__body"><span>' + esc(o.l) + '</span>' +
-        (o.h ? '<span class="chip__hint">' + esc(o.h) + '</span>' : '') + '</span></label>';
+        '<span class="chip-opt__body">' + esc(o.l) + (o.h ? '<span class="chip-opt__hint">' + esc(o.h) + '</span>' : '') + '</span>' +
+        '</label>';
     }).join('');
   }
   function checkboxChips(host, name, options, selected) {
+    if (!host) return;
     host.innerHTML = options.map(function (o) {
       var on = selected.indexOf(o.v) !== -1;
-      return '<label class="chip chip--wide">' +
+      return '<label class="chip-opt chip-opt--wide">' +
         '<input type="checkbox" name="' + name + '" value="' + esc(o.v) + '"' + (on ? ' checked' : '') + ' />' +
         '<span class="tick" aria-hidden="true">' + ICON_CHECK + '</span>' +
-        '<span class="chip__body"><span>' + esc(o.l) + '</span>' +
-        (o.h ? '<span class="chip__hint">' + esc(o.h) + '</span>' : '') + '</span></label>';
+        '<span class="chip-opt__body">' + esc(o.l) + (o.h ? '<span class="chip-opt__hint">' + esc(o.h) + '</span>' : '') + '</span>' +
+        '</label>';
     }).join('');
   }
-
   function readForm() {
     var degree = getRadio('degree');
     var opts = streamOptions(degree);
     return {
-      name: $('#f-name').value.trim(),
+      name: ($('#f-name').value || '').trim(),
       dob: $('#f-dob').value,
       category: getRadio('category') || 'General',
       degree: degree,
@@ -881,23 +1048,15 @@ dialog::backdrop{background:rgba(16,26,36,.4); backdrop-filter:blur(2px)}
       competitive: $('#f-competitive').checked
     };
   }
-
   function payloadFor(f) {
     return {
       profile_id: S.profile && S.profile.profile_id ? S.profile.profile_id : null,
-      name: f.name,
-      age: ageFromDob(f.dob),
-      category: f.category,
-      degree: f.degree,
-      stream: f.stream || 'All',
-      experience_years: Number(f.experience) || 0,
-      has_gate_score: !!f.gate,
-      interests: f.interests,
-      include_competitive_exams: f.competitive !== false,
-      preferred_state: 'All India'
+      name: f.name, age: ageFromDob(f.dob), category: f.category, degree: f.degree,
+      stream: f.stream || 'All', experience_years: Number(f.experience) || 0,
+      has_gate_score: !!f.gate, interests: f.interests,
+      include_competitive_exams: f.competitive !== false, preferred_state: 'All India'
     };
   }
-
   function draftIsComplete(f) {
     if (!f) return false;
     var age = ageFromDob(f.dob);
@@ -906,96 +1065,45 @@ dialog::backdrop{background:rgba(16,26,36,.4); backdrop-filter:blur(2px)}
     if (streamOptions(f.degree).length && !f.stream) return false;
     return !!(f.interests && f.interests.length);
   }
-
   function updateStreamChips() {
-    var degree = getRadio('degree');
-    var opts = streamOptions(degree);
-    var block = $('#stream-block');
-    var host = $('#stream-chips');
-    var prev = getRadio('stream');
-    if (!opts.length) {
-      block.hidden = true;
-      host.innerHTML = '';
-      return;
-    }
+    var opts = streamOptions(getRadio('degree'));
+    var block = $('#stream-block'), host = $('#stream-chips');
+    if (!opts.length) { block.hidden = true; host.innerHTML = ''; return; }
     block.hidden = false;
+    var prev = getRadio('stream');
     var keep = opts.some(function (o) { return o.v === prev; }) ? prev : (opts.length === 1 ? opts[0].v : '');
     radioChips(host, 'stream', opts, keep);
-    $('#stream-legend').textContent = opts.length === 1
-      ? 'Your specialisation'
-      : 'Your branch or specialisation';
+    $('#stream-legend').textContent = opts.length === 1 ? 'Your specialisation' : 'Your branch or specialisation';
   }
-
   function updateGate() {
-    var degree = getRadio('degree');
-    var needs = degree === 'BTech' || degree === 'MTech';
+    var d = getRadio('degree');
+    var needs = d === 'BTech' || d === 'MTech';
     $('#gate-block').hidden = !needs;
     if (!needs) $('#f-gate').checked = false;
   }
-
   function updateAgeReadout() {
     var age = ageFromDob($('#f-dob').value);
-    var box = $('#age-readout');
-    var text = $('#age-readout-text');
+    var box = $('#age-readout'), text = $('#age-readout-text');
     if (age === null) {
       box.classList.add('age-readout--muted');
       text.textContent = $('#f-dob').value ? 'That date of birth looks invalid. Please check it.' : 'Enter your date of birth to see your age.';
     } else {
       box.classList.remove('age-readout--muted');
-      text.innerHTML = 'You are <strong>' + age + '</strong> years old <em>as on ' + esc(fmtDate(new Date())) + '</em>.';
+      text.innerHTML = 'You are <strong>' + age + '</strong> years old as on ' + esc(fmtDate(new Date())) + '.';
     }
     updateRelaxReadout(age);
   }
-
   function updateRelaxReadout(age) {
     var a = age === undefined ? ageFromDob($('#f-dob').value) : age;
     var cat = getRadio('category') || 'General';
     var relax = RELAX[cat] || 0;
     var text = $('#relax-text');
-    if (a === null) {
-      text.textContent = 'Enter your date of birth to see the age limit you qualify for.';
-      return;
-    }
+    if (!text) return;
+    if (a === null) { text.textContent = 'Enter your date of birth to see the age limit you qualify for.'; return; }
     var floor = Math.max(16, a - relax);
-    var catLabel = cat === 'OBC' ? 'OBC-NCL' : cat;
-    text.innerHTML = 'At <strong>' + a + '</strong>, with ' + esc(catLabel) + ' relaxation (' + relax + ' years), ' +
-      'you qualify for posts whose maximum age is <strong>' + floor + ' or above</strong>.';
+    text.innerHTML = 'At <strong>' + a + '</strong>, with ' + esc(cat === 'OBC' ? 'OBC-NCL' : cat) +
+      ' relaxation (' + relax + ' years), you qualify for posts whose maximum age is <strong>' + floor + ' or above</strong>.';
   }
-
-  function summaryRows() {
-    var f = readForm();
-    var age = ageFromDob(f.dob);
-    var dob = f.dob ? fmtDate(parseDate(f.dob)) + (age === null ? '' : ' \u00b7 ' + age + ' yrs') : 'Not entered';
-    var cat = CATEGORIES.filter(function (c) { return c.v === f.category; })[0] || CATEGORIES[0];
-    var qual = f.degree ? (DEGREE_LABELS[f.degree] || f.degree) : 'Not chosen';
-    if (f.stream && f.degree && STREAMS[f.degree]) qual += ' \u00b7 ' + (STREAM_LABELS[f.stream] || f.stream);
-    var exp = EXPERIENCE.filter(function (e) { return Number(e.v) === f.experience; })[0] || EXPERIENCE[0];
-    var rows = [
-      ['Name', f.name || 'Not entered'],
-      ['Date of birth', dob],
-      ['Category', cat.l + (RELAX[cat.v] ? ' \u00b7 ' + RELAX[cat.v] + ' yrs relaxation' : ' \u00b7 no relaxation')],
-      ['Qualification', qual],
-      ['Experience', exp.l],
-      ['Sectors', f.interests.length ? f.interests.join(', ') : 'None selected'],
-      ['Exams', f.competitive ? 'Competitive exam posts included' : 'Only direct recruitment posts']
-    ];
-    return rows;
-  }
-
-  function renderSummary() {
-    var host = $('#summary-rows');
-    if (!host) return;
-    host.innerHTML = summaryRows().map(function (r) {
-      return '<div class="summary__row"><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>';
-    }).join('');
-  }
-
-  var ERROR_HOSTS = {
-    name: 'err-name', dob: 'err-dob', category: 'err-category',
-    degree: 'err-degree', stream: 'err-stream', interests: 'err-interests'
-  };
-  var ERROR_INPUTS = { name: '#f-name', dob: '#f-dob' };
-
   function clearErrors() {
     Object.keys(ERROR_HOSTS).forEach(function (k) {
       var el = $('#' + ERROR_HOSTS[k]);
@@ -1014,32 +1122,24 @@ dialog::backdrop{background:rgba(16,26,36,.4); backdrop-filter:blur(2px)}
     el.hidden = false;
     if (ERROR_INPUTS[field]) $(ERROR_INPUTS[field]).setAttribute('aria-invalid', 'true');
   }
-
   function errorFor(step) {
     var f = readForm();
     if (step === 0) {
-      if (f.name.length < 2) return { field: 'name', msg: 'Please enter your full name (at least 2 characters).' };
-      if (!f.dob) return { field: 'dob', msg: 'Enter your date of birth so we can apply age relaxation.' };
+      if (f.name.length < 2) return { field: 'name', msg: 'Please enter your full name (at least 2 characters).', step: 0 };
+      if (!f.dob) return { field: 'dob', msg: 'Enter your date of birth so we can apply age relaxation.', step: 0 };
       var age = ageFromDob(f.dob);
-      if (age === null) return { field: 'dob', msg: 'That date of birth is not valid. Check the day, month and year.' };
-      if (age < 16) return { field: 'dob', msg: 'You must be at least 16 years old to apply for these posts.' };
-      if (age > 65) return { field: 'dob', msg: 'Posts on this portal accept applications up to 65 years.' };
+      if (age === null) return { field: 'dob', msg: 'That date of birth is not valid. Check the day, month and year.', step: 0 };
+      if (age < 16) return { field: 'dob', msg: 'You must be at least 16 years old to apply for these posts.', step: 0 };
+      if (age > 65) return { field: 'dob', msg: 'Posts on this portal accept applications up to 65 years.', step: 0 };
     }
-    if (step === 1 && !getRadio('category')) {
-      return { field: 'category', msg: 'Choose the category you are applying under.' };
-    }
+    if (step === 1 && !getRadio('category')) return { field: 'category', msg: 'Choose the category you are applying under.', step: 1 };
     if (step === 2) {
-      if (!f.degree) return { field: 'degree', msg: 'Choose your highest completed qualification.' };
-      if (streamOptions(f.degree).length && !f.stream) {
-        return { field: 'stream', msg: 'Choose your branch so the right posts reach you.' };
-      }
+      if (!f.degree) return { field: 'degree', msg: 'Choose your highest completed qualification.', step: 2 };
+      if (streamOptions(f.degree).length && !f.stream) return { field: 'stream', msg: 'Choose your branch so the right posts reach you.', step: 2 };
     }
-    if (step === 3 && f.interests.length === 0) {
-      return { field: 'interests', msg: 'Pick at least one sector, or all six to see everything.' };
-    }
+    if (step === 3 && f.interests.length === 0) return { field: 'interests', msg: 'Pick at least one sector, or all six to see everything.', step: 3 };
     return null;
   }
-
   function goToStep(i, focus) {
     S.step = Math.max(0, Math.min(3, i));
     $$('.step').forEach(function (el) {
@@ -1047,12 +1147,12 @@ dialog::backdrop{background:rgba(16,26,36,.4); backdrop-filter:blur(2px)}
       el.hidden = !on;
       el.classList.toggle('is-active', on);
     });
-    $$('#rail-list .rail__item').forEach(function (li) {
+    $$('#rail-list .wizrail__item').forEach(function (li) {
       var n = Number(li.dataset.rail);
       li.classList.toggle('is-done', n < S.step);
-      var btn = $('.rail__btn', li);
-      if (n === S.step) btn.setAttribute('aria-current', 'step');
-      else btn.removeAttribute('aria-current');
+      li.classList.toggle('is-active', n === S.step);
+      var btn = $('.wizrail__btn', li);
+      if (n === S.step) btn.setAttribute('aria-current', 'step'); else btn.removeAttribute('aria-current');
     });
     $$('.progress-mobile__bar').forEach(function (bar, idx) {
       bar.classList.toggle('is-done', idx < S.step);
@@ -1065,26 +1165,21 @@ dialog::backdrop{background:rgba(16,26,36,.4); backdrop-filter:blur(2px)}
     if (focus !== false) {
       var h = $('.step:not([hidden]) .step__title');
       if (h) h.focus({ preventScroll: true });
-      if (window.innerWidth < 861) {
-        var top = $('.panel').getBoundingClientRect().top + window.scrollY - 76;
-        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      if (window.innerWidth < 900) {
+        var card = $('.wiz__card');
+        if (card) window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + window.scrollY - 72), behavior: 'smooth' });
       }
     }
   }
-
   function saveDraft() {
     try {
-      var f = readForm();
-      f.step = S.step;
-      f.savedAt = new Date().toISOString();
-      localStorage.setItem(LS.draft, JSON.stringify(f));
-    } catch (e) { /* private mode */ }
+      var f = readForm(); f.step = S.step; f.savedAt = new Date().toISOString();
+      store(LS.draft, JSON.stringify(f));
+    } catch (e) { /* ignore */ }
   }
-  function clearDraft() {
-    try { localStorage.removeItem(LS.draft); } catch (e) { /* ignore */ }
-  }
+  function clearDraft() { unstore(LS.draft); }
   function fillForm(f) {
-    if (!f) return;
+    f = f || {};
     $('#f-name').value = f.name || '';
     $('#f-dob').value = f.dob || '';
     radioChips($('#cat-chips'), 'category', CATEGORIES, f.category || 'General');
@@ -1098,747 +1193,765 @@ dialog::backdrop{background:rgba(16,26,36,.4); backdrop-filter:blur(2px)}
     $('#f-gate').checked = !!f.gate;
     $('#f-competitive').checked = f.competitive !== false;
     var picks = f.interests && f.interests.length ? f.interests : ALL_SECTORS.slice();
-    $$('input[name="interests"]').forEach(function (i) { i.checked = picks.indexOf(i.value) !== -1; });
+    checkboxChips($('#sector-chips'), 'interests', SECTORS, picks);
     updateGate();
     updateAgeReadout();
-    renderSummary();
   }
-
-  function showResume(d) {
-    var slot = $('#resume-slot');
-    var step = Math.max(0, Math.min(3, Number(d.step) || 0));
-    slot.innerHTML = '<div class="banner banner--resume">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg>' +
-      '<div class="banner__body"><strong>Answers saved on this device</strong>' +
-      'Pick up at step ' + (step + 1) + ' \u00b7 ' + esc(STEP_TITLES[step]) + '.</div>' +
-      '<button class="btn btn--ghost btn--sm" type="button" data-act="resume">Resume</button>' +
-      '<button class="btn btn--quiet btn--sm" type="button" data-act="clear-draft">Start over</button></div>';
+  function profileToForm(p) {
+    return {
+      name: p.name, dob: readStore(LS.dob) || '', category: p.category, degree: p.degree,
+      stream: p.stream, experience: p.experience_years, gate: p.has_gate_score,
+      interests: p.interests, competitive: p.include_competitive_exams
+    };
   }
-
   function showWizardError(message, retry) {
     var host = $('#wizard-error');
     if (!message) { host.hidden = true; host.innerHTML = ''; return; }
-    host.innerHTML = '<div class="banner"><span aria-hidden="true">' + ICON_ALERT + '</span>' +
-      '<div class="banner__body"><strong>We could not save your answers</strong>' + esc(message) + '</div>' +
-      (retry ? '<button class="btn btn--ghost btn--sm" type="button" data-act="retry-save">Try again</button>' : '') +
-      '</div>';
+    host.innerHTML = '<div class="alert">' + ICON_ALERT + '<div><strong>We could not save your profile</strong>' + esc(message) +
+      (retry ? ' <button type="button" class="btn btn--ghost btn--sm" data-act="retry-save" style="margin-left:8px">Try again</button>' : '') +
+      '</div></div>';
     host.hidden = false;
   }
+  function bindOnboarding() {
+    if (onbBound) return;
+    onbBound = true;
+    var form = $('#wizard-form');
 
-  function showWizard() {
-    $('#screen-feed').hidden = true;
-    $('#screen-wizard').hidden = false;
-    $('#resume-slot').innerHTML = '';
-    window.scrollTo({ top: 0 });
-  }
-
-  function startEdit() {
-    clearErrors();
-    showWizardError('');
-    S.editing = true;
-    if (S.profile) {
-      fillForm({
-        name: S.profile.name,
-        dob: localStorage.getItem(LS.dob) || '',
-        category: S.profile.category,
-        degree: S.profile.degree,
-        stream: S.profile.stream,
-        experience: S.profile.experience_years,
-        gate: S.profile.has_gate_score,
-        interests: S.profile.interests,
-        competitive: S.profile.include_competitive_exams
-      });
-    }
-    showWizard();
-    goToStep(0);
-  }
-
-  function pill(label) { return '<span class="pill">' + label + '</span>'; }
-
-  function profilePills(p) {
-    if (!p) return '';
-    var bits = [];
-    bits.push(pill('Age <strong>' + p.age + '</strong>'));
-    bits.push(pill(esc(p.category === 'OBC' ? 'OBC-NCL' : p.category)));
-    var qual = DEGREE_LABELS[p.degree] || p.degree;
-    if (p.stream && p.stream !== 'All' && STREAMS[p.degree]) qual += ' \u00b7 ' + (STREAM_LABELS[p.stream] || p.stream);
-    bits.push(pill(esc(qual)));
-    var exp = EXPERIENCE.filter(function (e) { return Number(e.v) === Number(p.experience_years); })[0];
-    bits.push(pill(exp ? exp.l : (p.experience_years + ' yrs experience')));
-    if (p.has_gate_score) bits.push('<span class="pill pill--accent">GATE</span>');
-    bits.push(pill(p.include_competitive_exams ? 'Exams included' : 'Direct posts only'));
-    return bits.join('');
-  }
-
-  function showFeed() {
-    $('#screen-wizard').hidden = true;
-    $('#screen-feed').hidden = false;
-    var p = S.profile;
-    if (!p) return;
-    var first = String(p.name || '').trim().split(/\s+/)[0] || 'aspirant';
-    $('#feed-lede').textContent = p.name
-      ? 'Hello ' + first + ' — your age, category, qualification and branch are checked against every notification. Posts you cannot apply for stay on screen with the blocking rule named, so an empty list never looks like a broken page.'
-      : $('#feed-lede').textContent;
-    $('#feed-pills').innerHTML = profilePills(p);
-    var av = $('#bar-avatar');
-    av.textContent = initials(p.name);
-    av.hidden = false;
-    window.scrollTo({ top: 0 });
-  }
-
-  function deadlineInfo(raw) {
-    var d = parseDate(raw);
-    if (!d) return { label: raw ? 'See notice' : 'Not listed', sub: 'Date on the notice', cls: '', days: null };
-    var days = daysUntil(d);
-    var cls = days < 0 ? 'is-closed' : days <= 3 ? 'is-urgent' : days <= 10 ? 'is-soon' : '';
-    var sub = days < 0 ? 'Closed' : days === 0 ? 'Closes today' : days + ' day' + (days === 1 ? '' : 's') + ' left';
-    return { label: fmtDate(d), sub: sub, cls: cls, days: days };
-  }
-
-  function metaLine(j) {
-    var bits = [];
-    if (j.salary_or_pay_level) bits.push('<span>Pay <b>' + esc(shortText(j.salary_or_pay_level, 46)) + '</b></span>');
-    if (j.total_vacancies) bits.push('<span><b>' + esc(j.total_vacancies) + '</b> ' + (Number(j.total_vacancies) === 1 ? 'post' : 'posts') + '</span>');
-    if (j.age_limit || j.max_age_general) bits.push('<span>Age ' + esc(j.age_limit || ('up to ' + j.max_age_general)) + '</span>');
-    if (j.qualification) bits.push('<span>Asks <b>' + esc(shortText(j.qualification, 42)) + '</b></span>');
-    return bits.length ? '<p class="notice__meta">' + bits.join('') + '</p>' : '';
-  }
-
-  function deadlineBlock(raw) {
-    var dl = deadlineInfo(raw);
-    var label = dl.days === null ? 'Not listed' : dl.label;
-    return '<span class="deadline ' + dl.cls + '">' +
-      '<span class="deadline__date">' + (dl.days === null ? esc(label) : 'Last date ' + esc(label)) + '</span>' +
-      (dl.days === null ? '' : '<span class="deadline__left">' + esc(dl.sub) + '</span>') +
-    '</span>';
-  }
-
-  function noticeActions(j, official, apply) {
-    return '<div class="notice__actions">' +
-      (official ? '<a class="btn btn--primary btn--sm" href="' + esc(official) + '" target="_blank" rel="noopener noreferrer">Official notice</a>' : '') +
-      (apply && apply !== official ? '<a class="btn btn--ghost btn--sm" href="' + esc(apply) + '" target="_blank" rel="noopener noreferrer">Apply link</a>' : '') +
-      '<button class="btn btn--ghost btn--sm" type="button" data-act="ask" data-id="' + esc(j.id) + '" data-org="' + esc(j.organization) + '" data-title="' + esc(j.post_title) + '">Ask</button>' +
-    '</div>';
-  }
-
-  function jobCard(j) {
-    var verified = String(j.trust_level || '').toUpperCase() === 'VERIFIED';
-    var official = safeUrl(j.official_url);
-    var apply = safeUrl(j.apply_url);
-    var reason = (j.match_reasons || [])[0];
-    return '<li class="notice">' +
-      '<div class="notice__main">' +
-        '<div class="notice__org">' + esc(j.organization) +
-          ' <span class="tag">' + esc(j.org_type) + '</span>' +
-          (verified ? ' <span class="tag tag--verified">Verified</span>' : '') +
-        '</div>' +
-        '<h2 class="notice__post">' + esc(j.post_title) + '</h2>' +
-        metaLine(j) +
-        (reason ? '<p class="notice__block notice__block--ok">' + ICON_CHECK_SM + '<span>Matches: ' + esc(shortText(reason, 88)) + '</span></p>' : '') +
-      '</div>' +
-      '<div class="notice__deadline">' + deadlineBlock(j.last_date) + '</div>' +
-      noticeActions(j, official, apply) +
-    '</li>';
-  }
-
-  function blockedCard(j) {
-    var official = safeUrl(j.official_url);
-    return '<li class="notice notice--blocked">' +
-      '<div class="notice__main">' +
-        '<div class="notice__org">' + esc(j.organization) +
-          ' <span class="tag">' + esc(j.org_type) + '</span>' +
-        '</div>' +
-        '<h2 class="notice__post">' + esc(j.post_title) + '</h2>' +
-        metaLine(j) +
-        '<p class="notice__block">' + ICON_ALERT + '<span>Not for you: <b>' + esc(j.blocked_by || 'eligibility not met') + '</b></span></p>' +
-      '</div>' +
-      '<div class="notice__deadline">' + deadlineBlock(j.last_date) + '</div>' +
-      '<div class="notice__actions">' +
-        (official ? '<a class="btn btn--ghost btn--sm" href="' + esc(official) + '" target="_blank" rel="noopener noreferrer">Read notice</a>' : '') +
-        '<button class="btn btn--quiet btn--sm" type="button" data-act="ask" data-id="' + esc(j.id) + '" data-org="' + esc(j.organization) + '" data-title="' + esc(j.post_title) + '">Ask</button>' +
-      '</div>' +
-    '</li>';
-  }
-
-  function renderStats() {
-    var closing = 0;
-    (S.jobs || []).forEach(function (j) {
-      var d = parseDate(j.last_date);
-      if (d) { var n = daysUntil(d); if (n >= 0 && n <= 10) closing++; }
-    });
-    var total = S.data ? Number(S.data.total_active_in_db) || 0 : 0;
-    var blocked = (S.blocked || []).length;
-    $('#stat-matched').textContent = nf.format((S.jobs || []).length);
-    $('#stat-active').textContent = nf.format(total);
-    $('#stat-closing').textContent = nf.format(closing);
-    $('#stat-blocked').textContent = nf.format(blocked);
-    var eb = $('#feed-eyebrow');
-    if (eb) eb.textContent = 'Profile complete · ' + nf.format(total) + ' notices scanned · ' + nf.format((S.jobs || []).length) + ' eligible';
-    $('#stat-closing').parentElement.classList.toggle('stat--warn', closing > 0);
-  }
-
-  function renderFilters() {
-    var host = $('#feed-filters');
-    var all = S.jobs.concat(S.blocked);
-    if (!all.length) { host.innerHTML = ''; return; }
-    var types = [];
-    all.forEach(function (j) {
-      if (j.org_type && types.indexOf(j.org_type) === -1) types.push(j.org_type);
-    });
-    if (S.filter !== 'All' && types.indexOf(S.filter) === -1) S.filter = 'All';
-    host.innerHTML = ['All'].concat(types).map(function (t) {
-      var count = t === 'All' ? S.jobs.length : S.jobs.filter(function (j) { return j.org_type === t; }).length;
-      return '<button class="filter" type="button" data-filter="' + esc(t) + '" aria-pressed="' + (S.filter === t) + '">' +
-        esc(t === 'All' ? 'All sectors' : t) + ' <span style="opacity:.55;font-variant-numeric:tabular-nums">' + count + '</span></button>';
-    }).join('');
-  }
-
-  function byDeadline(a, b) {
-    var da = parseDate(a.last_date), db = parseDate(b.last_date);
-    if (da && db) return da - db;
-    if (da) return -1;
-    if (db) return 1;
-    return (Number(b.match_score) || 0) - (Number(a.match_score) || 0);
-  }
-
-  function matchesQuery(j) {
-    if (!S.query) return true;
-    var hay = [j.post_title, j.organization, j.qualification, j.summary, j.org_type, (j.domains || []).join(' ')].join(' ').toLowerCase();
-    return hay.indexOf(S.query) !== -1;
-  }
-
-  function visibleJobs() {
-    return S.jobs.filter(function (j) {
-      if (S.filter !== 'All' && j.org_type !== S.filter) return false;
-      return matchesQuery(j);
-    }).sort(byDeadline);
-  }
-
-  function visibleBlocked() {
-    return S.blocked.filter(function (j) {
-      if (S.filter !== 'All' && j.org_type !== S.filter) return false;
-      return matchesQuery(j);
-    }).sort(byDeadline);
-  }
-
-  function stateCard(opts) {
-    return '<div class="state-card' + (opts.error ? ' state-card--error' : '') + '">' +
-      '<div class="state-card__icon' + (opts.error ? ' state-card__icon--danger' : '') + '">' + opts.icon + '</div>' +
-      '<h2>' + esc(opts.title) + '</h2>' +
-      '<p>' + esc(opts.body) + '</p>' +
-      '<div class="state-card__actions">' + opts.actions + '</div></div>';
-  }
-
-  function renderBody() {
-    var host = $('#feed-body');
-    if (S.loading) {
-      var sk = '';
-      for (var i = 0; i < 3; i++) {
-        sk += '<div class="skel"><div class="skel__row w25"></div><div class="skel__row w70"></div><div class="skel__row w40"></div><div class="skel__row w25" style="margin-bottom:0"></div></div>';
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (S.step < 3) {
+        var err = errorFor(S.step);
+        if (err) { clearErrors(); showError(err.field, err.msg); return; }
+        clearErrors();
+        saveDraft();
+        goToStep(S.step + 1);
+      } else {
+        submitProfile();
       }
-      host.innerHTML = '<div class="jobs" aria-busy="true" aria-label="Loading your matches">' + sk + '</div>';
-      return;
-    }
-    if (S.error) {
-      host.innerHTML = stateCard({
-        error: true,
-        icon: ICON_ALERT,
-        title: S.needsResave ? 'Your saved profile needs to be sent again' : 'We could not load your matches',
-        body: S.error + ' Your answers are safe on this device.',
-        actions: (S.needsResave
-          ? '<button class="btn btn--primary" type="button" data-act="resave">Save my answers and show matches</button>'
-          : '<button class="btn btn--primary" type="button" data-act="retry">Try again</button>') +
-          '<button class="btn btn--ghost" type="button" data-act="edit">Review my answers</button>'
-      });
-      return;
-    }
-    var total = S.data ? Number(S.data.total_active_in_db) || 0 : 0;
-    if (total === 0) {
-      host.innerHTML = stateCard({
-        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18"/><path d="M3 12h18"/><path d="M3 17h12"/></svg>',
-        title: 'No notices scanned yet',
-        body: 'Your answers are saved, but the job database is empty. Scan the official RSS feeds to pull the latest central, state and PSU notices.',
-        actions: '<button class="btn btn--primary" type="button" data-act="scan">Scan latest notices</button>' +
-          '<button class="btn btn--ghost" type="button" data-act="edit">Review my answers</button>'
-      });
-      return;
-    }
-
-    var list = visibleJobs();
-    var blocked = visibleBlocked();
-
-    if (!list.length && !blocked.length) {
-      host.innerHTML = stateCard({
-        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
-        title: S.query ? 'Nothing matches that search' : 'No open notice right now',
-        body: S.query
-          ? 'No notice contains \u201c' + S.query + '\u201d. Try a shorter word, or clear the search.'
-          : 'We checked ' + nf.format(total) + ' active notices and found none you can apply for yet. Include every sector, or scan again later.',
-        actions: '<button class="btn btn--primary" type="button" data-act="reset-filters">Clear filters</button>' +
-          '<button class="btn btn--ghost" type="button" data-act="widen">Include every sector</button>' +
-          '<button class="btn btn--ghost" type="button" data-act="edit">Review my answers</button>'
-      });
-      return;
-    }
-
-    var totalActive = S.data ? S.data.total_active_in_db : S.jobs.length;
-    var totalEligible = S.jobs.length;
-    var filtering = S.filter !== 'All' || !!S.query;
-    var countText = filtering
-      ? '<strong>' + nf.format(list.length) + '</strong> of ' + nf.format(totalEligible) + ' eligible ' + (totalEligible === 1 ? 'post' : 'posts') + ' shown' + (S.query ? ' for \u201c' + esc(S.query) + '\u201d' : '')
-      : '<strong>' + nf.format(list.length) + '</strong> open ' + (list.length === 1 ? 'post' : 'posts') + ' you can apply for, out of ' + nf.format(totalActive) + ' scanned';
-    var html = '<div class="feed-count"><span>' + countText + '</span><span>Nearest deadline first</span></div>';
-
-    if (list.length) {
-      html += '<ul class="notices">' + list.map(jobCard).join('') + '</ul>';
-    } else {
-      html += stateCard({
-        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
-        title: S.query ? 'No eligible post matches that search' : 'No eligible post in this sector',
-        body: S.query
-          ? 'Nothing in your shortlist contains \u201c' + S.query + '\u201d. Every scanned notice is listed below with its blocking rule.'
-          : 'You are not eligible for any post in this sector right now. The notices below show the rule that rules each one out.',
-        actions: '<button class="btn btn--primary" type="button" data-act="reset-filters">Show every sector</button>'
-      });
-    }
-
-    if (blocked.length) {
-      html += '<details class="more-blocked"' + (list.length ? '' : ' open') + '>' +
-        '<summary>' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
-          'What you are not eligible for — ' + nf.format(blocked.length) + ' ' + (blocked.length === 1 ? 'notice' : 'notices') + ', each with its reason' +
-        '</summary>' +
-        '<ul class="notices">' + blocked.map(blockedCard).join('') + '</ul>' +
-      '</details>';
-    }
-
-    html += '<p class="save-note" style="margin-top:16px; justify-content:center">Every post links to its official notice. Confirm eligibility and dates there before applying.</p>';
-    host.innerHTML = html;
-  }
-
-  function savedPayload() {
-    try { return JSON.parse(localStorage.getItem(LS.payload) || 'null'); } catch (e) { return null; }
-  }
-
-  function rememberPayload(payload) {
-    try { localStorage.setItem(LS.payload, JSON.stringify(payload)); } catch (e) { /* ignore */ }
-  }
-
-  async function postProfile(payload) {
-    var res = await fetch('/api/profile', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
     });
-    var data = await res.json().catch(function () { return {}; });
-    if (!res.ok) {
-      var detail = data.detail;
-      var msg = typeof detail === 'string' ? detail : Array.isArray(detail)
-        ? detail.map(function (d) { return d.msg || ''; }).join(', ')
-        : 'The server rejected the profile.';
-      throw new Error(msg || ('Request failed (' + res.status + ').'));
-    }
-    return data;
-  }
-
-  function draftPayload(d) {
-    return {
-      profile_id: null,
-      name: d.name,
-      age: ageFromDob(d.dob),
-      category: d.category,
-      degree: d.degree,
-      stream: d.stream || 'All',
-      experience_years: Number(d.experience) || 0,
-      has_gate_score: !!d.gate,
-      interests: d.interests,
-      include_competitive_exams: d.competitive !== false,
-      preferred_state: 'All India'
-    };
-  }
-
-  async function resaveProfile() {
-    var source = savedPayload();
-    if (!source) {
-      try { source = JSON.parse(localStorage.getItem(LS.draft) || 'null'); } catch (e) { source = null; }
-      if (source) source = draftPayload(source);
-    }
-    if (!source) { startEdit(); return; }
-    S.needsResave = false; S.error = null;
-    setBusy(true);
-    try {
-      var saved = await postProfile(Object.assign({}, source, { profile_id: null }));
-      S.profile = saved;
-      S.editing = false;
-      try { localStorage.setItem(LS.profile, saved.profile_id); } catch (e) { /* ignore */ }
-      rememberPayload(Object.assign({}, source, { profile_id: null }));
-      showFeed();
-      await loadMatches();
-    } catch (err) {
-      S.needsResave = true;
-      S.error = 'The server did not accept the saved answers: ' + String(err.message || err);
-      renderBody();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function widenSectors() {
-    $$('input[name="interests"]').forEach(function (i) { i.checked = true; });
-    S.editing = true;
-    await submitProfile();
-  }
-
-  async function restoreProfile() {
-    var payload = savedPayload();
-    if (!payload) return false;
-    try {
-      var data = await postProfile(Object.assign({}, payload, { profile_id: null }));
-      S.profile = data;
-      try { localStorage.setItem(LS.profile, data.profile_id); } catch (e) { /* ignore */ }
-      rememberPayload(Object.assign({}, payload, { profile_id: null }));
-      return true;
-    } catch (e) { return false; }
-  }
-
-  async function loadMatches(retried) {
-    if (!S.profile) return;
-    S.loading = true; S.error = null;
-    renderBody(); renderStats();
-    try {
-      var res = await fetch('/api/jobs/matched?profile_id=' + encodeURIComponent(S.profile.profile_id));
-      if (res.status === 404) {
-        if (!retried && await restoreProfile()) {
-          S.loading = false;
-          return loadMatches(true);
+    $('#btn-back').addEventListener('click', function () { clearErrors(); goToStep(S.step - 1); });
+    $('#btn-save').addEventListener('click', function () {
+      saveDraft();
+      toast('Saved on this device. You can finish setting up any time.');
+    });
+    $('#f-dob').addEventListener('input', function () { updateAgeReadout(); saveDraft(); });
+    $('#f-name').addEventListener('input', function () { saveDraft(); });
+    $$('#rail-list [data-goto]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var target = Number(b.dataset.goto);
+        if (target > S.step) {
+          for (var i = S.step; i < target; i++) {
+            var err = errorFor(i);
+            if (err) { clearErrors(); showError(err.field, err.msg); goToStep(i, false); return; }
+          }
         }
-        S.loading = false;
-        S.needsResave = true;
-        S.error = 'Your saved profile is no longer on the server, but your answers are still on this device.';
-        renderStats(); renderBody();
-        return;
-      }
-      if (!res.ok) throw new Error('The server answered with ' + res.status + '.');
-      var data = await res.json();
-      S.data = data;
-      S.jobs = data.jobs || [];
-      S.blocked = data.blocked || [];
-      S.loading = false;
-      S.filter = 'All';
-      renderStats(); renderFilters(); renderBody();
-    } catch (err) {
-      S.loading = false;
-      S.error = 'We could not reach the server. Check your connection and try again.';
-      renderStats(); renderBody();
-    }
+        clearErrors();
+        goToStep(target);
+      });
+    });
+    form.addEventListener('change', function (e) {
+      if (e.target.name === 'degree') { updateStreamChips(); updateGate(); }
+      if (e.target.name === 'category') updateRelaxReadout();
+      clearErrors();
+      saveDraft();
+    });
+    form.addEventListener('input', function (e) {
+      if (e.target.id === 'f-name') clearErrors();
+    });
   }
-
-  function setBusy(on) {
-    var btn = $('#btn-next');
-    btn.disabled = on;
-    if (on) {
-      btn.innerHTML = '<span class="spin" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></svg></span> Saving your answers\u2026';
-    } else {
-      btn.innerHTML = '<span id="btn-next-label">' + esc(CTA[S.step]) + '</span>' +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
-    }
-  }
-
   async function submitProfile() {
-    clearErrors();
-    showWizardError('');
     for (var i = 0; i < 4; i++) {
       var err = errorFor(i);
-      if (err) { goToStep(i); showError(err.field, err.msg); return; }
+      if (err) { showError(err.field, err.msg); goToStep(i, false); $('#' + ERROR_HOSTS[err.field]).scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     }
+    clearErrors();
     var f = readForm();
-    var payload = payloadFor(f);
-    setBusy(true);
+    var btn = $('#btn-next');
+    var clear = busy(btn, true);
     try {
-      var saved = await postProfile(payload);
-      S.profile = saved;
+      await postProfile(payloadFor(f));
+      if (f.dob) store(LS.dob, f.dob);
+      clearDraft();
+      S.view = S.editing ? (S.returnTo || 'profile') : 'matches';
       S.editing = false;
-      try {
-        localStorage.setItem(LS.profile, saved.profile_id);
-        localStorage.setItem(LS.dob, f.dob);
-        localStorage.setItem(LS.draft, JSON.stringify(Object.assign({}, f, { step: 3, savedAt: new Date().toISOString() })));
-      } catch (e) { /* ignore */ }
-      rememberPayload(Object.assign({}, payload, { profile_id: null }));
-      $('#resume-slot').innerHTML = '';
-      toast('Profile saved. Matching it against the active notices\u2026');
-      showFeed();
-      await loadMatches();
-    } catch (error) {
-      showWizardError(String(error.message || error), true);
+      showApp();
+      toast('Profile saved. Checking every open notice against it.');
+      await loadMatches({ force: true });
+    } catch (e) {
+      showWizardError(e.message || 'Check that the API is running, then try again.', true);
     } finally {
-      setBusy(false);
+      clear();
     }
   }
-
-  function onNext() {
-    var err = errorFor(S.step);
-    if (err) { showError(err.field, err.msg); return; }
-    if (S.step < 3) { goToStep(S.step + 1); return; }
-    submitProfile();
+  function busy(btn, on) {
+    if (!btn) return function () {};
+    var label = btn.innerHTML;
+    if (on) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spin">' + ICON_REFRESH + '</span> Saving\u2026';
+    }
+    return function () { btn.disabled = false; btn.innerHTML = label; };
+  }
+  function showOnboarding(editing) {
+    S.editing = !!editing;
+    S.flash = null;
+    if (editing && S.profile) S.returnTo = S.view;
+    $('#shell').hidden = true;
+    $('#tabbar').hidden = true;
+    $('#onboarding').hidden = false;
+    document.body.classList.add('is-onboarding');
+    document.body.classList.remove('app-mode');
+    bindOnboarding();
+    var initial;
+    if (editing && S.profile) initial = profileToForm(S.profile);
+    else {
+      try { initial = JSON.parse(readStore(LS.draft) || 'null'); } catch (e) { initial = null; }
+    }
+    fillForm(initial || {});
+    goToStep(initial && initial.step ? Number(initial.step) : 0, false);
+    window.scrollTo({ top: 0 });
+    mountFlash();
+  }
+  function showApp() {
+    $('#onboarding').hidden = true;
+    $('#shell').hidden = false;
+    $('#tabbar').hidden = false;
+    document.body.classList.remove('is-onboarding');
+    document.body.classList.add('app-mode');
+    scrollViewTop();
+    render();
+  }
+  function scrollViewTop() {
+    var v = $('#view');
+    if (v && (v.scrollHeight > v.clientHeight)) v.scrollTop = 0;
+    window.scrollTo({ top: 0 });
+  }
+  /* ---------- shared view helpers ---------- */
+  function short(s, n) {
+    var t = String(s || '').replace(/\s+/g, ' ').trim();
+    if (t.length <= n) return t;
+    var cut = t.slice(0, n), sp = cut.lastIndexOf(' ');
+    return (sp > n * 0.6 ? cut.slice(0, sp) : cut) + '\u2026';
+  }
+  function deadlineBits(raw) {
+    var d = parseDate(raw);
+    var days = d ? daysUntil(d) : null;
+    if (!d) return { cls: '', main: 'Date on the notice', date: 'Not listed', days: null };
+    var cls = days < 0 ? 'is-closed' : days <= 3 ? 'is-urgent' : days <= 10 ? 'is-soon' : '';
+    var main = days < 0 ? 'Closed' : days === 0 ? 'Last day today' : 'Closes in ' + days + ' day' + (days === 1 ? '' : 's');
+    return { cls: cls, main: main, date: fmtDate(d), days: days };
+  }
+  function saveBtn(j, big) {
+    var on = isSaved(j.id);
+    return '<button type="button" class="savebtn' + (on ? ' is-on' : '') + (big ? ' savebtn--lg' : '') +
+      '" data-act="save" data-id="' + esc(j.id) + '" aria-pressed="' + on + '" aria-label="' +
+      (on ? 'Remove from saved: ' : 'Save this notice: ') + esc(j.post_title) + '">' + ICON_BOOKMARK + '</button>';
+  }
+  function signalHtml(j) {
+    if (j.eligible === false || j.blocked_by) {
+      return '<span class="signal signal--no">' + ICON_LOCK + '<span>' + esc(short(j.blocked_by || 'Not eligible for this post', 64)) + '</span></span>';
+    }
+    var reason = (j.match_reasons || []).filter(function (r) { return r !== 'Closing soon'; })[0];
+    return '<span class="signal signal--ok">' + ICON_CHECK + 'Eligible</span>' +
+      (reason ? '<span class="signal signal--soft">' + esc(short(reason, 44)) + '</span>' : '');
+  }
+  function cardHtml(j) {
+    var d = deadlineBits(j.last_date);
+    var link = safeUrl(j.apply_url || j.official_url);
+    var vac = String(j.total_vacancies || '').match(/\d+/) ? String(j.total_vacancies).replace(/[^\d]/g, '') : '';
+    return '<article class="card" data-card="' + esc(j.id) + '">' +
+      '<div class="card__top">' + monogram(j.organization) +
+        '<div class="card__org"><p class="card__orgname">' + esc(j.organization) + '</p>' +
+        '<p class="card__orgmeta">' + esc(j.org_type || 'Government') + (j.role_level ? ' \u00b7 ' + esc(j.role_level) : '') + '</p></div>' +
+        saveBtn(j) +
+      '</div>' +
+      '<h3 class="card__title">' + esc(j.post_title) + '</h3>' +
+      (vac ? '<div class="card__lead"><strong>' + esc(vac) + '</strong><span>' + (vac === '1' ? 'post' : 'posts') + '</span></div>' : '') +
+      '<p class="card__pay">' + esc(short(j.salary_or_pay_level || 'Pay as stated in the notice', 70)) + '</p>' +
+      '<div class="card__signal">' + signalHtml(j) + '</div>' +
+      '<div class="card__foot">' +
+        '<span class="deadline ' + d.cls + '"><span class="deadline__main">' + ICON_CLOCK + esc(d.main) + '</span>' +
+        '<span class="deadline__date">' + esc(d.date) + '</span></span>' +
+        '<div class="card__actions">' +
+          '<button type="button" class="btn btn--ghost btn--sm" data-act="detail" data-id="' + esc(j.id) + '">Details</button>' +
+          (link ? '<a class="btn btn--primary btn--sm" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer" aria-label="Apply for ' + esc(j.post_title) + ' on the official notice (opens in a new tab)">Apply' + ICON_EXT + '</a>' : '') +
+        '</div>' +
+      '</div>' +
+    '</article>';
+  }
+  function skeletonCards(n) {
+    var out = '';
+    for (var i = 0; i < n; i++) {
+      out += '<div class="card skel" aria-hidden="true">' +
+        '<div class="skel__row"><span class="skel__tile"></span><span class="skel__lines"><i></i><i></i></span></div>' +
+        '<i class="skel__h"></i><i class="skel__l"></i><i class="skel__l skel__l--sm"></i>' +
+        '<div class="skel__foot"><i></i><i></i></div></div>';
+    }
+    return out;
+  }
+  function emptyState(opts) {
+    return '<div class="state"><div class="state__icon">' + opts.icon + '</div>' +
+      '<h2>' + esc(opts.title) + '</h2><p>' + esc(opts.text) + '</p>' +
+      (opts.actions ? '<div class="state__actions">' + opts.actions + '</div>' : '') + '</div>';
   }
 
-  function toast(message, kind) {
-    var host = $('#toasts');
-    var el = document.createElement('div');
-    el.className = 'toast' + (kind === 'error' ? ' toast--error' : '');
-    el.innerHTML = (kind === 'error' ? ICON_ALERT : ICON_CHECK_SM) + '<span>' + esc(message) + '</span>';
-    host.appendChild(el);
-    setTimeout(function () {
-      el.style.transition = 'opacity .2s ease, transform .2s ease';
-      el.style.opacity = '0';
-      el.style.transform = 'translateY(6px)';
-      setTimeout(function () { el.remove(); }, 220);
-    }, 4600);
-  }
-
-  function setScan(on) {
-    S.scanning = on;
-    [$('#btn-scan'), $('#btn-rescan')].forEach(function (btn) {
-      if (!btn) return;
-      btn.disabled = on;
-      if (on) {
-        if (!btn.dataset.label) btn.dataset.label = btn.innerHTML;
-        btn.innerHTML = '<span class="spin" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></svg></span> <span class="btn-label">Scanning\u2026</span>';
-      } else if (btn.dataset.label) {
-        btn.innerHTML = btn.dataset.label;
-      }
+  /* ---------- render ---------- */
+  function renderNav() {
+    $$('.navitem').forEach(function (b) {
+      var on = b.dataset.tab === S.view;
+      b.classList.toggle('is-active', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
+    var count = S.jobs.length;
+    var saved = Object.keys(S.saved).length;
+    if ($('#rail-count')) $('#rail-count').textContent = count;
+    if ($('#rail-saved-count')) $('#rail-saved-count').textContent = saved;
+    var badge = $('#tab-saved-badge');
+    if (badge) { badge.textContent = saved; badge.hidden = !saved; }
+    var av = $('#bar-avatar');
+    if (av && S.profile) av.textContent = initials(S.profile.name);
+  }
+  function render() {
+    if (!S.profile) { showOnboarding(false); return; }
+    renderNav();
+    if (S.view === 'saved') renderSaved();
+    else if (S.view === 'profile') renderProfile();
+    else renderMatches();
+    mountFlash();
+  }
+  function go(tab) {
+    if (!tab || tab === S.view) { if (tab) { scrollViewTop(); } return; }
+    S.view = tab;
+    render();
+    scrollViewTop();
+    var h = $('#view h1');
+    if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
   }
 
-  async function scanJobs() {
-    if (S.scanning) return;
-    setScan(true);
-    toast('Scanning official feeds. This can take up to a minute.');
-    try {
-      var res = await fetch('/api/discover', { method: 'POST' });
-      var data = await res.json().catch(function () { return {}; });
-      if (!res.ok) {
-        var d = data.detail;
-        throw new Error(typeof d === 'string' ? d : 'The scan failed on the server.');
+  /* ---------- matches ---------- */
+  function filterCounts() {
+    var map = { All: S.jobs.length };
+    S.jobs.forEach(function (j) {
+      var k = j.org_type || 'Other';
+      map[k] = (map[k] || 0) + 1;
+    });
+    return map;
+  }
+  function matchesFiltered() {
+    var q = S.query.trim().toLowerCase();
+    var list = S.jobs.filter(function (j) {
+      if (S.filter !== 'All' && (j.org_type || 'Other') !== S.filter) return false;
+      if (!q) return true;
+      var hay = [j.organization, j.post_title, j.qualification, j.org_type, j.role_level,
+        (j.domains || []).join(' '), j.summary].join(' ').toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+    list.sort(function (a, b) {
+      if (S.sort === 'closing') {
+        var da = daysLeft(a.last_date), db = daysLeft(b.last_date);
+        if (da === null) da = 9999; if (db === null) db = 9999;
+        if (da < 0) da = 9998; if (db < 0) db = 9998;
+        return da - db;
       }
-      toast(data.message || 'Scan finished.');
-      if (S.profile) await loadMatches();
-    } catch (err) {
-      toast(String(err.message || err) + ' Check the API key and network, then try again.', 'error');
-    } finally {
-      setScan(false);
-    }
+      return (b.match_score || 0) - (a.match_score || 0);
+    });
+    return list;
   }
-
-  function openAdvisor(id, org, title) {
-    S.advisorJob = { id: id, org: org, title: title };
-    $('#advisor-context').textContent = org + ' \u2014 ' + title;
-    $('#advisor-q').value = '';
-    var box = $('#advisor-answer');
-    box.hidden = true; box.textContent = ''; box.classList.remove('is-error');
-    var dlg = $('#advisor');
-    if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
-    setTimeout(function () { $('#advisor-q').focus(); }, 40);
+  function matchesHead() {
+    var soon = closingSoon(7);
+    return '<header class="screen-head">' +
+      '<p class="eyebrow">Matches \u00b7 ' + S.jobs.length + ' eligible \u00b7 ' + soon + ' closing this week</p>' +
+      '<h1 tabindex="-1">Everything you qualify for, and everything you saved, one tab apart</h1>' +
+      '<p class="lede">Your onboarding details decide this shelf. Save a notice and it moves to Saved with its last date counted down, so nothing closes on you unnoticed.</p>' +
+      '</header>';
   }
-
-  async function askAdvisor() {
-    if (!S.advisorJob) return;
-    var q = $('#advisor-q').value.trim();
-    if (!q) {
-      $('#advisor-q').setAttribute('aria-invalid', 'true');
-      $('#advisor-q').focus();
-      toast('Type a question first.', 'error');
+  function filtersHtml() {
+    var counts = filterCounts();
+    var order = ['All', 'Central Gov', 'State Gov', 'PSU', 'Semi-Gov', 'Autonomous', 'Bank/Regulator'];
+    var extra = Object.keys(counts).filter(function (k) { return order.indexOf(k) === -1; });
+    order = order.concat(extra);
+    var chips = order.filter(function (k) { return k === 'All' || counts[k]; }).map(function (k) {
+      return '<button type="button" class="chip' + (S.filter === k ? ' is-on' : '') + '" data-filter="' + esc(k) + '" aria-pressed="' + (S.filter === k) + '">' +
+        esc(k === 'All' ? 'All sectors' : k) + ' <span>' + counts[k] + '</span></button>';
+    }).join('');
+    return '<div class="filters" role="group" aria-label="Filter by sector">' + chips + '</div>';
+  }
+  function renderMatches() {
+    $('#view').innerHTML = matchesHead() +
+      '<div class="toolbar">' +
+        '<div class="search">' + ICON_SEARCH +
+          '<label class="sr-only" for="feed-search">Search notices</label>' +
+          '<input id="feed-search" type="search" placeholder="Search post, organisation or qualification" autocomplete="off" value="' + esc(S.query) + '" />' +
+        '</div>' +
+        '<div class="segmented" role="group" aria-label="Sort notices">' +
+          '<button type="button" data-sort="best" class="' + (S.sort === 'best' ? 'is-on' : '') + '" aria-pressed="' + (S.sort === 'best') + '">Best match</button>' +
+          '<button type="button" data-sort="closing" class="' + (S.sort === 'closing' ? 'is-on' : '') + '" aria-pressed="' + (S.sort === 'closing') + '">Closing soon</button>' +
+        '</div>' +
+      '</div>' +
+      '<div id="matches-filters">' + filtersHtml() + '</div>' +
+      '<div id="matches-list" aria-live="polite"></div>' +
+      blockedSection();
+    renderMatchesList();
+    mountFlash();
+  }
+  function blockedSection() {
+    if (!S.blocked.length) return '';
+    return '<details class="blocked"><summary>' + ICON_LOCK +
+      '<span>Notices you are not eligible for</span><span class="pill">' + S.blocked.length + '</span>' + ICON_CHEV + '</summary>' +
+      '<div class="blocked__list">' + S.blocked.map(function (j) {
+        var d = deadlineBits(j.last_date);
+        return '<div class="blocked__row"><div class="blocked__main">' +
+          '<p class="blocked__org">' + esc(j.organization) + '</p>' +
+          '<p class="blocked__title">' + esc(short(j.post_title, 90)) + '</p>' +
+          '<p class="blocked__why">' + esc(short(j.blocked_by || 'Does not meet the stated rules', 90)) + '</p>' +
+          '</div><span class="blocked__date">' + esc(d.date) + '</span></div>';
+      }).join('') + '</div></details>';
+  }
+  function renderMatchesList() {
+    var host = $('#matches-list');
+    if (!host) return;
+    if (S.error) {
+      host.innerHTML = '<div class="error-card">' + ICON_ALERT + '<div class="error-card__body"><strong>The shortlist is not loading</strong><span>' + esc(S.error) + '</span></div>' +
+        '<button type="button" class="btn btn--ghost btn--sm" data-act="retry">Try again</button>' +
+        (S.needsResave ? '<button type="button" class="btn btn--primary btn--sm" data-act="edit">Review my details</button>' : '') +
+        '</div>';
       return;
     }
-    $('#advisor-q').removeAttribute('aria-invalid');
-    var btn = $('#advisor-ask');
-    var box = $('#advisor-answer');
-    btn.disabled = true;
-    box.hidden = false;
-    box.classList.remove('is-error');
-    box.innerHTML = '<span class="typing" role="status" aria-label="The advisor is thinking"><i></i><i></i><i></i></span>';
-    try {
-      var res = await fetch('/api/jobs/' + encodeURIComponent(S.advisorJob.id) + '/ask', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ profile_id: S.profile ? S.profile.profile_id : null, question: q })
+    if (S.loading && !S.jobs.length) {
+      host.innerHTML = '<div class="cards">' + skeletonCards(4) + '</div>';
+      return;
+    }
+    var list = matchesFiltered();
+    if (!list.length) {
+      if (!S.jobs.length) {
+        host.innerHTML = emptyState({
+          icon: ICON_SEARCH,
+          title: 'No eligible notices open today',
+          text: 'Every notice we hold is ruled out by your current details, or the feeds have not been scanned yet. Widen the sectors you follow, or scan the latest notices.',
+          actions: '<button type="button" class="btn btn--primary btn--sm" data-act="scan">Scan latest notices</button>' +
+            '<button type="button" class="btn btn--ghost btn--sm" data-act="widen">Include every sector</button>'
+        });
+      } else {
+        host.innerHTML = emptyState({
+          icon: ICON_SEARCH,
+          title: S.query ? 'No notice matches \u201c' + short(S.query, 40) + '\u201d' : 'Nothing in this sector yet',
+          text: 'Try a shorter search, or choose a different sector. Your saved notices are untouched.',
+          actions: '<button type="button" class="btn btn--ghost btn--sm" data-act="clear-filters">Show all notices</button>'
+        });
+      }
+      return;
+    }
+    host.innerHTML = '<div class="cards">' + list.map(cardHtml).join('') + '</div>';
+  }
+
+  /* ---------- detail sheet ---------- */
+  function factRow(label, value) {
+    if (!value) return '';
+    return '<div><dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd></div>';
+  }
+  function sheetHtml(j) {
+    var d = deadlineBits(j.last_date);
+    var link = safeUrl(j.apply_url || j.official_url);
+    var notice = safeUrl(j.official_url);
+    var exp = j.min_experience_years == null ? '' : (Number(j.min_experience_years) <= 0 ? 'No experience needed' : j.min_experience_years + '+ years');
+    var facts = [
+      factRow('Pay', j.salary_or_pay_level || 'As stated in the notice'),
+      factRow('Vacancies', j.total_vacancies || 'Not stated'),
+      factRow('Qualification', j.qualification || 'See the notice'),
+      factRow('Age limit', j.age_limit || 'As stated in the notice'),
+      factRow('Last date', fmtDate(parseDate(j.last_date))),
+      factRow('Experience', exp),
+      factRow('Advertisement', j.advt_number || 'Not numbered'),
+      factRow('Branches', (j.domains || []).join(' \u00b7 ') || 'See the notice')
+    ].join('');
+    var verdict;
+    if (j.eligible === false || j.blocked_by) {
+      verdict = '<div class="verdict verdict--no"><strong>' + ICON_LOCK + 'Not eligible for you</strong><p>' + esc(j.blocked_by || 'The stated rules rule this post out for your profile.') + '</p></div>';
+    } else {
+      var reasons = (j.match_reasons || []).filter(function (r) { return r !== 'Closing soon'; });
+      verdict = '<div class="verdict verdict--ok"><strong>' + ICON_CHECK + 'You are eligible</strong>' +
+        (reasons.length ? '<ul>' + reasons.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' : '<p>Passes every rule we could check against your profile.</p>') +
+        '</div>';
+    }
+    return '<div class="sheet__grip" aria-hidden="true"></div>' +
+      '<div class="sheet__top">' + monogram(j.organization) +
+        '<div class="sheet__org"><strong>' + esc(j.organization) + '</strong><span>' + esc(j.org_type || 'Government') + (j.role_level ? ' \u00b7 ' + esc(j.role_level) : '') + '</span></div>' +
+        '<button type="button" class="icon-btn" data-act="close-sheet" aria-label="Close the notice details">' + ICON_CLOSE + '</button>' +
+      '</div>' +
+      '<div class="sheet__scroll">' +
+        '<h2 class="sheet__title" id="sheet-title">' + esc(j.post_title) + '</h2>' +
+        '<div class="sheet__pills"><span class="pill">' + esc(j.org_type || 'Government') + '</span>' +
+          (j.role_level ? '<span class="pill">' + esc(j.role_level) + '</span>' : '') +
+          (j.is_competitive_exam ? '<span class="pill">Competitive exam</span>' : '<span class="pill">Direct recruitment</span>') +
+          '<span class="pill">' + esc(d.main) + '</span></div>' +
+        '<dl class="fact-grid">' + facts + '</dl>' +
+        verdict +
+        (j.summary ? '<h3 class="sheet__sub">About this notice</h3><p class="sheet__text">' + esc(j.summary) + '</p>' : '') +
+        '<p class="sheet__source">Dates and rules come from the published notice. Always confirm on the official notification before you pay a fee or apply.</p>' +
+      '</div>' +
+      '<div class="sheet__foot">' + saveBtn(j, true) +
+        (link ? '<a class="btn btn--primary" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer" aria-label="Apply for ' + esc(j.post_title) + ' (opens the official notice in a new tab)">Apply on official site' + ICON_EXT + '</a>' : '') +
+        (notice && notice !== link ? '<a class="btn btn--ghost" href="' + esc(notice) + '" target="_blank" rel="noopener noreferrer">Notice</a>' : '') +
+      '</div>';
+  }
+  function openDetail(id) {
+    var j = byId(id);
+    if (!j) return;
+    S.detail = String(id);
+    var dlg = $('#sheet');
+    $('#sheet-inner').innerHTML = sheetHtml(j);
+    if (dlg.showModal) { if (!dlg.open) dlg.showModal(); }
+    else dlg.setAttribute('open', '');
+    document.body.classList.add('sheet-open');
+    var title = $('#sheet-title');
+    if (title) { title.setAttribute('tabindex', '-1'); title.focus({ preventScroll: true }); }
+  }
+  function closeSheet() {
+    var dlg = $('#sheet');
+    if (dlg && dlg.open) dlg.close();
+    S.detail = null;
+    document.body.classList.remove('sheet-open');
+  }
+  function syncSheet() {
+    if (!S.detail) return;
+    var j = byId(S.detail);
+    if (j && $('#sheet').open) $('#sheet-inner').innerHTML = sheetHtml(j);
+  }
+  function toggleSaved(id) {
+    var j = byId(id);
+    var key = String(id);
+    if (S.saved[key]) {
+      delete S.saved[key];
+      toast('Removed from Saved.');
+    } else {
+      var snap = j || {};
+      S.saved[key] = {
+        id: id, organization: snap.organization || 'Saved notice', post_title: snap.post_title || 'Notice',
+        last_date: snap.last_date || '', org_type: snap.org_type || '', savedAt: new Date().toISOString(),
+        official_url: snap.official_url || '', apply_url: snap.apply_url || ''
+      };
+      toast('Saved. Its last date is now counted down in Saved.');
+    }
+    persistSaved();
+    render();
+    syncSheet();
+    reminderCheck();
+  }
+  /* ---------- saved ---------- */
+  function notifyState() {
+    if (!('Notification' in window)) return 'unsupported';
+    return Notification.permission;
+  }
+  function reminderBanner(soon) {
+    var perm = notifyState();
+    var title, text;
+    if (!S.notify) {
+      title = soon ? soon + (soon === 1 ? ' saved notice closes' : ' saved notices close') + ' in the next 7 days' : 'Closing dates, watched for you';
+      text = 'Turn on reminders to get an alert 3 days before a saved notice closes. The countdown stays visible here either way.';
+    } else if (perm === 'granted') {
+      title = 'Reminders are on';
+      text = 'An alert arrives 3 days before the last date. You can turn this off at any time.';
+    } else if (perm === 'denied') {
+      title = 'Reminders are on in Saved';
+      text = 'Your browser has blocked system alerts. Allow notifications in site settings to receive them; the countdown here still works.';
+    } else {
+      title = 'Reminders are on in Saved';
+      text = 'Allow notifications when your browser asks to receive alerts 3 days before a deadline.';
+    }
+    return '<div class="remind"><span class="remind__icon">' + ICON_BELL + '</span>' +
+      '<div class="remind__body"><strong>' + esc(title) + '</strong><span>' + esc(text) + '</span></div>' +
+      '<button type="button" class="btn btn--' + (S.notify ? 'ghost' : 'primary') + ' btn--sm" data-act="toggle-remind" aria-pressed="' + S.notify + '">' +
+      (S.notify ? 'Turn off' : 'Turn on reminders') + '</button></div>';
+  }
+  function savedRow(j) {
+    var d = deadlineBits(j.last_date);
+    var days = d.days;
+    var cls = days === null ? 'is-closed' : days < 0 ? 'is-closed' : days <= 3 ? 'is-urgent' : days <= 10 ? 'is-soon' : '';
+    var big = days === null ? '\u2014' : days < 0 ? 'Closed' : String(days);
+    var small = days === null ? 'no date' : days < 0 ? '' : days === 1 ? 'day' : 'days';
+    var meta = [j.org_type, 'Last date ' + d.date].filter(Boolean).join(' \u00b7 ');
+    if (j.stale) meta += ' \u00b7 no longer in the active list';
+    return '<article class="srow' + (j.stale ? ' srow--stale' : '') + '">' +
+      '<div class="days ' + cls + '" aria-label="' + esc(days === null ? 'Date not listed' : days < 0 ? 'Closed' : days + ' days left') + '"><strong>' + esc(big) + '</strong>' + (small ? '<span>' + small + '</span>' : '') + '</div>' +
+      '<div class="srow__body"><p class="srow__org">' + esc(j.organization) + '</p>' +
+        '<h3 class="srow__title">' + esc(j.post_title) + '</h3>' +
+        '<p class="srow__meta">' + esc(meta) + '</p></div>' +
+      '<div class="srow__actions">' +
+        '<button type="button" class="btn btn--ghost btn--sm" data-act="detail" data-id="' + esc(j.id) + '">Details</button>' +
+        '<button type="button" class="savebtn is-on" data-act="save" data-id="' + esc(j.id) + '" aria-pressed="true" aria-label="Remove from saved: ' + esc(j.post_title) + '">' + ICON_BOOKMARK + '</button>' +
+      '</div></article>';
+  }
+  function renderSaved() {
+    var list = savedList();
+    var soon = list.filter(function (j) { var d = daysLeft(j.last_date); return d !== null && d >= 0 && d <= 7; }).length;
+    var body;
+    if (!list.length) {
+      body = emptyState({
+        icon: ICON_BOOKMARK,
+        title: 'Nothing saved yet',
+        text: 'Tap the bookmark on any notice in Matches and it lands here, with its last date counted down and a reminder three days before it closes.',
+        actions: '<button type="button" class="btn btn--primary btn--sm" data-act="browse">Review my matches</button>'
       });
-      var data = await res.json().catch(function () { return {}; });
-      if (!res.ok) {
-        var d = data.detail;
-        throw new Error(typeof d === 'string' ? d : 'The advisor is unavailable right now.');
-      }
-      box.textContent = data.answer || 'No answer came back. Try rephrasing the question.';
-    } catch (err) {
-      box.classList.add('is-error');
-      box.textContent = String(err.message || err) + ' You can still check the official notice above.';
-    } finally {
-      btn.disabled = false;
+    } else {
+      body = '<div class="saved-list">' + list.map(savedRow).join('') + '</div>';
     }
+    $('#view').innerHTML = '<header class="screen-head">' +
+      '<p class="eyebrow">Saved \u00b7 ' + list.length + ' bookmarked' + (soon ? ' \u00b7 ' + soon + ' closing this week' : '') + '</p>' +
+      '<h1 tabindex="-1">Saved notices, with the clock running</h1>' +
+      '<p class="lede">Each notice keeps its closing date and the days left. Reminders arrive three days before the last date, so a bookmark is never just a list.</p>' +
+      '</header>' +
+      (list.length ? reminderBanner(soon) : '') + body;
   }
 
-  function resetForm() {
-    $('#f-name').value = '';
-    $('#f-dob').value = '';
-    radioChips($('#cat-chips'), 'category', CATEGORIES, 'General');
-    radioChips($('#degree-chips'), 'degree', DEGREES, '');
-    updateStreamChips();
-    radioChips($('#exp-chips'), 'experience', EXPERIENCE, '0');
-    $('#f-gate').checked = false;
-    $('#f-competitive').checked = true;
-    $$('input[name="interests"]').forEach(function (i) {
-      i.checked = ALL_SECTORS.indexOf(i.value) !== -1;
-    });
-    updateGate(); updateAgeReadout(); renderSummary(); clearErrors();
+  /* ---------- profile ---------- */
+  function degreeLabel(v) { return DEGREE_LABELS[v] || v || 'Not set'; }
+  function profileFacts() {
+    var p = S.profile;
+    var dob = readStore(LS.dob);
+    var exp = EXPERIENCE.filter(function (e) { return Number(e.v) === Number(p.experience_years); })[0];
+    var rows = [];
+    rows.push(['Full name', p.name || 'Not set', true]);
+    if (dob) rows.push(['Date of birth', fmtDate(parseDate(dob)), false]);
+    rows.push(['Age today', (p.age == null ? 'Not set' : p.age + ' years'), false]);
+    rows.push(['Category', (p.category === 'OBC' ? 'OBC-NCL' : (p.category || 'Not set')) + ' \u00b7 ' + ((RELAX[p.category] || 0) ? (RELAX[p.category] + ' year age relaxation') : 'no age relaxation'), false]);
+    rows.push(['Highest qualification', degreeLabel(p.degree), false]);
+    rows.push(['Branch', p.stream && p.stream !== 'All' ? (STREAM_LABELS[p.stream] || p.stream) : 'All branches', false]);
+    rows.push(['Work experience', exp ? exp.l : (p.experience_years + ' years'), false]);
+    if (p.degree === 'BTech' || p.degree === 'MTech') rows.push(['GATE score', p.has_gate_score ? 'On record \u00b7 GATE posts unlocked' : 'Not added \u00b7 GATE posts ruled out', false]);
+    rows.push(['Sectors followed', (p.interests || []).map(function (v) {
+      var s = SECTORS.filter(function (x) { return x.v === v; })[0];
+      return s ? s.l : v;
+    }).join(' \u00b7 ') || 'None', true]);
+    rows.push(['Competitive-exam posts', p.include_competitive_exams ? 'Included' : 'Direct recruitment only', false]);
+    return rows;
+  }
+  function factHtml(row) {
+    return '<div class="fact' + (row[2] ? ' fact--wide' : '') + '"><dt>' + esc(row[0]) + '</dt>' +
+      '<dd>' + esc(row[1]) + '</dd></div>';
+  }
+  function renderProfile() {
+    var p = S.profile;
+    var facts = profileFacts();
+    var perm = notifyState();
+    var status;
+    if (!S.notify) status = 'Off. Turn it on to be alerted 3 days before a saved notice closes.';
+    else if (perm === 'granted') status = 'On. System alerts are enabled for closing notices.';
+    else if (perm === 'denied') status = 'On in Saved. System alerts are blocked by your browser settings.';
+    else if (perm === 'unsupported') status = 'On in Saved. This browser cannot show system alerts, so the countdown is the reminder.';
+    else status = 'On in Saved. Allow notifications to receive system alerts.';
+    $('#view').innerHTML = '<header class="profile-head">' +
+      '<span class="avatar avatar--xl" aria-hidden="true">' + esc(initials(p.name)) + '</span>' +
+      '<div class="profile-head__text"><h1 tabindex="-1">' + esc(p.name || 'Your profile') + '</h1>' +
+      '<p>Age ' + esc(p.age == null ? '\u2014' : p.age) + ' \u00b7 ' + esc(p.category === 'OBC' ? 'OBC-NCL' : (p.category || 'General')) + ' \u00b7 ' + esc(short(degreeLabel(p.degree), 34)) + '</p></div>' +
+      '<button type="button" class="btn btn--ghost" data-act="edit">Edit profile</button>' +
+      '</header>' +
+
+      '<section class="pcard"><h2>What we match on</h2>' +
+        '<p class="pcard__hint">Taken from your onboarding, used against every notice. Edit any of it and the shortlist rebuilds.</p>' +
+        '<dl class="facts">' + facts.map(factHtml).join('') + '</dl>' +
+      '</section>' +
+
+      '<section class="pcard" id="reminders"><h2>Closing-date reminders</h2>' +
+        '<p class="pcard__hint">For the notices you have saved. Nothing is sent to anyone else.</p>' +
+        '<div class="switch-row"><div class="switch-row__text"><strong>Alert me before a saved deadline</strong><span id="notify-status">' + esc(status) + '</span></div>' +
+        '<button type="button" class="switch" role="switch" aria-checked="' + S.notify + '" aria-label="Closing-date reminders" data-act="toggle-remind"></button></div>' +
+      '</section>' +
+
+      '<section class="pcard"><h2>Notices</h2>' +
+        '<dl class="facts">' +
+          '<div class="fact"><dt>Eligible now</dt><dd>' + S.jobs.length + '</dd></div>' +
+          '<div class="fact"><dt>Ruled out</dt><dd>' + S.blocked.length + '</dd></div>' +
+          '<div class="fact"><dt>Saved</dt><dd>' + Object.keys(S.saved).length + '</dd></div>' +
+          '<div class="fact"><dt>Last scan</dt><dd>' + esc(S.loadedAt ? S.loadedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '\u2014') + '</dd></div>' +
+        '</dl>' +
+        '<div class="pcard__foot">' +
+          '<button type="button" class="btn btn--primary btn--sm" data-act="scan">Scan latest notices</button>' +
+          '<button type="button" class="btn btn--ghost btn--sm" data-act="retry">Refresh shortlist</button>' +
+        '</div>' +
+      '</section>' +
+      '<p class="device-note">' + ICON_DEVICE + '<span>Your profile is stored on this device and with the GovPulse server so matches can be built. Always verify fees, dates and eligibility on the official notification.</span></p>';
   }
 
-  function retrySave() { submitProfile(); }
-
-  function bind() {
-    $('#wizard-form').addEventListener('submit', function (e) { e.preventDefault(); onNext(); });
-    $('#btn-back').addEventListener('click', function () { clearErrors(); goToStep(S.step - 1); });
-    $('#btn-save').addEventListener('click', async function () {
-      saveDraft();
-      $('#resume-slot').innerHTML = '';
-      var unfinished = errorFor(0) || errorFor(1) || errorFor(2) || errorFor(3);
-      if (unfinished) {
-        toast('Saved on this device. This step is unfinished \u2014 pick it up any time.');
-        return;
-      }
-      await submitProfile();
-    });
-    $('#rail-list').addEventListener('click', function (e) {
-      var btn = e.target.closest('[data-goto]');
-      if (!btn) return;
-      clearErrors();
-      goToStep(Number(btn.dataset.goto));
-    });
-    $('#wizard-form').addEventListener('change', function (e) {
-      var t = e.target;
-      if (t.name === 'degree') { updateGate(); updateStreamChips(); }
-      clearErrors();
-      updateAgeReadout();
-      renderSummary();
-      saveDraft();
-    });
-    $('#wizard-form').addEventListener('input', function () {
-      clearErrors();
-      updateAgeReadout();
-      renderSummary();
-      saveDraft();
-    });
-    $('#btn-edit').addEventListener('click', startEdit);
-    $('#btn-scan').addEventListener('click', scanJobs);
-    $('#btn-rescan').addEventListener('click', scanJobs);
-    $('#feed-search').addEventListener('input', function (e) {
-      S.query = e.target.value.trim().toLowerCase();
-      renderBody();
-    });
-    $('#feed-filters').addEventListener('click', function (e) {
-      var btn = e.target.closest('[data-filter]');
-      if (!btn) return;
-      S.filter = btn.dataset.filter;
-      renderFilters();
-      renderBody();
-    });
-    $('#advisor-ask').addEventListener('click', askAdvisor);
-    $('#advisor-q').addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); askAdvisor(); }
-    });
-    $('#advisor-cancel').addEventListener('click', function () { $('#advisor').close(); });
-
-    document.addEventListener('click', function (e) {
-      var el = e.target.closest('[data-act]');
-      if (!el) return;
-      var act = el.dataset.act;
-      if (act === 'ask') openAdvisor(el.dataset.id, el.dataset.org, el.dataset.title);
-      else if (act === 'retry') loadMatches();
-      else if (act === 'scan') scanJobs();
-      else if (act === 'edit') startEdit();
-      else if (act === 'retry-save') retrySave();
-      else if (act === 'resave') resaveProfile();
-      else if (act === 'widen') widenSectors();
-      else if (act === 'reset-filters') {
-        S.query = ''; S.filter = 'All'; $('#feed-search').value = '';
-        renderFilters(); renderBody();
-      } else if (act === 'resume') {
-        var d = null;
-        try { d = JSON.parse(localStorage.getItem(LS.draft) || 'null'); } catch (err) { d = null; }
-        $('#resume-slot').innerHTML = '';
-        goToStep(d ? Number(d.step) || 0 : 0);
-      } else if (act === 'clear-draft') {
-        clearDraft();
-        $('#resume-slot').innerHTML = '';
-        resetForm();
-        goToStep(0, false);
-        toast('Starting fresh. Nothing was saved from the last visit.');
-      }
-    });
-  }
-
-  async function boot() {
-    radioChips($('#cat-chips'), 'category', CATEGORIES, 'General');
-    radioChips($('#degree-chips'), 'degree', DEGREES, '');
-    radioChips($('#exp-chips'), 'experience', EXPERIENCE, '0');
-    checkboxChips($('#sector-chips'), 'interests', SECTORS, ALL_SECTORS.slice());
-    updateStreamChips(); updateGate(); updateAgeReadout(); renderSummary(); bind();
-
-    var draft = null;
-    try { draft = JSON.parse(localStorage.getItem(LS.draft) || 'null'); } catch (e) { draft = null; }
-    var pid = null;
-    try { pid = localStorage.getItem(LS.profile); } catch (e) { pid = null; }
-
-    if (draft && (draft.name || draft.dob || (Number(draft.step) || 0) > 0)) {
-      fillForm(draft);
-      showResume(draft);
-    }
-    if (pid) {
-      var res = null;
-      try { res = await fetch('/api/profile/' + encodeURIComponent(pid)); } catch (e) { res = null; }
-      if (res && res.ok) {
-        S.profile = await res.json();
-        showFeed();
-        await loadMatches();
-        return;
-      }
-      if (await restoreProfile()) {
-        showFeed();
-        await loadMatches(true);
-        return;
-      }
-      var cached = savedPayload();
-      if (cached) {
-        S.profile = Object.assign({ profile_id: pid }, cached);
-        S.error = 'We could not reach the server. Check your connection and try again.';
-        showFeed();
-        renderStats(); renderBody();
-        return;
-      }
-      try { localStorage.removeItem(LS.profile); } catch (e) { /* ignore */ }
-    }
-
-    if (!pid && draft && draftIsComplete(draft)) {
+  /* ---------- reminders ---------- */
+  function reminderCheck() {
+    if (!S.notify) return;
+    if (notifyState() !== 'granted') return;
+    savedList().forEach(function (j) {
+      var d = daysLeft(j.last_date);
+      if (d === null || d < 0 || d > 3) return;
+      var key = 'govpulse.notified.' + j.id + '.' + d;
+      if (readStore(key)) return;
       try {
-        var made = await postProfile(draftPayload(draft));
-        S.profile = made;
-        try { localStorage.setItem(LS.profile, made.profile_id); } catch (e) { /* ignore */ }
-        rememberPayload(draftPayload(draft));
-        $('#resume-slot').innerHTML = '';
-        showFeed();
-        await loadMatches();
-        return;
-      } catch (e) {
-        showWizardError('Your answers are still here, but the server could not save them just now. Review and continue.', true);
-      }
+        new Notification(d === 0 ? 'Last date is today' : 'Last date in ' + d + ' day' + (d === 1 ? '' : 's'), {
+          body: j.organization + ' \u2014 ' + j.post_title, tag: 'govpulse-' + j.id
+        });
+        store(key, '1');
+      } catch (e) { /* ignore */ }
+    });
+  }
+  async function toggleReminders() {
+    if (S.notify) {
+      S.notify = false; persistNotify(); render();
+      toast('Closing-date reminders off.');
+      return;
     }
-    goToStep(draft ? Math.min(3, Number(draft.step) || 0) : 0, false);
+    var perm = notifyState();
+    if (perm !== 'unsupported' && perm !== 'granted') {
+      try { perm = await Notification.requestPermission(); } catch (e) { perm = notifyState(); }
+    }
+    S.notify = true; persistNotify(); render();
+    if (perm === 'granted') toast('Reminders on. You will get an alert 3 days before a saved deadline.');
+    else if (perm === 'denied') toast('Reminders on in Saved. Your browser blocked system alerts.');
+    else toast('Reminders on. The countdown stays in Saved.');
+    reminderCheck();
+  }
+  async function scanJobs() {
+    if (S.scanning) return;
+    S.scanning = true;
+    toast('Scanning the official feeds. This can take up to a minute.');
+    try {
+      await api('/api/discover', { method: 'POST' });
+      toast('Scan finished. Refreshing your shortlist.');
+      await loadMatches({ force: true });
+    } catch (e) {
+      toast('The scan failed. ' + (e.message || 'Check that the API is running, then try again.'), 'error');
+    } finally {
+      S.scanning = false;
+    }
+  }
+  async function widenSectors() {
+    if (!S.profile) return;
+    var payload = Object.assign({}, cachedPayload() || {}, {
+      profile_id: S.profile.profile_id, interests: ALL_SECTORS.slice()
+    });
+    try {
+      await postProfile(payload);
+      S.profile = Object.assign({}, S.profile, { interests: ALL_SECTORS.slice() });
+      toast('All six sectors are now included.');
+      await loadMatches({ force: true });
+    } catch (e) {
+      toast('Could not update the sectors. ' + (e.message || 'Try again.'), 'error');
+    }
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  /* ---------- events ---------- */
+  function handleAct(action, ds) {
+    switch (action) {
+      case 'detail': openDetail(ds.id); break;
+      case 'save': toggleSaved(ds.id); break;
+      case 'close-sheet': closeSheet(); break;
+      case 'retry': loadMatches({ force: true }); break;
+      case 'edit': showOnboarding(true); break;
+      case 'widen': widenSectors(); break;
+      case 'clear-filters': S.query = ''; S.filter = 'All'; renderMatches(); break;
+      case 'scan': scanJobs(); break;
+      case 'toggle-remind': toggleReminders(); break;
+      case 'browse': go('matches'); break;
+      case 'retry-save': submitProfile(); break;
+      case 'remind':
+        go('profile');
+        setTimeout(function () {
+          var el = $('#reminders');
+          if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        }, 60);
+        break;
+      default: break;
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var tab = e.target.closest('[data-tab]');
+    if (tab) { e.preventDefault(); go(tab.dataset.tab); return; }
+    var act = e.target.closest('[data-act]');
+    if (act) { handleAct(act.dataset.act, act.dataset); return; }
+    var filt = e.target.closest('[data-filter]');
+    if (filt) {
+      S.filter = filt.dataset.filter;
+      $('#matches-filters').innerHTML = filtersHtml();
+      renderMatchesList();
+      return;
+    }
+    var sort = e.target.closest('[data-sort]');
+    if (sort) {
+      S.sort = sort.dataset.sort;
+      $$('[data-sort]').forEach(function (b) {
+        var on = b.dataset.sort === S.sort;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      renderMatchesList();
+      return;
+    }
+  });
+  document.addEventListener('input', function (e) {
+    if (e.target.id === 'feed-search') {
+      S.query = e.target.value;
+      renderMatchesList();
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('chip-opt')) {
+      /* native label + input handles this */
+    }
+  });
+
+  /* ---------- boot ---------- */
+  function wireDialog() {
+    var dlg = $('#sheet');
+    if (!dlg) return;
+    dlg.addEventListener('close', function () {
+      S.detail = null;
+      document.body.classList.remove('sheet-open');
+    });
+    dlg.addEventListener('click', function (e) {
+      if (e.target === dlg) closeSheet();
+    });
+  }
+  async function boot() {
+    wireDialog();
+    var pid = readStore(LS.profile);
+    var payload = cachedPayload();
+    var draft = null;
+    try { draft = JSON.parse(readStore(LS.draft) || 'null'); } catch (e) { draft = null; }
+
+    if (pid && payload) {
+      S.profile = Object.assign({ profile_id: pid }, payload);
+      S.loading = true;
+      showApp();
+      await loadMatches();
+      return;
+    }
+    if (pid && !payload) {
+      try {
+        var p = await api('/api/profile/' + encodeURIComponent(pid));
+        if (p && p.profile_id) {
+          S.profile = p;
+          saveProfilePayload(p);
+          S.loading = true;
+          showApp();
+          await loadMatches();
+          return;
+        }
+      } catch (e) { /* fall through */ }
+    }
+    if (draft && draftIsComplete(draft)) {
+      try {
+        await postProfile(payloadFor(draft));
+        if (draft.dob) store(LS.dob, draft.dob);
+        clearDraft();
+        S.loading = true;
+        showApp();
+        await loadMatches();
+        return;
+      } catch (e) { /* fall through to the wizard */ }
+    }
+    showOnboarding(false);
+  }
+
+  boot().catch(function () {
+    showOnboarding(false);
+  });
 })();
 </script>
-
-
+</body>
 </body>
 </html>

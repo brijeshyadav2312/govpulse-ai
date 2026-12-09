@@ -1,17 +1,16 @@
-"""CLI entrypoint for the Government & PSU Job Discovery & WhatsApp Pipeline."""
+"""CLI entrypoint for the Government & PSU Job Discovery Pipeline."""
 
 from __future__ import annotations
 
 import argparse
 import os
+
 from dotenv import load_dotenv
 
 from config.categories import DEFAULT_RSS_FEEDS, SEARCH_TRACKS
 from src.db import JobRepository
-from src.formatter import format_whatsapp_post
 from src.gemini_engine import GeminiJobEngine
-from src.publisher import DryRunPublisher, FileExportPublisher, WhapiChannelPublisher
-from src.rss_fetcher import RawFeedItem, fetch_page_text, fetch_rss_items
+from src.rss_fetcher import enrich_with_page_text, fetch_rss_items
 from src.verifier import verify_batch_concurrently
 
 
@@ -19,17 +18,17 @@ def _verify_and_upsert(repo: JobRepository, jobs: list, source_track: str, count
     if not jobs:
         return
     verifications = verify_batch_concurrently(
-        [(j.official_url, j.apply_url) for j in jobs]
+        [(job.official_url, job.apply_url) for job in jobs]
     )
-    for job, ver in zip(jobs, verifications):
+    for job, verification in zip(jobs, verifications):
         status = repo.upsert_job(
             job,
             source_track=source_track,
-            trust_level=ver.trust_level,
-            verification_note=ver.note,
+            trust_level=verification.trust_level,
+            verification_note=verification.note,
         )
         counts[status] += 1
-        print(f"  -> [{ver.trust_level}] {job.organization}: {ver.note} ({status})")
+        print(f"  -> [{verification.trust_level}] {job.organization}: {verification.note} ({status})")
 
 
 def cmd_discover(
@@ -50,37 +49,29 @@ def cmd_discover(
     if not skip_rss and track_filter is None:
         print("[RSS] Fetching configured RSS feeds...")
         raw_items = fetch_rss_items(DEFAULT_RSS_FEEDS, max_per_feed=15)
-        unseen = [it for it in raw_items if not repo.is_url_seen(it.link)]
+        unseen = [item for item in raw_items if not repo.is_url_seen(item.link)]
         print(f"[RSS] Found {len(raw_items)} items ({len(unseen)} unseen).")
         if unseen:
             batch_items = unseen[:8]
             print(f"[RSS] Scraping page text for {len(batch_items)} unseen items...")
-            enriched = [
-                RawFeedItem(
-                    source_name=it.source_name,
-                    title=it.title,
-                    link=it.link,
-                    published=it.published,
-                    summary=it.summary,
-                    page_text=fetch_page_text(it.link),
-                )
-                for it in batch_items
-            ]
+            enriched = enrich_with_page_text(batch_items)
             batch = engine.extract_from_scraped_items(enriched)
             print(f"[RSS] Gemini extracted {len(batch.jobs)} active job(s). Verifying links...")
             _verify_and_upsert(repo, batch.jobs, source_track="rss", counts=counts)
-            for it in batch_items:
-                repo.mark_url_seen(it.link)
+            for item in batch_items:
+                repo.mark_url_seen(item.link)
 
     if rss_only:
         print("\nDiscovery Summary:", counts)
         return
 
     tracks = [
-        t for t in SEARCH_TRACKS if track_filter is None or t.track_id == track_filter
+        track
+        for track in SEARCH_TRACKS
+        if track_filter is None or track.track_id == track_filter
     ]
     if not tracks:
-        valid = ", ".join(t.track_id for t in SEARCH_TRACKS)
+        valid = ", ".join(track.track_id for track in SEARCH_TRACKS)
         raise SystemExit(f"Unknown track '{track_filter}'. Valid tracks: {valid}")
 
     for track in tracks:
@@ -96,53 +87,16 @@ def cmd_discover(
     print("\nDiscovery Summary:", counts)
 
 
-def cmd_preview(repo: JobRepository, limit: int, verified_only: bool) -> None:
-    pending = repo.get_pending_jobs(limit=limit, include_unverified=not verified_only)
-    if not pending:
-        print("No pending jobs to preview.")
-        return
-    for job in pending:
-        print(f"\n[Job ID: {job['id']} | {job['trust_level']}: {job['verification_note']}]")
-        print(format_whatsapp_post(job))
-        print("-" * 60)
-
-
-def cmd_publish(
-    repo: JobRepository, mode: str, limit: int, verified_only: bool
-) -> None:
-    pending = repo.get_pending_jobs(limit=limit, include_unverified=not verified_only)
-    if not pending:
-        print("No pending jobs to publish.")
-        return
-
-    if mode == "dry-run":
-        publisher = DryRunPublisher()
-    elif mode == "export":
-        publisher = FileExportPublisher()
-    elif mode == "whapi":
-        publisher = WhapiChannelPublisher()
-    else:
-        raise SystemExit(f"Unsupported publish mode: {mode}")
-
-    sent = 0
-    for job in pending:
-        msg = format_whatsapp_post(job)
-        if publisher.send(msg):
-            if mode != "dry-run":
-                repo.mark_posted(job["id"])
-            sent += 1
-
-    print(f"\nProcessed {sent} job(s) in mode='{mode}'.")
-
-
 def cmd_stats(repo: JobRepository) -> None:
+    active = repo.get_all_active_jobs()
     print("Database Stats:", repo.get_stats())
+    print("Active (non-expired) jobs:", len(active))
 
 
 def main() -> None:
     load_dotenv()
     parser = argparse.ArgumentParser(
-        description="Automated Indian Gov/PSU Job Discovery & WhatsApp Channel Engine"
+        description="Automated Indian Gov/PSU Job Discovery Engine"
     )
     parser.add_argument(
         "--db",
@@ -151,27 +105,14 @@ def main() -> None:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_disc = sub.add_parser("discover", help="Discover and deduplicate latest jobs")
-    p_disc.add_argument("--track", default=None, help="Run a single search track ID")
-    p_disc.add_argument("--skip-rss", action="store_true", help="Skip RSS feed ingestion")
-    p_disc.add_argument(
+    p_discover = sub.add_parser("discover", help="Discover and deduplicate latest jobs")
+    p_discover.add_argument("--track", default=None, help="Run a single search track ID")
+    p_discover.add_argument("--skip-rss", action="store_true", help="Skip RSS feed ingestion")
+    p_discover.add_argument(
         "--rss-only",
         action="store_true",
         help="Only run RSS/HTML scraping + fast Gemini extraction (skip Google Search tracks)",
     )
-
-    p_prev = sub.add_parser("preview", help="Preview formatted WhatsApp posts for pending jobs")
-    p_prev.add_argument("--limit", type=int, default=10)
-    p_prev.add_argument("--verified-only", action="store_true")
-
-    p_pub = sub.add_parser("publish", help="Publish pending jobs to WhatsApp or export file")
-    p_pub.add_argument(
-        "--mode",
-        choices=["dry-run", "export", "whapi"],
-        default="dry-run",
-    )
-    p_pub.add_argument("--limit", type=int, default=5)
-    p_pub.add_argument("--verified-only", action="store_true")
 
     sub.add_parser("stats", help="Show SQLite job and URL cache statistics")
 
@@ -184,15 +125,6 @@ def main() -> None:
             track_filter=args.track,
             skip_rss=args.skip_rss,
             rss_only=args.rss_only,
-        )
-    elif args.command == "preview":
-        cmd_preview(repo, limit=args.limit, verified_only=args.verified_only)
-    elif args.command == "publish":
-        cmd_publish(
-            repo,
-            mode=args.mode,
-            limit=args.limit,
-            verified_only=args.verified_only,
         )
     elif args.command == "stats":
         cmd_stats(repo)

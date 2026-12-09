@@ -1,7 +1,9 @@
 """Pydantic data models for structured job extraction and persistence."""
 
-from typing import Literal
-from pydantic import BaseModel, Field
+import re
+from typing import Literal, get_args
+
+from pydantic import BaseModel, Field, field_validator
 
 
 OrgType = Literal[
@@ -26,8 +28,125 @@ DomainField = Literal[
     "UPSC/SSC/PCS",
     "Police/Defence",
     "Railway",
+    "Medical",
+    "Legal",
+    "Veterinary",
     "Other",
 ]
+
+_ORG_TYPE_ALIASES: dict[str, str] = {
+    "central government": "Central Gov",
+    "central govt": "Central Gov",
+    "state government": "State Gov",
+    "state govt": "State Gov",
+    "semi government": "Semi-Gov",
+    "semi govt": "Semi-Gov",
+    "semi-government": "Semi-Gov",
+    "psu": "PSU",
+    "public sector": "PSU",
+    "autonomous body": "Autonomous",
+    "autonomous": "Autonomous",
+    "bank": "Bank/Regulator",
+    "banking": "Bank/Regulator",
+    "regulator": "Bank/Regulator",
+}
+
+_DOMAIN_ALIASES: dict[str, str] = {
+    "it": "IT/Software",
+    "it software": "IT/Software",
+    "it/software": "IT/Software",
+    "software": "IT/Software",
+    "software development": "IT/Software",
+    "computer science": "IT/Software",
+    "information technology": "IT/Software",
+    "it cs": "IT/Software",
+    "it/cs": "IT/Software",
+    "ece": "Electrical",
+    "electronics": "Electrical",
+    "electrical engineering": "Electrical",
+    "electrical": "Electrical",
+    "mechanical engineering": "Mechanical",
+    "mechanical": "Mechanical",
+    "chemical engineering": "Chemical",
+    "chemical": "Chemical",
+    "civil engineering": "Civil",
+    "civil": "Civil",
+    "human resources": "HR/Admin",
+    "human resource": "HR/Admin",
+    "hr": "HR/Admin",
+    "admin": "HR/Admin",
+    "administration": "HR/Admin",
+    "management": "Management/Leadership",
+    "leadership": "Management/Leadership",
+    "finance": "Banking/Finance",
+    "banking": "Banking/Finance",
+    "financial": "Banking/Finance",
+    "upsc": "UPSC/SSC/PCS",
+    "ssc": "UPSC/SSC/PCS",
+    "pcs": "UPSC/SSC/PCS",
+    "civil services": "UPSC/SSC/PCS",
+    "police": "Police/Defence",
+    "defence": "Police/Defence",
+    "defense": "Police/Defence",
+    "armed forces": "Police/Defence",
+    "railway": "Railway",
+    "railways": "Railway",
+    "rrb": "Railway",
+    "medical": "Medical",
+    "healthcare": "Medical",
+    "legal": "Legal",
+    "law": "Legal",
+    "veterinary": "Veterinary",
+}
+
+
+def _coerce_org_type(value: object) -> str:
+    text = str(value or "").strip()
+    if not text:
+        return "Other"
+    lowered = text.lower()
+    for alias, target in _ORG_TYPE_ALIASES.items():
+        if alias in lowered:
+            return target
+    for allowed in get_args(OrgType):
+        if lowered == allowed.lower():
+            return allowed
+    return "Other"
+
+
+def _coerce_domains(value: object) -> list[str]:
+    if isinstance(value, str):
+        parts: list[object] = [value]
+    elif isinstance(value, (list, tuple, set)):
+        parts = list(value)
+    else:
+        parts = []
+
+    result: list[str] = []
+    for part in parts:
+        text = str(part or "").strip()
+        if not text:
+            continue
+        lowered = text.lower()
+        mapped = next(
+            (target for alias, target in _DOMAIN_ALIASES.items() if lowered == alias),
+            None,
+        )
+        if mapped is None:
+            mapped = next(
+                (target for alias, target in _DOMAIN_ALIASES.items() if alias in lowered),
+                None,
+            )
+        if mapped is None:
+            mapped = next(
+                (allowed for allowed in get_args(DomainField) if lowered == allowed.lower()),
+                None,
+            )
+        result.append(mapped or "Other")
+
+    if not result:
+        result = ["Other"]
+    return list(dict.fromkeys(result))
 
 
 class JobOpening(BaseModel):
@@ -43,9 +162,11 @@ class JobOpening(BaseModel):
         description="Exact post or exam title (e.g., 'Graduate Engineer Trainee (Electrical/Mechanical)', 'SSC CGL 2026', 'Senior Manager (HR)')."
     )
     role_level: str = Field(
+        default="Not specified",
         description="Role level such as Clerk, Constable, SI, Officer, Developer, JE/AE, Manager, Senior Manager, Lead, HR, Management Trainee."
     )
     domains: list[DomainField] = Field(
+        default_factory=lambda: ["Other"],
         description="Matching domain tags from the allowed list."
     )
     advt_number: str = Field(
@@ -90,36 +211,46 @@ class JobOpening(BaseModel):
         description="Direct application portal URL if different from official_url.",
     )
     summary: str = Field(
+        default="",
         description="1-2 sentence concise summary of the opportunity and key highlights."
     )
     min_age: int = Field(
-        default=18,
-        description="Minimum eligible age in years (integer, e.g., 18 or 21).",
+        description="Minimum eligible age in years (integer, e.g., 18 or 21)."
     )
     max_age_general: int | None = Field(
         default=None,
         description="Maximum age for General/UR category in years (integer, e.g., 26, 30, 35), or null if not specified/varies widely.",
     )
     min_experience_years: float = Field(
-        default=0.0,
-        description="Minimum years of post-qualification experience required (0 for freshers).",
+        description="Minimum years of post-qualification experience required (0 for freshers)."
     )
     eligible_degrees: list[str] = Field(
-        default_factory=lambda: ["AnyGraduate"],
-        description="List from: '10th', '12th', 'ITI', 'Diploma', 'BTech', 'AnyGraduate', 'MBA', 'MTech', 'MCA', 'MSc', 'LLB', 'MBBS', 'CA'.",
+        description="List from: '10th', '12th', 'ITI', 'Diploma', 'BTech', 'AnyGraduate', 'MBA', 'MTech', 'MCA', 'MSc', 'LLB', 'MBBS', 'CA'."
     )
     eligible_branches: list[str] = Field(
-        default_factory=lambda: ["All"],
-        description="List from: 'IT_CS', 'ECE', 'Electrical', 'Mechanical', 'Chemical', 'Civil', 'HR', 'Finance', 'Legal', 'Medical', 'Veterinary', 'All'.",
+        description="List from: 'IT_CS', 'ECE', 'Electrical', 'Mechanical', 'Chemical', 'Civil', 'HR', 'Finance', 'Legal', 'Medical', 'Veterinary', 'All'."
     )
     requires_gate: bool = Field(
-        default=False,
-        description="True ONLY if a valid GATE score is mandatory to apply.",
+        description="True ONLY if a valid GATE score is mandatory to apply."
     )
     is_competitive_exam: bool = Field(
-        default=False,
-        description="True for general competitive exams (UPSC, SSC CGL/CHSL/MTS, State PCS, IBPS/SBI PO & Clerk, Police SI/Constable, RRB NTPC/Group D).",
+        description="True for general competitive exams (UPSC, SSC CGL/CHSL/MTS, State PCS, IBPS/SBI PO & Clerk, Police SI/Constable, RRB NTPC/Group D)."
     )
+
+    @field_validator("org_type", mode="before")
+    @classmethod
+    def _normalise_org_type(cls, value: object) -> str:
+        return _coerce_org_type(value)
+
+    @field_validator("domains", mode="before")
+    @classmethod
+    def _normalise_domains(cls, value: object) -> list[str]:
+        return _coerce_domains(value)
+
+    @field_validator("post_title", "organization", "qualification", "last_date", "official_url", "summary", mode="before")
+    @classmethod
+    def _strip_text(cls, value: object) -> str:
+        return re.sub(r"\s+", " ", str(value or "")).strip()
 
 
 class JobDiscoveryBatch(BaseModel):
@@ -151,4 +282,3 @@ class UserProfile(BaseModel):
         default_factory=lambda: ["PSU", "Central Gov", "Bank/Regulator"]
     )
     include_competitive_exams: bool = True
-    preferred_state: str = "All India"

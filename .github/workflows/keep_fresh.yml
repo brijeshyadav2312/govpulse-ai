@@ -12,5 +12,8 @@ jobs:
     steps:
       - name: Wake Render & trigger RSS discovery
         run: |
-          curl -fsS --max-time 60 "${{ vars.RENDER_APP_URL }}/api/stats" || true
-          curl -fsS -X POST --max-time 120 "${{ vars.RENDER_APP_URL }}/api/discover"
+          curl -fsS --max-time 90 "${{ vars.RENDER_APP_URL }}/api/stats" || true
+          curl -fsS -X POST --max-time 300 --retry 1 \
+            -H "Authorization: Bearer ${{ secrets.DISCOVER_TOKEN }}" \
+            "${{ vars.RENDER_APP_URL }}/api/discover" \
+            || echo "::warning::Discovery call timed out or failed; it will retry on the next scheduled run."

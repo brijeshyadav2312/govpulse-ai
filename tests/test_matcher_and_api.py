@@ -212,3 +212,46 @@ def test_blocked_rows_name_the_blocking_rule() -> None:
     reasons = {b["organization"]: b["blocked_by"] for b in blocked}
     assert "MBBS" in reasons["ESIC"]
     assert reasons["BARC"] == "GATE score required"
+
+
+def test_matcher_skips_expired_rows() -> None:
+    job = {
+        "id": "old-1",
+        "organization": "ONGC",
+        "org_type": "PSU",
+        "post_title": "Graduate Trainee",
+        "qualification": "B.Tech",
+        "min_age": 21,
+        "max_age_general": 30,
+        "min_experience_years": 0.0,
+        "eligible_degrees_json": '["BTech"]',
+        "eligible_branches_json": '["All"]',
+        "domains_json": '["Mechanical"]',
+        "requires_gate": False,
+        "is_competitive_exam": False,
+        "last_date": "2026-01-01",
+    }
+    profile = UserProfile(
+        name="Asha",
+        age=25,
+        category="General",
+        degree="BTech",
+        stream="Mechanical",
+        experience_years=1.0,
+        interests=["PSU"],
+        include_competitive_exams=False,
+    )
+    assert match_jobs_for_profile(profile, [job], today=date(2026, 12, 9)) == []
+    eligible, blocked = explain_jobs_for_profile(profile, [job], today=date(2026, 12, 9))
+    assert eligible == [] and blocked == []
+
+
+def test_discover_requires_token_when_configured(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("JOBSEARCH_DB_PATH", str(tmp_path / "token.db"))
+    monkeypatch.setenv("DISCOVER_TOKEN", "s3cret")
+    client = TestClient(app)
+    assert client.post("/api/discover").status_code == 401
+    assert (
+        client.post("/api/discover", headers={"Authorization": "Bearer wrong"}).status_code
+        == 401
+    )

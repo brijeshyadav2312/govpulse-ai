@@ -3,31 +3,45 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
+import secrets
 import threading
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
 
 from config.categories import DEFAULT_RSS_FEEDS
 from src.db import JobRepository
 from src.gemini_engine import GeminiJobEngine
-from src.matcher import explain_jobs_for_profile, match_jobs_for_profile
+from src.matcher import explain_jobs_for_profile
 from src.models import JobOpening, UserProfile
-from src.rss_fetcher import RawFeedItem, fetch_page_text, fetch_rss_items
-from src.verifier import discover_direct_logo, resolve_logo_domain, verify_batch_concurrently
+from src.rss_fetcher import enrich_with_page_text, fetch_rss_items
+from src.verifier import (
+    discover_direct_logo,
+    is_valid_domain,
+    resolve_logo_domain,
+    verify_batch_concurrently,
+)
 
 load_dotenv()
+logger = logging.getLogger(__name__)
 
 DB_PATH = os.getenv("JOBSEARCH_DB_PATH", "data/jobs.db")
 WEB_DIR = Path(__file__).parent / "web"
-
 SEED_PATH = Path(__file__).parent / "data" / "seed_jobs.json"
+
+_REPO_CACHE: dict[str, JobRepository] = {}
+_REPO_LOCK = threading.Lock()
+
+_DISCOVER_LOCK = threading.Lock()
+_LAST_DISCOVER_AT = 0.0
+_DISCOVER_COOLDOWN = float(os.getenv("DISCOVER_COOLDOWN_SECONDS", "300"))
 
 
 def _load_seed_if_empty(repo: JobRepository) -> int:
@@ -36,62 +50,63 @@ def _load_seed_if_empty(repo: JobRepository) -> int:
     try:
         rows = json.loads(SEED_PATH.read_text(encoding="utf-8"))
     except Exception:
+        logger.exception("Could not read %s", SEED_PATH)
         return 0
     inserted = 0
-    for r in rows:
+    for row in rows:
         try:
             job = JobOpening(
-                organization=r["organization"],
-                org_type=r["org_type"],
-                post_title=r["post_title"],
-                role_level=r["role_level"],
-                domains=json.loads(r.get("domains_json") or "[]"),
-                advt_number=r.get("advt_number", ""),
-                total_vacancies=r.get("total_vacancies", "Not specified"),
-                qualification=r["qualification"],
-                age_limit=r.get("age_limit", "As per norms"),
-                salary_or_pay_level=r.get("salary_or_pay_level", "As per norms"),
-                application_fee=r.get("application_fee", "As per official notification"),
-                selection_process=r.get("selection_process", "As per official notification"),
-                last_date=r["last_date"],
-                official_url=r["official_url"],
-                apply_url=r.get("apply_url", ""),
-                summary=r["summary"],
-                min_age=r.get("min_age") or 18,
-                max_age_general=r.get("max_age_general"),
-                min_experience_years=float(r.get("min_experience_years") or 0.0),
-                eligible_degrees=json.loads(r.get("eligible_degrees_json") or '["AnyGraduate"]'),
-                eligible_branches=json.loads(r.get("eligible_branches_json") or '["All"]'),
-                requires_gate=bool(r.get("requires_gate")),
-                is_competitive_exam=bool(r.get("is_competitive_exam")),
+                organization=row["organization"],
+                org_type=row["org_type"],
+                post_title=row["post_title"],
+                role_level=row["role_level"],
+                domains=json.loads(row.get("domains_json") or "[]"),
+                advt_number=row.get("advt_number", ""),
+                total_vacancies=row.get("total_vacancies", "Not specified"),
+                qualification=row["qualification"],
+                age_limit=row.get("age_limit", "As per norms"),
+                salary_or_pay_level=row.get("salary_or_pay_level", "As per norms"),
+                application_fee=row.get("application_fee", "As per official notification"),
+                selection_process=row.get("selection_process", "As per official notification"),
+                last_date=row["last_date"],
+                official_url=row["official_url"],
+                apply_url=row.get("apply_url", ""),
+                summary=row["summary"],
+                min_age=row.get("min_age") or 18,
+                max_age_general=row.get("max_age_general"),
+                min_experience_years=float(row.get("min_experience_years") or 0.0),
+                eligible_degrees=json.loads(row.get("eligible_degrees_json") or '["AnyGraduate"]'),
+                eligible_branches=json.loads(row.get("eligible_branches_json") or '["All"]'),
+                requires_gate=bool(row.get("requires_gate")),
+                is_competitive_exam=bool(row.get("is_competitive_exam")),
             )
-            res = repo.upsert_job(
+            result = repo.upsert_job(
                 job,
-                source_track=r.get("source_track", "seed"),
-                trust_level=r.get("trust_level", "UNVERIFIED"),
-                verification_note=r.get("verification_note", ""),
+                source_track=row.get("source_track", "seed"),
+                trust_level=row.get("trust_level", "UNVERIFIED"),
+                verification_note=row.get("verification_note", ""),
             )
-            if res == "inserted":
+            if result == "inserted":
                 inserted += 1
         except Exception:
-            continue
+            logger.exception("Skipping invalid seed job")
     return inserted
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Instant seed from seed_jobs.json on cold start, then background RSS scan."""
+    """Instant seed from seed_jobs.json on cold start, then background refresh if needed."""
     repo = get_repo()
     _load_seed_if_empty(repo)
 
     def _bg_discover() -> None:
         try:
-            if len(get_repo().get_all_active_jobs()) == 0 and (
+            if len(get_repo().get_all_active_jobs()) < 5 and (
                 os.getenv("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEYS")
             ):
-                api_trigger_discover()
+                _run_discovery()
         except Exception:
-            pass
+            logger.exception("Background discovery failed")
 
     threading.Thread(target=_bg_discover, daemon=True).start()
     yield
@@ -102,12 +117,13 @@ app.mount("/fonts", StaticFiles(directory=WEB_DIR / "fonts"), name="fonts")
 
 
 def get_repo() -> JobRepository:
-    return JobRepository(os.getenv("JOBSEARCH_DB_PATH", DB_PATH))
-
-
-class AskQuestionRequest(BaseModel):
-    profile_id: str | None = None
-    question: str
+    path = os.getenv("JOBSEARCH_DB_PATH", DB_PATH)
+    with _REPO_LOCK:
+        repo = _REPO_CACHE.get(path)
+        if repo is None:
+            repo = JobRepository(path)
+            _REPO_CACHE[path] = repo
+        return repo
 
 
 @app.get("/")
@@ -170,7 +186,7 @@ def api_matched_jobs(profile_id: str) -> dict:
 @app.get("/api/logo")
 def api_org_logo(domain: str):
     clean = domain.strip().lower()
-    if not clean or "/" in clean or " " in clean:
+    if not is_valid_domain(clean):
         raise HTTPException(status_code=400, detail="Invalid domain")
     repo = get_repo()
     cached = repo.get_cached_logo(clean)
@@ -182,77 +198,85 @@ def api_org_logo(domain: str):
     return RedirectResponse(url=cached, status_code=302)
 
 
-@app.post("/api/jobs/{job_id}/ask")
-def api_ask_job_advisor(job_id: int, req: AskQuestionRequest) -> dict:
-    repo = get_repo()
-    job = repo.get_job_by_id(job_id)
-    if not job:
-        raise HTTPException(status_code=404, detail="Job not found")
-
-    profile_summary = "General Indian job applicant"
-    if req.profile_id:
-        prof = repo.get_profile(req.profile_id)
-        if prof:
-            profile_summary = (
-                f"Name: {prof.name}, Age: {prof.age}, Category: {prof.category}, "
-                f"Degree: {prof.degree}, Stream: {prof.stream}, "
-                f"Experience: {prof.experience_years} years, GATE: {prof.has_gate_score}"
+def _claim_discovery_slot() -> None:
+    global _LAST_DISCOVER_AT
+    with _DISCOVER_LOCK:
+        now = time.monotonic()
+        remaining = _DISCOVER_COOLDOWN - (now - _LAST_DISCOVER_AT)
+        if remaining > 0:
+            raise HTTPException(
+                status_code=429,
+                detail=f"Discovery ran recently. Try again in {int(remaining) + 1} seconds.",
             )
+        _LAST_DISCOVER_AT = now
 
+
+def _require_discover_token(request: Request) -> None:
+    """Require a bearer token for discovery when DISCOVER_TOKEN is configured."""
+    expected = os.getenv("DISCOVER_TOKEN", "")
+    if not expected:
+        return
+    auth = request.headers.get("authorization", "")
+    supplied = auth[7:] if auth.lower().startswith("bearer ") else request.headers.get("x-discover-token", "")
+    if not secrets.compare_digest(supplied, expected):
+        raise HTTPException(status_code=401, detail="Discovery requires a valid token.")
+
+
+def _run_discovery() -> dict:
+    """Fetch unseen RSS items, extract structured eligibility, verify, and store."""
+    _claim_discovery_slot()
+    repo = get_repo()
     try:
-        engine = GeminiJobEngine()
-        answer = engine.answer_job_question(job, profile_summary, req.question)
-    except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"AI Advisor unavailable: {exc}")
+        raw_items = fetch_rss_items(DEFAULT_RSS_FEEDS, max_per_feed=15)
+        unseen = [item for item in raw_items if not repo.is_url_seen(item.link)]
+        if not unseen:
+            return {"message": "No new RSS items found.", "inserted": 0}
 
-    return {"job_id": job_id, "answer": answer}
+        batch_items = unseen[:10]
+        enriched = enrich_with_page_text(batch_items)
+
+        engine = GeminiJobEngine()
+        batch = engine.extract_from_scraped_items(enriched)
+        verifications = verify_batch_concurrently(
+            [(job.official_url, job.apply_url) for job in batch.jobs]
+        )
+        counts = {
+            "inserted": 0,
+            "updated_extension": 0,
+            "duplicate_exact": 0,
+            "duplicate_fuzzy": 0,
+            "expired": 0,
+        }
+        for job, verification in zip(batch.jobs, verifications):
+            result = repo.upsert_job(
+                job,
+                source_track="rss",
+                trust_level=verification.trust_level,
+                verification_note=verification.note,
+            )
+            counts[result] += 1
+        for item in batch_items:
+            repo.mark_url_seen(item.link)
+
+        return {
+            "message": f"Processed {len(batch_items)} items across {len(DEFAULT_RSS_FEEDS)} feeds.",
+            "extracted": len(batch.jobs),
+            **counts,
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Discovery failed")
+        with _DISCOVER_LOCK:
+            _LAST_DISCOVER_AT = 0.0
+        raise HTTPException(
+            status_code=503,
+            detail="Discovery is temporarily unavailable. Check the server logs and try again.",
+        ) from exc
 
 
 @app.post("/api/discover")
-def api_trigger_discover() -> dict:
-    """Fetch unseen RSS items, extract structured eligibility, verify, and store."""
-    repo = get_repo()
-    raw_items = fetch_rss_items(DEFAULT_RSS_FEEDS, max_per_feed=15)
-    unseen = [it for it in raw_items if not repo.is_url_seen(it.link)]
-    if not unseen:
-        return {"message": "No new RSS items found.", "inserted": 0}
-
-    batch_items = unseen[:10]
-    enriched = [
-        RawFeedItem(
-            source_name=it.source_name,
-            title=it.title,
-            link=it.link,
-            published=it.published,
-            summary=it.summary,
-            page_text=fetch_page_text(it.link),
-        )
-        for it in batch_items
-    ]
-    engine = GeminiJobEngine()
-    batch = engine.extract_from_scraped_items(enriched)
-    verifications = verify_batch_concurrently(
-        [(j.official_url, j.apply_url) for j in batch.jobs]
-    )
-    counts = {
-        "inserted": 0,
-        "updated_extension": 0,
-        "duplicate_exact": 0,
-        "duplicate_fuzzy": 0,
-        "expired": 0,
-    }
-    for job, ver in zip(batch.jobs, verifications):
-        res = repo.upsert_job(
-            job,
-            source_track="rss",
-            trust_level=ver.trust_level,
-            verification_note=ver.note,
-        )
-        counts[res] += 1
-    for it in batch_items:
-        repo.mark_url_seen(it.link)
-
-    return {
-        "message": f"Processed {len(batch_items)} items across {len(DEFAULT_RSS_FEEDS)} feeds.",
-        **counts,
-    }
+def api_trigger_discover(request: Request) -> dict:
+    """Public discovery trigger (token-protected when DISCOVER_TOKEN is set)."""
+    _require_discover_token(request)
+    return _run_discovery()

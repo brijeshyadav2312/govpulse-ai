@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urlparse
 
-from bs4 import BeautifulSoup
 import httpx
 
 OFFICIAL_SUFFIXES: tuple[str, ...] = (
@@ -55,6 +55,11 @@ UNTRUSTED_HOSTS: tuple[str, ...] = (
     "sarkariresult.com",
 )
 
+_DOMAIN_RE = re.compile(
+    r"^(?=.{1,253}$)(?!-)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$",
+    re.IGNORECASE,
+)
+
 
 @dataclass(frozen=True)
 class VerificationResult:
@@ -66,9 +71,15 @@ class VerificationResult:
 
 def _extract_host(url: str) -> str:
     try:
-        return urlparse(url.strip()).netloc.lower().split(":")[0].lstrip("www.")
+        host = urlparse(url.strip()).netloc.lower().split(":")[0]
+        return host.removeprefix("www.")
     except Exception:
         return ""
+
+
+def is_valid_domain(domain: str) -> bool:
+    """Return True only for a bare public hostname (no scheme, port, or path)."""
+    return bool(_DOMAIN_RE.fullmatch(str(domain or "").strip()))
 
 
 ORG_PRIMARY_DOMAINS: dict[str, str] = {
@@ -117,37 +128,25 @@ def resolve_logo_url(
 
 
 def discover_direct_logo(domain: str, timeout: float = 5.0) -> str:
-    """Resolve a working logo URL for a domain via Google Favicon or homepage HTML."""
-    fav = f"https://www.google.com/s2/favicons?domain={domain}&sz=128"
-    headers = {"User-Agent": "Mozilla/5.0 (compatible; GovJobLogo/1.0)"}
-    try:
-        r = httpx.head(fav, follow_redirects=True, timeout=timeout)
-        if r.status_code == 200:
-            return fav
-    except Exception:
-        pass
+    """Return a working Google favicon URL for a validated public domain.
 
+    The backend deliberately does not fetch the organisation's homepage. That
+    keeps the public ``/api/logo`` endpoint from becoming an SSRF/open-redirect
+    gadget; the UI already has a monogram fallback.
+    """
+    clean = str(domain or "").strip().lower()
+    if not is_valid_domain(clean):
+        return ""
+    favicon = f"https://www.google.com/s2/favicons?domain={clean}&sz=128"
     try:
-        r = httpx.get(
-            f"https://{domain}/", follow_redirects=True, timeout=timeout, headers=headers
+        response = httpx.head(
+            favicon,
+            follow_redirects=True,
+            timeout=timeout,
+            headers={"User-Agent": "Mozilla/5.0 (compatible; GovJobLogo/1.0)"},
         )
-        if r.status_code >= 400:
-            return ""
-        soup = BeautifulSoup(r.text, "html.parser")
-        icon = soup.find(
-            "link",
-            rel=lambda v: v
-            and any("icon" in x.lower() for x in (v if isinstance(v, list) else [v])),
-        )
-        og = soup.find("meta", property="og:image")
-        img = soup.find("img", src=lambda s: s and "logo" in s.lower())
-        cand = (
-            (icon["href"] if icon and icon.get("href") else None)
-            or (og["content"] if og and og.get("content") else None)
-            or (img["src"] if img else None)
-        )
-        if cand:
-            return urljoin(str(r.url), cand)
+        if response.status_code == 200:
+            return favicon
     except Exception:
         pass
     return ""

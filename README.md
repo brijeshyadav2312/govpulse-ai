@@ -1,6 +1,18 @@
-# Indian Gov & PSU Job Discovery & WhatsApp Channel Engine
+# GovPulse AI — Personalized Gov & PSU Job Search
 
-Automated pipeline using **Gemini API (`google-genai` + Google Search Grounding)**, **RSS feeds**, and **SQLite deduplication** to discover, structure, and format active Indian Government, Semi-Gov, PSU, Engineering, Corporate (HR/Manager/Lead/Dev), and Competitive Exam notifications without duplicates.
+An Indian government/PSU job discovery and matching app. It collects notices from
+RSS feeds and Gemini-powered search, verifies official links, stores them in SQLite,
+and matches them against a job seeker's age, category, qualification, branch, and
+experience.
+
+- **FastAPI backend** (`app.py`) with a single-file, mobile-first web UI (`web/index.html`).
+- **Discovery pipeline**: RSS + Gemini structured extraction (`src/rss_fetcher.py`,
+  `src/gemini_engine.py`), domain/URL verification (`src/verifier.py`), and SQLite
+  persistence with exact + fuzzy deduplication (`src/db.py`).
+- **Personalized matching** (`src/matcher.py`): age, category relaxation, degree,
+  branch, experience, GATE, sector, and competitive-exam filters, with a relevance
+  score and a reason when a notice is ruled out.
+- **Seed data**: `data/seed_jobs.json` backs a fresh database until discovery runs.
 
 ## Setup
 
@@ -12,38 +24,79 @@ Automated pipeline using **Gemini API (`google-genai` + Google Search Grounding)
    ```powershell
    Copy-Item .env.example .env
    ```
+3. Install dependencies (if needed):
+   ```powershell
+   pip install -r requirements.txt
+   ```
 
-## Usage
+## Run the web app
+
+```powershell
+.venv\Scripts\python.exe -m uvicorn app:app --host 0.0.0.0 --port 8000
+```
+
+Open <http://localhost:8000>. The UI handles onboarding, the matched/blocked
+shortlist, saved notices with deadline countdowns, and profile editing.
+
+## CLI discovery
 
 * **Discover latest jobs across all tracks (RSS + Gemini Search Grounding):**
   ```powershell
   .venv\Scripts\python.exe main.py discover
   ```
-* **Discover a single track** (`engineering_tech`, `corporate_psu_management`, `banking_insurance`, `upsc_ssc_state_pcs`, `police_defence_railway`):
+* **Discover a single track** (`engineering_tech`, `corporate_psu_management`,
+  `banking_insurance`, `upsc_ssc_state_pcs`, `police_defence_railway`):
   ```powershell
   .venv\Scripts\python.exe main.py discover --track engineering_tech --skip-rss
   ```
-* **Preview formatted WhatsApp Channel posts:**
+* **RSS-only extraction (faster, no Google Search tracks):**
   ```powershell
-  .venv\Scripts\python.exe main.py preview --limit 10
-  ```
-* **Export ready-to-forward WhatsApp posts to `output/` (marks them as posted in SQLite):**
-  ```powershell
-  .venv\Scripts\python.exe main.py publish --mode export --limit 5
-  ```
-* **Publish directly to a WhatsApp Channel via Whapi.Cloud** (requires `WHAPI_TOKEN` & `WHAPI_CHANNEL_ID` in `.env`):
-  ```powershell
-  .venv\Scripts\python.exe main.py publish --mode whapi --limit 5
+  .venv\Scripts\python.exe main.py discover --rss-only
   ```
 * **Check database stats:**
   ```powershell
   .venv\Scripts\python.exe main.py stats
   ```
 
+## API endpoints
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/stats` | Job counts and active-job total. |
+| `POST` | `/api/profile` | Create/update a profile. |
+| `GET` | `/api/profile/{id}` | Load a profile. |
+| `GET` | `/api/jobs/matched?profile_id=…` | Eligible + blocked notices for a profile. |
+| `POST` | `/api/discover` | Trigger RSS discovery (cooldown-limited). |
+| `GET` | `/api/logo?domain=…` | Cached favicon for a validated public domain. |
+
+## Tests
+
+```powershell
+.venv\Scripts\python.exe -m pytest -q
+```
+
 ## Deploy on Render (Free Tier)
 
-1. Go to [render.com](https://render.com/) → **New +** → **Blueprint** (or **Web Service**) and connect your private GitHub repo `govpulse-ai`.
-2. Render reads `render.yaml` automatically (`pip install -r requirements.txt` and `uvicorn app:app --host 0.0.0.0 --port $PORT`).
-3. Add your **`GEMINI_API_KEY`** (or comma-separated `GEMINI_API_KEYS`) under **Environment Variables**.
-4. *(Optional auto-refresh)* In GitHub repo **Settings → Secrets and variables → Actions → Variables**, add `RENDER_APP_URL` = `https://your-app.onrender.com` so `.github/workflows/keep_fresh.yml` refreshes jobs every 6 hours.
+1. On [render.com](https://render.com/), create a **Blueprint** or **Web Service**
+   from this repository.
+2. Render reads `render.yaml` (`pip install -r requirements.txt` and
+   `uvicorn app:app --host 0.0.0.0 --port $PORT`).
+3. Add your **`GEMINI_API_KEY`** (or comma-separated `GEMINI_API_KEYS`) under
+   **Environment Variables**.
+4. *(Optional auto-refresh)* In the GitHub repo under
+   **Settings → Secrets and variables → Actions → Variables**, add
+   `RENDER_APP_URL` = `https://your-app.onrender.com` so
+   `.github/workflows/keep_fresh.yml` refreshes jobs every 6 hours.
 
+> **Storage note:** Render's free filesystem is ephemeral, so the SQLite database is
+> rebuilt from `data/seed_jobs.json` (plus a fresh discovery run) after each restart.
+> For durable history, point `JOBSEARCH_DB_PATH` at a persistent volume or an
+> external database.
+
+## Notes on correctness
+
+- Discovery and AI calls are rate-limited by `DISCOVER_COOLDOWN_SECONDS` (default 300).
+- Every notice carries a trust level (`VERIFIED`, `PARTIAL`, `UNVERIFIED`) based on
+  its official domain and live URL check; the UI shows it on cards and in details.
+- Deadlines that cannot be parsed are flagged as unknown rather than silently
+  treated as still open.

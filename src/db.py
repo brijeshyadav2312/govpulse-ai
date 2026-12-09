@@ -15,7 +15,38 @@ from rapidfuzz import fuzz
 
 from src.models import JobOpening, UserProfile
 
-UpsertStatus = Literal["inserted", "updated_extension", "duplicate_exact", "duplicate_fuzzy", "expired"]
+UpsertStatus = Literal[
+    "inserted",
+    "updated_extension",
+    "duplicate_exact",
+    "duplicate_fuzzy",
+    "expired",
+]
+
+_TRUST_RANK = {"UNVERIFIED": 0, "PARTIAL": 1, "VERIFIED": 2}
+
+# Tokens that do not identify a specific post. They are ignored when checking
+# whether two titles describe the same recruitment or two different exams.
+_TITLE_STOPWORDS: frozenset[str] = frozenset(
+    """
+    a an and the of for to in on at by with from as is are be this that these those
+    recruitment recruitments job jobs vacancy vacancies post posts opening openings
+    notification notifications advertisement advertisements advt notice notices
+    online form apply application applications latest new update updates
+    india indian government govt gov psu central state semi autonomous
+    various regular contract contractual temporary permanent
+    limited ltd corporation corporate company co
+    department dept ministry office authority board commission council
+    service services officer officers manager managers management
+    executive executives trainee trainees engineer engineers engineering
+    technical technology specialist specialists assistant assistants
+    deputy senior junior chief head lead grade level scale pay cadre general
+    upsc ssc ibps sbi rbi rrb ntpc lic nabard sebi isro drdo barc bel bhel
+    iocl ongc gail sail pgcil hal nic cdac nielit
+    """.split()
+)
+
+_YEAR_RE = re.compile(r"\b(?:19|20)\d{2}\b")
 
 
 def _normalize_text(text: str) -> str:
@@ -24,14 +55,61 @@ def _normalize_text(text: str) -> str:
     return re.sub(r"\s+", " ", cleaned).strip()
 
 
+def _title_distinctive_tokens(title: str, organization: str) -> set[str]:
+    tokens = set(_normalize_text(title).split())
+    tokens -= set(_normalize_text(organization).split())
+    return {
+        token
+        for token in tokens
+        if token not in _TITLE_STOPWORDS and not token.isdigit()
+    }
+
+
+def _years_in(text: str) -> set[str]:
+    return set(_YEAR_RE.findall(text))
+
+
+def _is_fuzzy_duplicate(job: JobOpening, row_org: str, row_title: str) -> bool:
+    """Return True only when two notices look like the *same* recruitment.
+
+    The old implementation compared organization + title alone, which collapsed
+    distinct exams (SSC CGL vs SSC CHSL) and annual cycles (CGL 2026 vs 2027).
+    """
+    org_score = fuzz.token_set_ratio(_normalize_text(job.organization), _normalize_text(row_org))
+    title_score = fuzz.token_sort_ratio(_normalize_text(job.post_title), _normalize_text(row_title))
+    if org_score < 85 or title_score < 85:
+        return False
+
+    job_years = _years_in(job.post_title)
+    row_years = _years_in(row_title)
+    if job_years and row_years and job_years.isdisjoint(row_years):
+        return False
+
+    job_tokens = _title_distinctive_tokens(job.post_title, job.organization)
+    row_tokens = _title_distinctive_tokens(row_title, row_org)
+    if job_tokens and row_tokens:
+        # Require the distinctive words to substantially overlap. Without this,
+        # two posts that only share generic words (e.g. "SSC Junior Engineer
+        # Civil" vs "... Mechanical") would still be merged.
+        overlap = len(job_tokens & row_tokens) / len(job_tokens | row_tokens)
+        if overlap < 0.75:
+            return False
+    return True
+
+
 def compute_canonical_key(job: JobOpening) -> str:
-    """Compute a deterministic hash key for a job opening."""
+    """Compute a deterministic hash key for a job opening.
+
+    The post title is always part of the key: one advertisement commonly covers
+    several posts, and using only the advertisement number would silently drop
+    every post after the first.
+    """
     org_norm = _normalize_text(job.organization)
+    title_norm = _normalize_text(job.post_title)
     advt_norm = _normalize_text(job.advt_number)
     if advt_norm:
-        raw = f"{org_norm}|advt:{advt_norm}"
+        raw = f"{org_norm}|title:{title_norm}|advt:{advt_norm}"
     else:
-        title_norm = _normalize_text(job.post_title)
         date_norm = _normalize_text(job.last_date)
         raw = f"{org_norm}|title:{title_norm}|date:{date_norm}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
@@ -39,24 +117,53 @@ def compute_canonical_key(job: JobOpening) -> str:
 
 def parse_deadline(date_str: str) -> date | None:
     """Best-effort parser for common Indian job deadline formats."""
-    candidate = re.sub(r"(\d+)(st|nd|rd|th)\b", r"\1", date_str.strip(), flags=re.IGNORECASE)
-    if not candidate:
+    text = str(date_str or "").strip()
+    if not text:
         return None
+    candidate = re.sub(r"(\d+)(st|nd|rd|th)\b", r"\1", text, flags=re.IGNORECASE)
+    candidate = candidate.replace(",", " ").strip()
+    candidate = re.sub(r"\s+", " ", candidate)
+
     for fmt in (
         "%Y-%m-%d",
+        "%Y/%m/%d",
         "%d-%m-%Y",
         "%d/%m/%Y",
         "%d.%m.%Y",
         "%d %b %Y",
         "%d %B %Y",
+        "%b %d %Y",
+        "%B %d %Y",
+        "%d-%b-%Y",
+        "%d-%B-%Y",
+        "%d %b, %Y",
+        "%d %B, %Y",
         "%b %d, %Y",
         "%B %d, %Y",
+        "%d/%m/%y",
+        "%d-%m-%y",
+        "%d.%m.%y",
+        "%d %b %y",
+        "%d %B %y",
     ):
         try:
             return datetime.strptime(candidate, fmt).date()
         except ValueError:
             continue
+
+    # Last resort: pull an ISO date out of a longer string such as
+    # "Last date: 2026-12-31 (till 23:59)".
+    match = re.search(r"\b(\d{4}-\d{2}-\d{2})\b", text)
+    if match:
+        try:
+            return datetime.strptime(match.group(1), "%Y-%m-%d").date()
+        except ValueError:
+            return None
     return None
+
+
+def _normalise_bool(value: bool) -> int:
+    return 1 if value else 0
 
 
 class JobRepository:
@@ -68,12 +175,14 @@ class JobRepository:
         self._init_schema()
 
     def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.db_path)
+        conn = sqlite3.connect(self.db_path, timeout=10.0)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout = 10000")
         return conn
 
     def _init_schema(self) -> None:
         with self._connect() as conn:
+            conn.execute("PRAGMA journal_mode = WAL")
             conn.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS jobs (
@@ -112,6 +221,7 @@ class JobRepository:
 
                 CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status);
                 CREATE INDEX IF NOT EXISTS idx_jobs_discovered ON jobs(discovered_at);
+                CREATE INDEX IF NOT EXISTS idx_jobs_org ON jobs(organization);
 
                 CREATE TABLE IF NOT EXISTS seen_urls (
                     url TEXT PRIMARY KEY,
@@ -129,7 +239,6 @@ class JobRepository:
                     has_gate_score INTEGER NOT NULL DEFAULT 0,
                     interests_json TEXT NOT NULL,
                     include_competitive_exams INTEGER NOT NULL DEFAULT 1,
-                    preferred_state TEXT NOT NULL DEFAULT 'All India',
                     updated_at TEXT NOT NULL
                 );
 
@@ -174,6 +283,63 @@ class JobRepository:
                 (url, now),
             )
 
+    def _apply_job_update(
+        self,
+        conn: sqlite3.Connection,
+        job_id: int,
+        job: JobOpening,
+        trust_level: str,
+        verification_note: str,
+        requeue: bool = False,
+    ) -> None:
+        extra_sql = ""
+        params: list[object] = [
+            job.organization,
+            job.org_type,
+            job.post_title,
+            job.role_level,
+            json.dumps(job.domains),
+            job.advt_number,
+            job.total_vacancies,
+            job.qualification,
+            job.age_limit,
+            job.salary_or_pay_level,
+            job.application_fee,
+            job.selection_process,
+            job.last_date,
+            job.official_url,
+            job.apply_url or job.official_url,
+            job.summary,
+            trust_level,
+            verification_note,
+            job.min_age,
+            job.max_age_general,
+            job.min_experience_years,
+            json.dumps(job.eligible_degrees),
+            json.dumps(job.eligible_branches),
+            _normalise_bool(job.requires_gate),
+            _normalise_bool(job.is_competitive_exam),
+        ]
+        if requeue:
+            extra_sql = ", status = 'pending', discovered_at = ?"
+            params.append(datetime.now(timezone.utc).isoformat())
+        params.append(job_id)
+        conn.execute(
+            f"""
+            UPDATE jobs
+            SET organization = ?, org_type = ?, post_title = ?, role_level = ?,
+                domains_json = ?, advt_number = ?, total_vacancies = ?, qualification = ?,
+                age_limit = ?, salary_or_pay_level = ?, application_fee = ?, selection_process = ?,
+                last_date = ?, official_url = ?, apply_url = ?, summary = ?,
+                trust_level = ?, verification_note = ?, min_age = ?, max_age_general = ?,
+                min_experience_years = ?, eligible_degrees_json = ?, eligible_branches_json = ?,
+                requires_gate = ?, is_competitive_exam = ?
+                {extra_sql}
+            WHERE id = ?
+            """,
+            tuple(params),
+        )
+
     def upsert_job(
         self,
         job: JobOpening,
@@ -193,34 +359,54 @@ class JobRepository:
 
         with self._connect() as conn:
             existing = conn.execute(
-                "SELECT id, last_date, status FROM jobs WHERE canonical_key = ?",
+                """
+                SELECT id, last_date, status, trust_level, verification_note
+                FROM jobs WHERE canonical_key = ?
+                """,
                 (canonical_key,),
             ).fetchone()
 
             if existing is not None:
+                new_rank = _TRUST_RANK.get(trust_level, 0)
+                old_rank = _TRUST_RANK.get(existing["trust_level"], 0)
+                final_trust = trust_level if new_rank >= old_rank else existing["trust_level"]
+                final_note = (
+                    verification_note if new_rank >= old_rank else existing["verification_note"]
+                )
                 if job.is_corrigendum_or_extension and existing["last_date"] != job.last_date:
-                    conn.execute(
-                        """
-                        UPDATE jobs
-                        SET last_date = ?, summary = ?, official_url = ?, status = 'pending', discovered_at = ?
-                        WHERE id = ?
-                        """,
-                        (job.last_date, job.summary, job.official_url, now, existing["id"]),
+                    # A corrigendum/extension is authoritative for the deadline even
+                    # when the incoming record carries a lower trust level, so always
+                    # apply it while preserving the best trust metadata we have.
+                    self._apply_job_update(
+                        conn,
+                        existing["id"],
+                        job,
+                        final_trust,
+                        final_note,
+                        requeue=True,
                     )
                     return "updated_extension"
+                if new_rank > old_rank:
+                    # Only refresh metadata when the new source is more trustworthy;
+                    # re-seeing the same record from a sparser feed must not blank
+                    # fields like salary back to their defaults.
+                    self._apply_job_update(
+                        conn,
+                        existing["id"],
+                        job,
+                        final_trust,
+                        final_note,
+                        requeue=False,
+                    )
                 return "duplicate_exact"
 
-            # Fuzzy check against recent entries to catch cross-portal duplicates
+            # Fuzzy check against recent entries to catch cross-portal duplicates.
+            # This must not collapse distinct exams or different annual cycles.
             recent_rows = conn.execute(
-                "SELECT organization, post_title, last_date FROM jobs ORDER BY id DESC LIMIT 500"
+                "SELECT organization, post_title FROM jobs ORDER BY id DESC LIMIT 500"
             ).fetchall()
-            org_norm = _normalize_text(job.organization)
-            title_norm = _normalize_text(job.post_title)
-
             for row in recent_rows:
-                org_score = fuzz.token_set_ratio(org_norm, _normalize_text(row["organization"]))
-                title_score = fuzz.token_sort_ratio(title_norm, _normalize_text(row["post_title"]))
-                if org_score >= 85 and title_score >= 85 and not job.is_corrigendum_or_extension:
+                if _is_fuzzy_duplicate(job, row["organization"], row["post_title"]):
                     return "duplicate_fuzzy"
 
             conn.execute(
@@ -261,35 +447,12 @@ class JobRepository:
                     job.min_experience_years,
                     json.dumps(job.eligible_degrees),
                     json.dumps(job.eligible_branches),
-                    int(job.requires_gate),
-                    int(job.is_competitive_exam),
+                    _normalise_bool(job.requires_gate),
+                    _normalise_bool(job.is_competitive_exam),
                     now,
                 ),
             )
             return "inserted"
-
-    def get_pending_jobs(self, limit: int = 20, include_unverified: bool = True) -> list[dict]:
-        """Fetch unposted jobs ready for WhatsApp Channel publishing."""
-        with self._connect() as conn:
-            if include_unverified:
-                rows = conn.execute(
-                    "SELECT * FROM jobs WHERE status = 'pending' ORDER BY id ASC LIMIT ?",
-                    (limit,),
-                ).fetchall()
-            else:
-                rows = conn.execute(
-                    "SELECT * FROM jobs WHERE status = 'pending' AND trust_level IN ('VERIFIED', 'PARTIAL') ORDER BY id ASC LIMIT ?",
-                    (limit,),
-                ).fetchall()
-            return [dict(r) for r in rows]
-
-    def mark_posted(self, job_id: int) -> None:
-        now = datetime.now(timezone.utc).isoformat()
-        with self._connect() as conn:
-            conn.execute(
-                "UPDATE jobs SET status = 'posted', posted_at = ? WHERE id = ?",
-                (now, job_id),
-            )
 
     def get_stats(self) -> dict[str, int]:
         with self._connect() as conn:
@@ -312,6 +475,7 @@ class JobRepository:
             parsed = parse_deadline(d.get("last_date", ""))
             if parsed is not None and parsed < ref_date:
                 continue
+            d["date_unknown"] = parsed is None
             active.append(d)
         return active
 
@@ -329,8 +493,8 @@ class JobRepository:
                 INSERT INTO user_profiles (
                     profile_id, name, age, category, degree, stream,
                     experience_years, has_gate_score, interests_json,
-                    include_competitive_exams, preferred_state, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    include_competitive_exams, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(profile_id) DO UPDATE SET
                     name = excluded.name,
                     age = excluded.age,
@@ -341,7 +505,6 @@ class JobRepository:
                     has_gate_score = excluded.has_gate_score,
                     interests_json = excluded.interests_json,
                     include_competitive_exams = excluded.include_competitive_exams,
-                    preferred_state = excluded.preferred_state,
                     updated_at = excluded.updated_at
                 """,
                 (
@@ -355,7 +518,6 @@ class JobRepository:
                     int(profile.has_gate_score),
                     json.dumps(profile.interests),
                     int(profile.include_competitive_exams),
-                    profile.preferred_state,
                     now,
                 ),
             )
@@ -379,7 +541,6 @@ class JobRepository:
             has_gate_score=bool(row["has_gate_score"]),
             interests=json.loads(row["interests_json"]),
             include_competitive_exams=bool(row["include_competitive_exams"]),
-            preferred_state=row["preferred_state"],
         )
 
     def get_cached_logo(self, domain: str) -> str | None:

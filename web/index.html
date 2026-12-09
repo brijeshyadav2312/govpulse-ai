@@ -687,7 +687,7 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
         </div>
         <div class="field">
           <label class="field__label" for="f-dob">Date of birth</label>
-          <input class="input" id="f-dob" name="dob" type="date" max="2010-12-31" min="1940-01-01" />
+          <input class="input" id="f-dob" name="dob" type="date" />
           <p class="field__hint">Used only to check age limits and relaxation on each notice.</p>
           <p class="field__error" id="err-dob" hidden></p>
         </div>
@@ -982,6 +982,13 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
     for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) return list[i];
     return null;
   }
+  function findJob(id) {
+    var live = byId(id);
+    if (live) return live;
+    var snap = S.saved[String(id)];
+    if (snap) return Object.assign({}, snap, { stale: true });
+    return null;
+  }
   function isSaved(id) { return !!S.saved[String(id)]; }
   function savedList() {
     return Object.keys(S.saved).map(function (k) {
@@ -1059,8 +1066,7 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
       experience_years: Number(src.experience_years || 0),
       has_gate_score: Boolean(src.has_gate_score),
       interests: Array.isArray(src.interests) && src.interests.length ? src.interests : ['PSU', 'Central Gov', 'Bank/Regulator'],
-      include_competitive_exams: src.include_competitive_exams !== false,
-      preferred_state: src.preferred_state || 'All India',
+      include_competitive_exams: src.include_competitive_exams !== false
     };
     try {
       await postProfile(clean);
@@ -1154,7 +1160,7 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
       name: f.name, age: ageFromDob(f.dob), category: f.category, degree: f.degree,
       stream: f.stream || 'All', experience_years: Number(f.experience) || 0,
       has_gate_score: !!f.gate, interests: f.interests,
-      include_competitive_exams: f.competitive !== false, preferred_state: 'All India'
+      include_competitive_exams: f.competitive !== false
     };
   }
   function draftIsComplete(f) {
@@ -1452,8 +1458,21 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
       return '<span class="signal signal--no">' + ICON_LOCK + '<span>' + esc(short(j.blocked_by || 'Not eligible for this post', 64)) + '</span></span>';
     }
     var reason = (j.match_reasons || []).filter(function (r) { return r !== 'Closing soon'; })[0];
+    var unknown = (j.unknowns || [])[0];
     return '<span class="signal signal--ok">' + ICON_CHECK + 'Eligible</span>' +
-      (reason ? '<span class="signal signal--soft">' + esc(short(reason, 44)) + '</span>' : '');
+      (reason ? '<span class="signal signal--soft">' + esc(short(reason, 44)) + '</span>' : '') +
+      (unknown ? '<span class="signal signal--soft" title="' + esc((j.unknowns || []).join(' ')) + '">Verify on notice</span>' : '');
+  }
+  var TRUST_META = {
+    VERIFIED: { label: 'Verified source', cls: 'signal--ok' },
+    PARTIAL: { label: 'Official portal', cls: 'signal--soft' },
+    UNVERIFIED: { label: 'Unverified source', cls: 'signal--no' }
+  };
+  function trustHtml(j) {
+    var meta = TRUST_META[j.trust_level];
+    if (!meta) return '';
+    var note = j.verification_note ? ' title="' + esc(j.verification_note) + '"' : '';
+    return '<span class="signal ' + meta.cls + '"' + note + '>' + esc(meta.label) + '</span>';
   }
   function cardHtml(j) {
     var d = deadlineBits(j.last_date);
@@ -1468,7 +1487,7 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
       '<h3 class="card__title">' + esc(j.post_title) + '</h3>' +
       (vac ? '<div class="card__lead"><strong>' + esc(vac) + '</strong><span>' + (vac === '1' ? 'post' : 'posts') + '</span></div>' : '') +
       '<p class="card__pay">' + esc(short(j.salary_or_pay_level || 'Pay as stated in the notice', 70)) + '</p>' +
-      '<div class="card__signal">' + signalHtml(j) + '</div>' +
+      '<div class="card__signal">' + trustHtml(j) + signalHtml(j) + '</div>' +
       '<div class="card__foot">' +
         '<span class="deadline ' + d.cls + '"><span class="deadline__main">' + ICON_CLOCK + esc(d.main) + '</span>' +
         '<span class="deadline__date">' + esc(d.date) + '</span></span>' +
@@ -1665,12 +1684,18 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
       factRow('Branches', (j.domains || []).join(' \u00b7 ') || 'See the notice')
     ].join('');
     var verdict;
-    if (j.eligible === false || j.blocked_by) {
+    if (j.stale) {
+      verdict = '<div class="verdict verdict--no"><strong>Saved copy</strong><p>This notice is no longer in the current active list. The details below come from your saved snapshot; confirm them on the official notification.</p></div>';
+    } else if (j.eligible === false || j.blocked_by) {
       verdict = '<div class="verdict verdict--no"><strong>' + ICON_LOCK + 'Not eligible for you</strong><p>' + esc(j.blocked_by || 'The stated rules rule this post out for your profile.') + '</p></div>';
     } else {
       var reasons = (j.match_reasons || []).filter(function (r) { return r !== 'Closing soon'; });
+      var checks = j.unknowns || [];
       verdict = '<div class="verdict verdict--ok"><strong>' + ICON_CHECK + 'You are eligible</strong>' +
-        (reasons.length ? '<ul>' + reasons.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' : '<p>Passes every rule we could check against your profile.</p>') +
+        (reasons.length || checks.length
+          ? '<ul>' + reasons.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') +
+            checks.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>'
+          : '<p>Passes every rule we could check against your profile.</p>') +
         '</div>';
     }
     return '<div class="sheet__grip" aria-hidden="true"></div>' +
@@ -1683,7 +1708,7 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
         '<div class="sheet__pills"><span class="pill">' + esc(j.org_type || 'Government') + '</span>' +
           (j.role_level ? '<span class="pill">' + esc(j.role_level) + '</span>' : '') +
           (j.is_competitive_exam ? '<span class="pill">Competitive exam</span>' : '<span class="pill">Direct recruitment</span>') +
-          '<span class="pill">' + esc(d.main) + '</span></div>' +
+          '<span class="pill">' + esc(d.main) + '</span>' + trustHtml(j) + '</div>' +
         '<dl class="fact-grid">' + facts + '</dl>' +
         verdict +
         (j.summary ? '<h3 class="sheet__sub">About this notice</h3><p class="sheet__text">' + esc(j.summary) + '</p>' : '') +
@@ -1695,7 +1720,7 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
       '</div>';
   }
   function openDetail(id) {
-    var j = byId(id);
+    var j = findJob(id);
     if (!j) return;
     S.detail = String(id);
     var dlg = $('#sheet');
@@ -1714,7 +1739,7 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
   }
   function syncSheet() {
     if (!S.detail) return;
-    var j = byId(S.detail);
+    var j = findJob(S.detail);
     if (j && $('#sheet').open) $('#sheet-inner').innerHTML = sheetHtml(j);
   }
   function toggleSaved(id) {
@@ -1728,7 +1753,14 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
       S.saved[key] = {
         id: id, organization: snap.organization || 'Saved notice', post_title: snap.post_title || 'Notice',
         last_date: snap.last_date || '', org_type: snap.org_type || '', savedAt: new Date().toISOString(),
-        official_url: snap.official_url || '', apply_url: snap.apply_url || ''
+        official_url: snap.official_url || '', apply_url: snap.apply_url || '',
+        role_level: snap.role_level || '', salary_or_pay_level: snap.salary_or_pay_level || '',
+        total_vacancies: snap.total_vacancies || '', qualification: snap.qualification || '',
+        age_limit: snap.age_limit || '', advt_number: snap.advt_number || '', summary: snap.summary || '',
+        domains: snap.domains || [], trust_level: snap.trust_level || '',
+        verification_note: snap.verification_note || '',
+        is_competitive_exam: !!snap.is_competitive_exam,
+        min_experience_years: snap.min_experience_years == null ? null : snap.min_experience_years
       };
       toast('Saved. Its last date is now counted down in Saved.');
     }
@@ -1747,16 +1779,16 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
     var title, text;
     if (!S.notify) {
       title = soon ? soon + (soon === 1 ? ' saved notice closes' : ' saved notices close') + ' in the next 7 days' : 'Closing dates, watched for you';
-      text = 'Turn on reminders to get an alert 3 days before a saved notice closes. The countdown stays visible here either way.';
+      text = 'Turn on reminders to see an alert 3 days before a saved notice closes while GovPulse is open. The countdown stays visible here either way.';
     } else if (perm === 'granted') {
       title = 'Reminders are on';
-      text = 'An alert arrives 3 days before the last date. You can turn this off at any time.';
+      text = 'While GovPulse is open in this browser, an alert appears 3 days before the last date. The countdown here works even when it is closed.';
     } else if (perm === 'denied') {
       title = 'Reminders are on in Saved';
       text = 'Your browser has blocked system alerts. Allow notifications in site settings to receive them; the countdown here still works.';
     } else {
       title = 'Reminders are on in Saved';
-      text = 'Allow notifications when your browser asks to receive alerts 3 days before a deadline.';
+      text = 'Allow notifications when your browser asks to see alerts 3 days before a deadline while GovPulse is open.';
     }
     return '<div class="remind"><span class="remind__icon">' + ICON_BELL + '</span>' +
       '<div class="remind__body"><strong>' + esc(title) + '</strong><span>' + esc(text) + '</span></div>' +
@@ -1789,7 +1821,7 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
       body = emptyState({
         icon: ICON_BOOKMARK,
         title: 'Nothing saved yet',
-        text: 'Tap the bookmark on any notice in Matches and it lands here, with its last date counted down and a reminder three days before it closes.',
+        text: 'Tap the bookmark on any notice in Matches and it lands here, with its last date counted down and an alert while GovPulse is open three days before it closes.',
         actions: '<button type="button" class="btn btn--primary btn--sm" data-act="browse">Review my matches</button>'
       });
     } else {
@@ -1798,7 +1830,7 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
     $('#view').innerHTML = '<header class="screen-head screen-head--compact-mobile">' +
       '<p class="eyebrow">Saved \u00b7 ' + list.length + ' bookmarked' + (soon ? ' \u00b7 ' + soon + ' closing this week' : '') + '</p>' +
       '<h1 tabindex="-1">Saved notices, with the clock running</h1>' +
-      '<p class="lede">Each notice keeps its closing date and the days left. Reminders arrive three days before the last date, so a bookmark is never just a list.</p>' +
+      '<p class="lede">Each notice keeps its closing date and the days left. Alerts appear while GovPulse is open in your browser, so a bookmark is never just a list.</p>' +
       '</header>' +
       (list.length ? reminderBanner(soon) : '') + body;
   }
@@ -1834,8 +1866,8 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
     var facts = profileFacts();
     var perm = notifyState();
     var status;
-    if (!S.notify) status = 'Off. Turn it on to be alerted 3 days before a saved notice closes.';
-    else if (perm === 'granted') status = 'On. System alerts are enabled for closing notices.';
+    if (!S.notify) status = 'Off. Turn it on to see an alert 3 days before a saved notice closes while GovPulse is open.';
+    else if (perm === 'granted') status = 'On. Alerts appear while GovPulse is open in this browser, 3 days before a saved deadline.';
     else if (perm === 'denied') status = 'On in Saved. System alerts are blocked by your browser settings.';
     else if (perm === 'unsupported') status = 'On in Saved. This browser cannot show system alerts, so the countdown is the reminder.';
     else status = 'On in Saved. Allow notifications to receive system alerts.';
@@ -1900,7 +1932,7 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
       try { perm = await Notification.requestPermission(); } catch (e) { perm = notifyState(); }
     }
     S.notify = true; persistNotify(); render();
-    if (perm === 'granted') toast('Reminders on. You will get an alert 3 days before a saved deadline.');
+    if (perm === 'granted') toast('Reminders on. Alerts will appear while GovPulse is open, 3 days before a saved deadline.');
     else if (perm === 'denied') toast('Reminders on in Saved. Your browser blocked system alerts.');
     else toast('Reminders on. The countdown stays in Saved.');
     reminderCheck();
@@ -2034,8 +2066,19 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
       if (e.target === dlg) closeSheet();
     });
   }
+  function setDobBounds() {
+    var dob = $('#f-dob');
+    if (!dob) return;
+    var max = new Date();
+    max.setFullYear(max.getFullYear() - 16);
+    var min = new Date();
+    min.setFullYear(min.getFullYear() - 90);
+    dob.max = max.toISOString().slice(0, 10);
+    dob.min = min.toISOString().slice(0, 10);
+  }
   async function boot() {
     wireDialog();
+    setDobBounds();
     var pid = readStore(LS.profile);
     var payload = cachedPayload();
     var draft = null;
@@ -2080,6 +2123,5 @@ html[data-theme="dark"] .flash--error{background:#2B1416;color:#FECACA;border-co
   });
 })();
 </script>
-</body>
 </body>
 </html>

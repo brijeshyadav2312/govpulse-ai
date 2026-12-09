@@ -21,18 +21,6 @@ GRADUATE_OR_HIGHER: frozenset[str] = frozenset(
     {"BTech", "AnyGraduate", "MBA", "MTech", "MCA", "MSc", "LLB", "MBBS", "CA"}
 )
 
-STREAM_TO_DOMAIN_MAP: dict[str, set[str]] = {
-    "IT_CS": {"IT/Software"},
-    "ECE": {"IT/Software", "Electrical"},
-    "Electrical": {"Electrical"},
-    "Mechanical": {"Mechanical"},
-    "Chemical": {"Chemical"},
-    "Civil": {"Civil"},
-    "HR": {"HR/Admin", "Management/Leadership"},
-    "Finance": {"Banking/Finance", "Management/Leadership"},
-    "All": set(),
-}
-
 
 def _degree_matches(user_degree: str, job_degrees: list[str], is_competitive: bool) -> bool:
     if not job_degrees or "All" in job_degrees:
@@ -55,45 +43,28 @@ def _degree_matches(user_degree: str, job_degrees: list[str], is_competitive: bo
 def _stream_matches(
     user_stream: str,
     job_branches: list[str],
-    job_domains: list[str],
     is_competitive: bool,
 ) -> tuple[bool, bool]:
-    """Return (is_eligible, is_exact_branch_match)."""
-    specific_branches = [b for b in job_branches if b != "All"]
+    """Return (is_eligible, is_exact_branch_match).
+
+    ``["All"]`` means the notice is open to every branch. It must not be
+    narrowed using the descriptive domain tags on the notice.
+    """
     if user_stream == "All":
         return True, False
+    if not job_branches or "All" in job_branches:
+        return True, False
 
-    if specific_branches:
-        if user_stream in specific_branches:
-            return True, True
-        if user_stream == "ECE" and any(
-            b in specific_branches for b in ("Electrical", "IT_CS")
-        ):
-            return True, False
-        return False, False
-
-    # Fallback when job_branches is ["All"]: check domain tags for non-competitive roles
-    if not is_competitive and job_domains:
-        mapped_domains = STREAM_TO_DOMAIN_MAP.get(user_stream, set())
-        specific_domains = {
-            "IT/Software",
-            "Electrical",
-            "Mechanical",
-            "Chemical",
-            "Civil",
-            "HR/Admin",
-            "Banking/Finance",
-        }
-        job_specific_domains = set(job_domains) & specific_domains
-        if job_specific_domains:
-            if mapped_domains and (job_specific_domains & mapped_domains):
-                return True, True
-            return False, False
-
-    return True, False
+    if user_stream in job_branches:
+        return True, True
+    if user_stream == "ECE" and any(
+        branch in job_branches for branch in ("Electrical", "IT_CS")
+    ):
+        return True, False
+    return False, False
 
 
-def _interest_matches(profile: UserProfile, job_row: dict, job_domains: list[str]) -> bool:
+def _interest_matches(profile: UserProfile, job_row: dict) -> bool:
     if not profile.interests:
         return True
     interests = set(profile.interests)
@@ -101,10 +72,6 @@ def _interest_matches(profile: UserProfile, job_row: dict, job_domains: list[str
     if org_type in interests:
         return True
     if "Semi-Gov" in interests and org_type in ("Semi-Gov", "Autonomous"):
-        return True
-    if "Police/Defence" in interests and "Police/Defence" in job_domains:
-        return True
-    if "Railway" in interests and "Railway" in job_domains:
         return True
     if profile.include_competitive_exams and bool(job_row.get("is_competitive_exam")):
         return True
@@ -136,13 +103,11 @@ def _blocking_reason(profile: UserProfile, row: dict) -> str:
         return "Asks for " + " / ".join(job_degrees)
 
     job_branches = json.loads(row.get("eligible_branches_json") or '["All"]')
-    job_domains = json.loads(row.get("domains_json") or "[]")
-    stream_ok, _ = _stream_matches(profile.stream, job_branches, job_domains, is_comp)
+    stream_ok, _ = _stream_matches(profile.stream, job_branches, is_comp)
     if not stream_ok:
-        specific = [b for b in job_branches if b != "All"]
-        return "Branch limited to " + " / ".join(specific or job_domains or ["other disciplines"])
+        return "Branch limited to " + " / ".join(job_branches or ["other disciplines"])
 
-    if not _interest_matches(profile, row, job_domains):
+    if not _interest_matches(profile, row):
         return f"Outside the sectors you follow ({row.get('org_type') or 'this sector'})"
     return "Does not meet the stated eligibility"
 
@@ -156,6 +121,10 @@ def match_jobs_for_profile(
     matched: list[dict] = []
 
     for row in jobs:
+        deadline = parse_deadline(row.get("last_date", ""))
+        if deadline is not None and deadline < ref_date:
+            continue
+
         is_comp = bool(row.get("is_competitive_exam"))
         if is_comp and not profile.include_competitive_exams:
             continue
@@ -180,23 +149,22 @@ def match_jobs_for_profile(
 
         job_branches = json.loads(row.get("eligible_branches_json") or '["All"]')
         job_domains = json.loads(row.get("domains_json") or "[]")
-        stream_ok, exact_branch = _stream_matches(
-            profile.stream, job_branches, job_domains, is_comp
-        )
+        stream_ok, exact_branch = _stream_matches(profile.stream, job_branches, is_comp)
         if not stream_ok:
             continue
 
-        if not _interest_matches(profile, row, job_domains):
+        if not _interest_matches(profile, row):
             continue
 
         # Stage 2: Relevance scoring (0-100) + human-readable reasons
         score = 35
         reasons: list[str] = []
+        unknowns: list[str] = []
 
         if exact_branch:
             score += 35
             reasons.append(f"Matches {profile.stream} stream")
-        elif "All" in job_branches:
+        elif not job_branches or "All" in job_branches:
             score += 15
             reasons.append(f"Open to {profile.degree}")
 
@@ -211,7 +179,10 @@ def match_jobs_for_profile(
             eff_max = max_age + relaxation
             reasons.append(f"Age {profile.age} <= {eff_max}")
         else:
-            reasons.append(f"Age {profile.age} eligible")
+            unknowns.append("Maximum age is not stated — verify it on the official notice")
+
+        if row.get("date_unknown"):
+            unknowns.append("Application deadline is not stated — verify it on the official notice")
 
         if row.get("org_type") in profile.interests:
             score += 10
@@ -228,6 +199,8 @@ def match_jobs_for_profile(
         enriched["eligible_branches"] = job_branches
         enriched["match_score"] = min(100, score)
         enriched["match_reasons"] = reasons
+        enriched["needs_review"] = bool(unknowns)
+        enriched["unknowns"] = unknowns
         matched.append(enriched)
 
     matched.sort(key=lambda x: (-x["match_score"], x.get("last_date", "9999-99-99")))
@@ -248,6 +221,9 @@ def explain_jobs_for_profile(
     blocked: list[dict] = []
 
     for row in jobs:
+        deadline = parse_deadline(row.get("last_date", ""))
+        if deadline is not None and deadline < ref_date:
+            continue
         verdict = match_jobs_for_profile(profile, [row], today=ref_date)
         if verdict:
             job = verdict[0]
@@ -259,6 +235,8 @@ def explain_jobs_for_profile(
         job["eligible"] = False
         job["match_score"] = 0
         job["match_reasons"] = []
+        job["needs_review"] = False
+        job["unknowns"] = []
         job["blocked_by"] = _blocking_reason(profile, row)
         job["domains"] = json.loads(row.get("domains_json") or "[]")
         blocked.append(job)

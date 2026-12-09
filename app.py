@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import threading
 from contextlib import asynccontextmanager
@@ -17,7 +18,7 @@ from config.categories import DEFAULT_RSS_FEEDS
 from src.db import JobRepository
 from src.gemini_engine import GeminiJobEngine
 from src.matcher import explain_jobs_for_profile, match_jobs_for_profile
-from src.models import UserProfile
+from src.models import JobOpening, UserProfile
 from src.rss_fetcher import RawFeedItem, fetch_page_text, fetch_rss_items
 from src.verifier import discover_direct_logo, resolve_logo_domain, verify_batch_concurrently
 
@@ -26,20 +27,73 @@ load_dotenv()
 DB_PATH = os.getenv("JOBSEARCH_DB_PATH", "data/jobs.db")
 WEB_DIR = Path(__file__).parent / "web"
 
+SEED_PATH = Path(__file__).parent / "data" / "seed_jobs.json"
+
+
+def _load_seed_if_empty(repo: JobRepository) -> int:
+    if len(repo.get_all_active_jobs()) > 0 or not SEED_PATH.exists():
+        return 0
+    try:
+        rows = json.loads(SEED_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        return 0
+    inserted = 0
+    for r in rows:
+        try:
+            job = JobOpening(
+                organization=r["organization"],
+                org_type=r["org_type"],
+                post_title=r["post_title"],
+                role_level=r["role_level"],
+                domains=json.loads(r.get("domains_json") or "[]"),
+                advt_number=r.get("advt_number", ""),
+                total_vacancies=r.get("total_vacancies", "Not specified"),
+                qualification=r["qualification"],
+                age_limit=r.get("age_limit", "As per norms"),
+                salary_or_pay_level=r.get("salary_or_pay_level", "As per norms"),
+                application_fee=r.get("application_fee", "As per official notification"),
+                selection_process=r.get("selection_process", "As per official notification"),
+                last_date=r["last_date"],
+                official_url=r["official_url"],
+                apply_url=r.get("apply_url", ""),
+                summary=r["summary"],
+                min_age=r.get("min_age") or 18,
+                max_age_general=r.get("max_age_general"),
+                min_experience_years=float(r.get("min_experience_years") or 0.0),
+                eligible_degrees=json.loads(r.get("eligible_degrees_json") or '["AnyGraduate"]'),
+                eligible_branches=json.loads(r.get("eligible_branches_json") or '["All"]'),
+                requires_gate=bool(r.get("requires_gate")),
+                is_competitive_exam=bool(r.get("is_competitive_exam")),
+            )
+            res = repo.upsert_job(
+                job,
+                source_track=r.get("source_track", "seed"),
+                trust_level=r.get("trust_level", "UNVERIFIED"),
+                verification_note=r.get("verification_note", ""),
+            )
+            if res == "inserted":
+                inserted += 1
+        except Exception:
+            continue
+    return inserted
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Auto-seed the database in the background on cold start if empty."""
-    def _seed_if_empty() -> None:
+    """Instant seed from seed_jobs.json on cold start, then background RSS scan."""
+    repo = get_repo()
+    _load_seed_if_empty(repo)
+
+    def _bg_discover() -> None:
         try:
-            repo = get_repo()
-            if len(repo.get_all_active_jobs()) == 0 and (
+            if len(get_repo().get_all_active_jobs()) == 0 and (
                 os.getenv("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEYS")
             ):
                 api_trigger_discover()
         except Exception:
             pass
 
-    threading.Thread(target=_seed_if_empty, daemon=True).start()
+    threading.Thread(target=_bg_discover, daemon=True).start()
     yield
 
 
@@ -57,6 +111,7 @@ class AskQuestionRequest(BaseModel):
 
 
 @app.get("/")
+@app.head("/")
 def serve_home() -> FileResponse:
     return FileResponse(WEB_DIR / "index.html")
 

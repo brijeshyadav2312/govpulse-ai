@@ -4,7 +4,8 @@ __pycache__/
 *.py[cod]
 *.db
 *.sqlite3
-data/
+data/*
+!data/seed_jobs.json
 output/
 .pytest_cache/
 node_modules/

@@ -39,3 +39,11 @@ Automated pipeline using **Gemini API (`google-genai` + Google Search Grounding)
   ```powershell
   .venv\Scripts\python.exe main.py stats
   ```
+
+## Deploy on Render (Free Tier)
+
+1. Go to [render.com](https://render.com/) → **New +** → **Blueprint** (or **Web Service**) and connect your private GitHub repo `govpulse-ai`.
+2. Render reads `render.yaml` automatically (`pip install -r requirements.txt` and `uvicorn app:app --host 0.0.0.0 --port $PORT`).
+3. Add your **`GEMINI_API_KEY`** (or comma-separated `GEMINI_API_KEYS`) under **Environment Variables**.
+4. *(Optional auto-refresh)* In GitHub repo **Settings → Secrets and variables → Actions → Variables**, add `RENDER_APP_URL` = `https://your-app.onrender.com` so `.github/workflows/keep_fresh.yml` refreshes jobs every 6 hours.
+

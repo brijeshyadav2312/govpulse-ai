@@ -1,0 +1,16 @@
+name: Refresh GovPulse AI Jobs
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    if: vars.RENDER_APP_URL != ''
+    steps:
+      - name: Wake Render & trigger RSS discovery
+        run: |
+          curl -fsS --max-time 60 "${{ vars.RENDER_APP_URL }}/api/stats" || true
+          curl -fsS -X POST --max-time 120 "${{ vars.RENDER_APP_URL }}/api/discover"

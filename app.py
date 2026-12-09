@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import threading
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -24,7 +26,24 @@ load_dotenv()
 DB_PATH = os.getenv("JOBSEARCH_DB_PATH", "data/jobs.db")
 WEB_DIR = Path(__file__).parent / "web"
 
-app = FastAPI(title="GovPulse AI — Targeted Gov & PSU Job Search")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Auto-seed the database in the background on cold start if empty."""
+    def _seed_if_empty() -> None:
+        try:
+            repo = get_repo()
+            if len(repo.get_all_active_jobs()) == 0 and (
+                os.getenv("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEYS")
+            ):
+                api_trigger_discover()
+        except Exception:
+            pass
+
+    threading.Thread(target=_seed_if_empty, daemon=True).start()
+    yield
+
+
+app = FastAPI(title="GovPulse AI — Targeted Gov & PSU Job Search", lifespan=lifespan)
 app.mount("/fonts", StaticFiles(directory=WEB_DIR / "fonts"), name="fonts")
 
 

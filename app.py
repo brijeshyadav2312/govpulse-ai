@@ -8,6 +8,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from config.categories import DEFAULT_RSS_FEEDS
@@ -24,6 +25,7 @@ DB_PATH = os.getenv("JOBSEARCH_DB_PATH", "data/jobs.db")
 WEB_DIR = Path(__file__).parent / "web"
 
 app = FastAPI(title="GovPulse AI — Targeted Gov & PSU Job Search")
+app.mount("/fonts", StaticFiles(directory=WEB_DIR / "fonts"), name="fonts")
 
 
 def get_repo() -> JobRepository:

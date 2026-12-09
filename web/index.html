@@ -1,489 +1,1746 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GovPulse AI — Personalized Gov & PSU Job Search</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GovPulse AI — Find the government posts you actually qualify for</title>
+<meta name="description" content="Answer four short steps and see only the central government, state, PSU and competitive exam posts that match your age, category, qualification and branch." />
+<meta name="theme-color" content="#F7F8FA" />
+<style>
+@font-face{
+  font-family:'Inter'; src:url('/fonts/inter-variable.woff2') format('woff2');
+  font-weight:400 700; font-style:normal; font-display:swap;
+}
+@font-face{
+  font-family:'Source Serif 4'; src:url('/fonts/source-serif-4-variable.woff2') format('woff2');
+  font-weight:400 700; font-style:normal; font-display:swap;
+}
+:root{
+  --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#F3F6F9; --text:#14202B; --muted:#51606E;
+  --border:#D9E0E7; --border-strong:#B7C3CD;
+  --accent:#0B4F9E; --accent-hover:#083D7A; --accent-soft:#E9F0FA; --accent-ink:#0A3D77;
+  --warn:#8A5000; --warn-soft:#FCF3E2; --warn-border:#EBD9B6;
+  --danger:#A2211B; --danger-soft:#FBEDEC; --danger-border:#EFCBC7;
+  --r-sm:4px; --r:6px; --r-lg:8px; --r-pill:999px;
+  --sh-1:none; --sh-2:0 12px 28px -22px rgba(20,32,43,.45);
+  --font-display:'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --font-text:'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fs-xs:12px; --fs-sm:14px; --fs-md:16px; --fs-lg:20px; --fs-xl:26px; --fs-2xl:36px;
+  --ease:cubic-bezier(.2,.7,.3,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:var(--font-text); font-size:var(--fs-md); line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:4px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+[hidden]{display:none !important}
+
+/* ---------- shell ---------- */
+.app-bar{
+  position:sticky; top:0; z-index:30; background:#fff;
+  border-bottom:1px solid var(--border);
+}
+.app-bar__in{
+  max-width:1120px; margin:0 auto; padding:14px 20px;
+  display:flex; align-items:center; gap:12px;
+}
+.brand{display:flex; align-items:center; gap:11px; text-decoration:none; color:inherit; min-width:0}
+.brand > span:last-child{min-width:0; overflow:hidden}
+.brand__mark{
+  width:34px; height:34px; border-radius:var(--r-sm); background:var(--accent); color:#fff;
+  display:grid; place-items:center; font-size:13px; letter-spacing:.04em; flex:none;
+  font-family:var(--font-display); font-weight:600;
+}
+.brand__name{display:block; font-family:var(--font-display); font-weight:600; font-size:17px; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.brand__tag{display:block; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); white-space:nowrap; margin-top:1px}
+.app-bar__actions{margin-left:auto; display:flex; align-items:center; gap:8px}
+.avatar{
+  width:34px; height:34px; border-radius:var(--r-sm); background:var(--accent-soft); color:var(--accent-ink);
+  display:grid; place-items:center; font-size:12px; font-weight:700; border:1px solid #C9D9EE; flex:none;
+}
+.page{max-width:1120px; margin:0 auto; padding:36px 20px 80px}
+@media (max-width:520px){
+  .app-bar__in{padding:10px 16px}
+  .brand__tag{display:none}
+  .page{padding:20px 16px 56px}
+  .app-bar .btn--sm{padding:0 11px; min-width:44px}
+  .app-bar .btn-label{display:none}
+}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-height:44px; padding:0 16px; border-radius:var(--r); border:1px solid transparent;
+  font-size:var(--fs-sm); font-weight:600; letter-spacing:-.005em; cursor:pointer;
+  text-decoration:none; transition:background .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease), transform .12s var(--ease);
+  white-space:nowrap;
+}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{cursor:not-allowed; opacity:.55}
+.btn--primary{background:var(--accent); color:#fff; border-color:var(--accent)}
+.btn--primary:hover:not([disabled]){background:var(--accent-hover); border-color:var(--accent-hover)}
+.btn--ghost{background:var(--surface); color:var(--text); border-color:var(--border)}
+.btn--ghost:hover:not([disabled]){background:var(--surface-2); border-color:var(--border-strong)}
+.btn--quiet{background:transparent; color:var(--accent); padding:0 8px; min-height:40px}
+.btn--quiet:hover{background:var(--accent-soft)}
+.btn--sm{min-height:36px; padding:0 12px; font-size:var(--fs-xs); border-radius:var(--r-sm)}
+.btn svg{width:16px; height:16px; flex:none}
+.btn .spin{animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- intro ---------- */
+.intro{max-width:800px; margin-bottom:32px; padding-bottom:26px; border-bottom:1px solid var(--border)}
+.intro__dateline{
+  display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;
+  font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted);
+  border-top:2px solid var(--text); border-bottom:1px solid var(--border);
+  padding:7px 0; margin-bottom:26px; font-weight:600;
+}
+.eyebrow{
+  font-size:11px; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--accent); display:flex; align-items:center; gap:10px; margin-bottom:12px;
+}
+.eyebrow::before{content:""; width:22px; height:2px; background:currentColor}
+.intro h1{
+  font-family:var(--font-display); font-weight:600; font-size:clamp(32px,5.4vw,52px);
+  line-height:1.04; letter-spacing:-.02em; text-wrap:balance; max-width:22ch;
+}
+.intro .lede{color:var(--muted); margin-top:16px; max-width:62ch; font-size:15px; line-height:1.62}
+.trust{display:flex; flex-wrap:wrap; gap:10px 22px; margin:22px 0 0; padding:16px 0 0; list-style:none; border-top:1px solid var(--border)}
+.trust li{display:flex; align-items:center; gap:7px; font-size:var(--fs-xs); color:var(--muted); letter-spacing:.01em}
+.trust svg{width:14px; height:14px; color:var(--accent); flex:none}
+
+/* ---------- wizard ---------- */
+.wizard{display:grid; grid-template-columns:280px minmax(0,1fr); gap:28px; align-items:start}
+.rail{
+  position:sticky; top:82px; background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--r-lg); padding:14px 6px 10px;
+}
+.rail__label{
+  font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted);
+  font-weight:700; padding:0 12px 12px; border-bottom:1px solid var(--border); margin-bottom:8px;
+}
+.rail ol{list-style:none; margin:0; padding:0; display:grid; gap:0}
+.rail__item{position:relative}
+.rail__btn{
+  width:100%; display:flex; gap:12px; align-items:flex-start; text-align:left;
+  background:none; border:0; border-left:2px solid transparent; border-radius:0;
+  padding:12px 12px 12px 10px; cursor:pointer; color:var(--muted);
+  transition:background .16s var(--ease), color .16s var(--ease), border-color .16s var(--ease);
+}
+.rail__btn:hover{background:var(--surface-2); color:var(--text)}
+.rail__btn[aria-current="step"]{background:var(--accent-soft); border-left-color:var(--accent); color:var(--text)}
+.rail__num{
+  width:26px; height:26px; border-radius:var(--r-sm); border:1px solid var(--border-strong); background:var(--surface);
+  display:grid; place-items:center; font-size:11px; font-weight:700; flex:none; margin-top:0; color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+.rail__btn[aria-current="step"] .rail__num{background:var(--accent); border-color:var(--accent); color:#fff}
+.rail__item.is-done .rail__num{background:var(--accent-soft); border-color:#B9CFEA; color:var(--accent-ink)}
+.rail__item.is-done .rail__num svg{width:12px;height:12px}
+.rail__text strong{display:block; font-family:var(--font-display); font-size:16px; font-weight:600; color:var(--text); line-height:1.3}
+.rail__text small{display:block; font-size:11px; color:var(--muted); line-height:1.45; margin-top:2px}
+.rail__note{
+  margin-top:10px; border-top:1px solid var(--border); padding:14px 12px 8px;
+  display:flex; gap:8px; font-size:11px; color:var(--muted); line-height:1.5;
+}
+.rail__note svg{width:14px;height:14px;flex:none;color:var(--accent);margin-top:1px}
+
+.panel{
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg);
+  padding:30px 32px 24px; min-height:430px;
+  display:flex; flex-direction:column;
+}
+.step{flex:1}
+.step.is-active{animation:stepIn .3s var(--ease) both}
+@keyframes stepIn{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
+.step__title{
+  font-family:var(--font-display); font-weight:600; font-size:clamp(25px,3.4vw,31px);
+  line-height:1.12; letter-spacing:-.015em; margin:14px 0 8px; text-wrap:balance; max-width:24ch;
+}
+.step__hint{color:var(--muted); font-size:var(--fs-sm); max-width:62ch; margin-bottom:24px; line-height:1.6}
+.field{margin-bottom:20px}
+.field__label{display:block; font-size:var(--fs-sm); font-weight:600; margin-bottom:8px}
+.field__help{display:block; font-size:var(--fs-xs); color:var(--muted); margin-top:7px}
+.input{
+  width:100%; min-height:50px; padding:12px 14px; font:inherit; font-size:15px; color:var(--text);
+  background:var(--surface); border:1px solid var(--border-strong); border-radius:var(--r);
+  transition:border-color .16s var(--ease), box-shadow .16s var(--ease);
+}
+.input::placeholder{color:#8494A1}
+.input:hover{border-color:#96A6B3}
+.input:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(11,79,158,.16)}
+.input[aria-invalid="true"]{border-color:var(--danger); box-shadow:0 0 0 3px rgba(162,33,27,.12)}
+.field__error{display:flex; gap:6px; align-items:flex-start; color:var(--danger); font-size:var(--fs-xs); margin-top:7px}
+.field__error svg{width:13px;height:13px;flex:none;margin-top:2px}
+
+.age-readout{
+  margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  background:var(--accent-soft); border:1px solid #C9D9EE; border-left:3px solid var(--accent); border-radius:var(--r);
+  padding:11px 13px; font-size:var(--fs-sm); color:var(--accent-ink);
+}
+.age-readout strong{font-variant-numeric:tabular-nums; font-size:15px; color:var(--text)}
+.age-readout em{font-style:normal; color:var(--muted)}
+.age-readout--muted{background:var(--surface-2); border-color:var(--border); border-left-color:var(--border-strong); color:var(--muted)}
+
+.chips{display:flex; flex-wrap:wrap; gap:8px}
+.chips--grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(158px,1fr)); gap:8px}
+.chip{
+  position:relative; display:inline-flex; align-items:center; gap:10px;
+  min-height:48px; padding:10px 13px; border:1px solid var(--border-strong); border-radius:var(--r-sm);
+  background:var(--surface); cursor:pointer; font-size:var(--fs-sm); font-weight:500; color:var(--text);
+  transition:background .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease), box-shadow .16s var(--ease);
+  user-select:none; line-height:1.3; text-align:left;
+}
+.chip:hover{background:var(--surface-2); border-color:#8FA1B0}
+.chip:active{transform:translateY(1px)}
+.chip input{position:absolute; opacity:0; width:1px; height:1px; margin:0; pointer-events:none}
+.chip .tick{
+  width:18px; height:18px; border-radius:3px; border:1px solid var(--border-strong); flex:none;
+  display:grid; place-items:center; color:#fff; background:var(--surface);
+  transition:background .16s var(--ease), border-color .16s var(--ease);
+}
+.chip .tick svg{width:11px;height:11px;opacity:0;transition:opacity .12s var(--ease)}
+.chip:has(input:checked){background:var(--accent); border-color:var(--accent); color:#fff}
+.chip:has(input:checked) .tick{background:#fff; border-color:#fff; color:var(--accent)}
+.chip:has(input:checked) .tick svg{opacity:1}
+.chip:has(input:focus-visible){outline:2px solid var(--accent); outline-offset:2px}
+.chip__hint{display:block; font-size:11px; color:var(--muted); font-weight:400; margin-top:2px}
+.chip:has(input:checked) .chip__hint{color:#D7E5F7}
+.chip--wide{justify-content:flex-start; padding:11px 14px}
+.chip--wide .chip__body{display:flex;flex-direction:column;align-items:flex-start}
+.chip--wide .tick{order:-1}
+.chip--wide:has(input:checked){background:var(--accent-soft); color:var(--accent-ink); border-color:var(--accent)}
+.chip--wide:has(input:checked) .tick{background:var(--accent); border-color:var(--accent); color:#fff}
+.chip--wide:has(input:checked) .chip__hint{color:var(--accent-ink)}
+.chips__legend{
+  font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); font-weight:700;
+  margin:22px 0 9px; padding-top:14px; border-top:1px solid var(--border);
+}
+.chips__legend:first-of-type{margin-top:0; padding-top:0; border-top:0}
+
+.summary{
+  border:1px solid var(--border); border-top:2px solid var(--text); border-radius:0 0 var(--r-lg) var(--r-lg);
+  overflow:hidden; background:var(--surface); position:relative;
+}
+.summary__head{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px 12px; border-bottom:1px solid var(--border)}
+.summary__title{font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:700}
+.summary__rows{margin:0; padding:0 18px 6px; display:grid; gap:0}
+.summary__row{display:grid; grid-template-columns:132px minmax(0,1fr); gap:12px; padding:11px 0; border-bottom:1px solid var(--border); font-size:var(--fs-sm)}
+.summary__row:last-child{border-bottom:0}
+.summary__row dt{color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.08em; padding-top:2px; font-weight:600}
+.summary__row dd{margin:0; color:var(--text); font-weight:500; line-height:1.45}
+.summary__actions{display:flex; gap:8px; flex-wrap:wrap; padding:12px 18px 18px; border-top:1px solid var(--border)}
+
+.panel__foot{
+  display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+  border-top:1px solid var(--border); padding-top:18px; margin-top:24px;
+}
+.panel__foot-left{display:flex; align-items:center; gap:4px}
+.progress-mobile{display:none}
+.save-note{font-size:var(--fs-xs); color:var(--muted); display:flex; align-items:center; gap:6px}
+.save-note svg{width:13px;height:13px;color:var(--accent)}
+
+.banner{
+  display:flex; gap:10px; align-items:flex-start; border-radius:var(--r);
+  padding:12px 14px; font-size:var(--fs-sm); margin-bottom:18px; border:1px solid var(--danger-border);
+  background:var(--danger-soft); color:var(--danger);
+}
+.banner svg{width:16px;height:16px;flex:none;margin-top:2px}
+.banner__body{flex:1; min-width:0}
+.banner strong{display:block; font-weight:600; margin-bottom:2px}
+.banner--resume{background:var(--accent-soft); border-color:#CFE6DE; color:#0B5A4A; align-items:center}
+.banner--resume .btn{margin-left:auto}
+/* ---------- feed ---------- */
+.feed-head{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:24px; padding-bottom:20px; border-bottom:2px solid var(--text)}
+.feed-head h1{font-family:var(--font-display); font-weight:600; font-size:clamp(28px,4.2vw,42px); line-height:1.06; letter-spacing:-.02em; max-width:20ch}
+.feed-head .eyebrow{margin-bottom:8px}
+.profile-line{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px}
+.pill{
+  display:inline-flex; align-items:center; gap:6px; min-height:26px; padding:2px 9px;
+  border-radius:var(--r-sm); background:var(--surface); border:1px solid var(--border);
+  font-size:var(--fs-xs); color:var(--muted); font-weight:500;
+}
+.pill strong{color:var(--text); font-weight:600}
+.pill--accent{background:var(--accent-soft); border-color:#C9D9EE; color:var(--accent-ink)}
+.stats{
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; background:var(--border);
+  border-top:1px solid var(--border); border-bottom:1px solid var(--border); margin-bottom:22px;
+}
+.stat{background:var(--surface); padding:16px 18px}
+.stat + .stat{border-left:1px solid var(--border)}
+.stat__n{font-family:var(--font-display); font-size:28px; font-weight:600; letter-spacing:-.02em; font-variant-numeric:tabular-nums; line-height:1.15}
+.stat__l{font-size:10px; color:var(--muted); margin-top:4px; text-transform:uppercase; letter-spacing:.1em; font-weight:600}
+.stat--warn .stat__n{color:var(--warn)}
+.toolbar{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px}
+.search{position:relative; flex:1; min-width:220px}
+.search svg{position:absolute; left:13px; top:50%; transform:translateY(-50%); width:16px; height:16px; color:var(--muted)}
+.search .input{padding-left:38px; min-height:44px; font-size:var(--fs-sm)}
+.filters{display:flex; gap:0; flex-wrap:wrap; border:1px solid var(--border); border-radius:var(--r-sm); overflow:hidden}
+.filter{
+  min-height:44px; padding:0 14px; border:0; border-right:1px solid var(--border);
+  background:var(--surface); color:var(--muted); font-size:var(--fs-xs); font-weight:600; cursor:pointer;
+  transition:background .16s var(--ease), color .16s var(--ease);
+}
+.filter:last-child{border-right:0}
+.filter:hover{background:var(--surface-2); color:var(--text)}
+.filter[aria-pressed="true"]{background:var(--text); color:#fff}
+.filter[aria-pressed="true"]:hover{background:#0B1620; color:#fff}
+.feed-count{
+  display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap;
+  margin:26px 0 12px; padding-bottom:9px; border-bottom:1px solid var(--border);
+  font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); font-weight:700;
+}
+.feed-count strong{color:var(--text); font-variant-numeric:tabular-nums; letter-spacing:0; font-size:13px}
+.jobs{display:grid; gap:0; list-style:none; margin:0; padding:0; border-top:1px solid var(--border)}
+.job{
+  background:var(--surface); border:0; border-bottom:1px solid var(--border); border-radius:0;
+  padding:22px 4px 22px 0; position:relative;
+  transition:background .18s var(--ease);
+}
+.job::before{
+  content:""; position:absolute; left:-16px; top:0; bottom:0; width:3px; background:transparent;
+  transition:background .18s var(--ease);
+}
+@media (min-width:861px){ .job{padding-left:18px} }
+.job:hover{background:#FBFCFD}
+.job:hover::before{background:var(--accent-soft)}
+.job__top{display:flex; gap:18px; align-items:flex-start}
+.score{
+  width:56px; flex:none; border:1px solid var(--accent); border-radius:var(--r-sm);
+  background:var(--surface); padding:6px 4px 5px; text-align:center;
+}
+.score b{display:block; font-family:var(--font-display); font-size:19px; font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:-.02em; color:var(--accent-ink); line-height:1.05}
+.score b i{font-style:normal; font-size:9px; color:var(--muted); display:block; text-align:center; letter-spacing:.1em; font-weight:700; margin-top:3px; text-transform:uppercase}
+.job__id{flex:1; min-width:0}
+.job__org{display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:11px; color:var(--muted); font-weight:700; letter-spacing:.07em; text-transform:uppercase}
+.tag{font-size:10px; padding:2px 6px; border-radius:2px; background:var(--surface-2); border:1px solid var(--border); color:var(--muted); text-transform:none; letter-spacing:.02em; font-weight:600}
+.tag--verified{background:var(--accent-soft); border-color:#C9D9EE; color:var(--accent-ink); text-transform:uppercase; letter-spacing:.06em}
+.job__title{font-family:var(--font-display); font-size:21px; font-weight:600; letter-spacing:-.012em; margin:5px 0 0; line-height:1.25; text-wrap:pretty}
+.job__deadline{flex:none; text-align:right; font-size:10px; color:var(--muted); line-height:1.4; letter-spacing:.08em; text-transform:uppercase; font-weight:700; min-width:88px}
+.job__deadline strong{display:block; font-family:var(--font-display); font-size:16px; letter-spacing:0; text-transform:none; color:var(--text); font-variant-numeric:tabular-nums; margin-top:2px; font-weight:600}
+.job__deadline.is-urgent strong{color:var(--danger)}
+.job__deadline.is-soon strong{color:var(--warn)}
+.job__deadline.is-closed strong{color:var(--muted); text-decoration:line-through}
+.job__reasons{display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:12px}
+.reason{display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--accent-ink); font-weight:500}
+.reason svg{width:12px;height:12px;color:var(--accent);flex:none}
+.facts{display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:14px 24px; margin:16px 0 0 74px; padding-top:14px; border-top:1px dotted var(--border-strong)}
+.facts div{min-width:0}
+.facts dt{font-size:9px; line-height:1.3; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); font-weight:700}
+.facts dd{margin:4px 0 0; font-size:var(--fs-sm); line-height:1.45; overflow-wrap:anywhere; word-break:break-word}
+.job__foot{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:16px 0 0 74px}
+.job__foot .btn--sm{min-height:38px}
+.job__summary{margin:11px 0 0 74px; font-size:var(--fs-sm); color:var(--muted); line-height:1.55; max-width:78ch}
+
+.state-card{
+  background:var(--surface); border:1px dashed var(--border-strong); border-radius:var(--r-lg);
+  padding:40px 24px; text-align:center; box-shadow:var(--sh-1);
+}
+.state-card__icon{
+  width:52px; height:52px; border-radius:50%; background:var(--accent-soft); color:var(--accent);
+  display:grid; place-items:center; margin:0 auto 14px;
+}
+.state-card__icon svg{width:24px;height:24px}
+.state-card__icon--danger{background:var(--danger-soft); color:var(--danger)}
+.state-card h2{font-family:var(--font-display); font-weight:400; font-size:24px; letter-spacing:-.01em; margin-bottom:6px}
+.state-card p{color:var(--muted); font-size:var(--fs-sm); max-width:46ch; margin:0 auto 18px}
+.state-card__actions{display:flex; gap:8px; justify-content:center; flex-wrap:wrap}
+.state-card--error{border-style:solid; border-color:var(--danger-border)}
+
+.skel{background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg); padding:18px 20px}
+.skel__row{height:14px; border-radius:5px; background:linear-gradient(90deg,#EDF1F3 0%,#F6F8F9 50%,#EDF1F3 100%); background-size:200% 100%; animation:shimmer 1.3s linear infinite; margin-bottom:10px}
+.skel__row.w40{width:40%} .skel__row.w70{width:70%} .skel__row.w25{width:25%}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+
+/* ---------- advisor dialog ---------- */
+dialog{
+  width:min(560px, calc(100vw - 24px)); padding:0; border:1px solid var(--border); border-radius:var(--r-lg);
+  background:var(--surface); color:var(--text); box-shadow:0 30px 80px -24px rgba(18,33,46,.45);
+}
+dialog::backdrop{background:rgba(18,33,46,.42); backdrop-filter:blur(2px)}
+.dialog__head{display:flex; align-items:center; gap:10px; padding:16px 18px; border-bottom:1px solid var(--border)}
+.dialog__head h2{font-size:var(--fs-md); font-weight:600; flex:1}
+.dialog__body{padding:16px 18px; display:grid; gap:12px}
+.dialog__body p{font-size:var(--fs-sm); color:var(--muted)}
+.dialog__answer{
+  font-size:var(--fs-sm); line-height:1.6; background:var(--surface-2); border:1px solid var(--border);
+  border-radius:var(--r); padding:12px 14px; white-space:pre-wrap; max-height:300px; overflow:auto;
+}
+.dialog__answer.is-error{background:var(--danger-soft); border-color:var(--danger-border); color:var(--danger)}
+.dialog__foot{display:flex; justify-content:flex-end; gap:8px; padding:0 18px 18px}
+.typing{display:inline-flex; gap:4px; align-items:center}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s} .typing i:nth-child(3){animation-delay:.3s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+
+/* ---------- toast ---------- */
+.toast-region{display:grid; gap:8px; margin-bottom:16px}
+.toast{
+  display:flex; gap:9px; align-items:flex-start; background:var(--text); color:#fff; border-radius:var(--r);
+  padding:12px 14px; font-size:var(--fs-sm); box-shadow:var(--sh-2); animation:toastIn .22s var(--ease) both;
+}
+.toast svg{width:15px;height:15px;flex:none;margin-top:2px;color:#8FD3BF}
+.toast--error svg{color:#F3A7A1}
+@keyframes toastIn{from{opacity:0; transform:translateY(10px)}to{opacity:1; transform:none}}
+@media (max-width:700px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat:nth-child(3){border-left:0; border-top:1px solid var(--border)}
+  .stat:nth-child(4){border-top:1px solid var(--border)}
+  .job{padding:20px 0}
+  .job__top{gap:12px}
+  .job__deadline{text-align:left; margin-left:68px; margin-top:8px; min-width:0}
+  .score{width:56px}
+  .facts{margin-left:0; gap:12px 18px}
+  .job__foot, .job__summary{margin-left:0}
+  .job__title{font-size:19px}
+  .job__org{gap:6px}
+  .state-card{padding:32px 18px}
+  .filters{width:100%}
+  .filter{flex:1; padding:0 10px}
+  .intro{padding-bottom:22px; margin-bottom:24px}
+  .page{padding-top:24px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; scroll-behavior:auto !important}
+}
+@media (max-width:860px){
+  .wizard{grid-template-columns:1fr; gap:16px}
+  .rail{position:static; display:none}
+  .progress-mobile{display:block; margin-bottom:18px}
+  .progress-mobile__top{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:9px}
+  .progress-mobile__label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--accent)}
+  .progress-mobile__title{font-family:var(--font-display); font-size:15px; font-weight:600}
+  .progress-mobile__bars{display:grid; grid-template-columns:repeat(4,1fr); gap:4px}
+  .progress-mobile__bar{height:3px; border-radius:0; background:#E1E7ED}
+  .progress-mobile__bar.is-done{background:var(--accent)}
+  .progress-mobile__bar.is-current{background:var(--accent); opacity:.45}
+  .panel{padding:24px 18px 18px; min-height:0}
+  .summary__row{grid-template-columns:1fr; gap:3px}
+  .panel__foot{gap:10px}
+  .panel__foot .btn--primary{flex:1}
+}
+</style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
-  <!-- Top Nav -->
-  <header class="border-b border-slate-800 bg-slate-900/70 backdrop-blur sticky top-0 z-30">
-    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="h-9 w-9 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white shadow">G</div>
-        <div>
-          <h1 class="font-semibold text-base leading-tight">GovPulse AI</h1>
-          <p class="text-xs text-slate-400">Targeted Indian Gov, PSU &amp; Exam Finder</p>
-        </div>
-      </div>
-      <div id="nav-actions" class="hidden flex items-center gap-2">
-        <button onclick="refreshJobs()" id="btn-refresh"
-          class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
-          ↻ Scan Latest Jobs
-        </button>
-        <button onclick="openOnboarding(true)"
-          class="px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition">
-          Edit Profile
-        </button>
-      </div>
-    </div>
-  </header>
+<body>
+<a class="sr-only" href="#main">Skip to main content</a>
 
-  <main class="max-w-5xl mx-auto px-4 py-8">
-    <!-- Dynamic Onboarding Wizard -->
-    <section id="onboarding-section" class="max-w-2xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
-      <div class="mb-6">
-        <span class="inline-block px-2.5 py-1 text-xs font-medium rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 mb-3">
-          Smart Eligibility Setup
-        </span>
-        <h2 class="text-2xl font-bold text-white">Find Gov &amp; PSU jobs tailored to you</h2>
-        <p class="text-sm text-slate-400 mt-1">
-          Answer a few quick questions so we filter out irrelevant notifications and show only openings you actually qualify for.
-        </p>
-      </div>
-
-      <form id="profile-form" class="space-y-6" onsubmit="submitProfile(event)">
-        <!-- Step 1: Formal Info -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="sm:col-span-1">
-            <label class="block text-xs font-medium text-slate-300 mb-1.5">Your Name</label>
-            <input type="text" id="inp-name" required placeholder="e.g., Brijesh"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1.5">Age (Years)</label>
-            <input type="number" id="inp-age" required min="16" max="65" value="28"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1.5">Category (Age Relaxation)</label>
-            <select id="inp-category"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500">
-              <option value="General">General / UR</option>
-              <option value="OBC">OBC-NCL (+3 yrs)</option>
-              <option value="SC">SC (+5 yrs)</option>
-              <option value="ST">ST (+5 yrs)</option>
-              <option value="PwBD">PwBD (+10 yrs)</option>
-              <option value="Ex-Serviceman">Ex-Serviceman (+5 yrs)</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Step 2: Degree + Conditional Stream -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1.5">Highest Qualification</label>
-            <select id="inp-degree" onchange="handleDegreeChange()"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500">
-              <option value="BTech">B.Tech / B.E.</option>
-              <option value="MTech">M.Tech / M.E.</option>
-              <option value="Diploma">Engineering Diploma</option>
-              <option value="MCA">MCA / M.Sc (CS/IT)</option>
-              <option value="MBA">MBA / PGDM</option>
-              <option value="AnyGraduate">B.Sc / B.Com / B.A. (Graduate)</option>
-              <option value="12th">12th Pass</option>
-              <option value="10th">10th / ITI</option>
-              <option value="LLB">LLB (Law)</option>
-              <option value="MBBS">MBBS / Medical</option>
-            </select>
-          </div>
-
-          <div id="stream-wrapper">
-            <label id="stream-label" class="block text-xs font-medium text-slate-300 mb-1.5">Engineering Stream / Branch</label>
-            <select id="inp-stream"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500">
-              <!-- Populated dynamically by JS -->
-            </select>
-          </div>
-        </div>
-
-        <!-- Step 3: Experience + GATE (Conditional) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
-          <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1.5">Work Experience (Years)</label>
-            <input type="number" id="inp-exp" min="0" max="40" step="0.5" value="3"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500" />
-          </div>
-          <div id="gate-wrapper" class="flex items-center gap-2.5 pb-2.5">
-            <input type="checkbox" id="inp-gate" class="h-4 w-4 rounded border-slate-600 bg-slate-950 text-indigo-600" />
-            <label for="inp-gate" class="text-sm text-slate-300">I have a valid GATE score</label>
-          </div>
-        </div>
-
-        <!-- Step 4: Interest Chips -->
-        <div>
-          <label class="block text-xs font-medium text-slate-300 mb-2">Interested Sectors (Select one or more)</label>
-          <div id="interest-chips" class="flex flex-wrap gap-2">
-            <!-- Chips rendered by JS -->
-          </div>
-        </div>
-
-        <!-- Step 5: Optional Competitive Exam Awareness -->
-        <div class="p-4 rounded-xl bg-slate-950/80 border border-slate-800 flex items-start gap-3">
-          <input type="checkbox" id="inp-comp" checked class="mt-1 h-4 w-4 rounded border-slate-600 bg-slate-950 text-indigo-600" />
-          <div>
-            <label for="inp-comp" class="text-sm font-medium text-slate-200 cursor-pointer">
-              Also alert me about age-eligible Competitive Exams
-            </label>
-            <p class="text-xs text-slate-400 mt-0.5">
-              Include SSC CGL, CHSL, UPSC, State PCS, IBPS/SBI PO &amp; Clerk, and Police/Railway exams that match your age &amp; qualification.
-            </p>
-          </div>
-        </div>
-
-        <button type="submit"
-          class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm text-white shadow-lg shadow-indigo-600/25 transition">
-          Show My Matched Jobs →
-        </button>
-      </form>
-    </section>
-
-    <!-- Personalized Feed Section -->
-    <section id="feed-section" class="hidden space-y-6">
-      <!-- Profile Banner -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 class="text-lg font-bold text-white" id="banner-greeting">Welcome back</h2>
-          <p class="text-xs text-slate-400 mt-1" id="banner-summary"></p>
-        </div>
-        <div class="flex items-center gap-3 text-right">
-          <div class="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800">
-            <div class="text-lg font-bold text-indigo-400" id="stat-matched">0</div>
-            <div class="text-[11px] text-slate-400">Matched for You</div>
-          </div>
-          <div class="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800">
-            <div class="text-lg font-bold text-slate-300" id="stat-total">0</div>
-            <div class="text-[11px] text-slate-400">Total Active</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Search Filter -->
-      <div class="flex flex-col sm:flex-row gap-3">
-        <input type="text" id="feed-search" oninput="renderJobCards()" placeholder="Filter matched jobs by organization, skill, or role..."
-          class="flex-1 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm focus:outline-none focus:border-indigo-500" />
-      </div>
-
-      <!-- Jobs Grid -->
-      <div id="jobs-container" class="space-y-4"></div>
-    </section>
-  </main>
-
-  <!-- AI Advisor Modal -->
-  <div id="advisor-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
-      <div class="flex items-start justify-between gap-4 mb-4">
-        <div>
-          <span class="text-xs font-medium text-indigo-400">AI Eligibility Advisor</span>
-          <h3 id="advisor-job-title" class="text-base font-bold text-white mt-0.5"></h3>
-        </div>
-        <button onclick="closeAdvisor()" class="text-slate-400 hover:text-white text-lg">✕</button>
-      </div>
-      <div class="flex gap-2 mb-4">
-        <input type="text" id="advisor-question" value="Am I eligible for this post based on my profile, and what should I check?"
-          class="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500" />
-        <button onclick="askAdvisor()" id="advisor-send-btn"
-          class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-medium text-white">
-          Ask
-        </button>
-      </div>
-      <div id="advisor-answer" class="text-sm text-slate-300 bg-slate-950 border border-slate-800 rounded-xl p-4 min-h-[100px] whitespace-pre-line">
-        Click "Ask" to check your eligibility and key preparation notes.
-      </div>
+<header class="app-bar">
+  <div class="app-bar__in">
+    <a class="brand" href="/" aria-label="GovPulse AI — home">
+      <span class="brand__mark" aria-hidden="true">GP</span>
+      <span>
+        <span class="brand__name">GovPulse AI</span>
+        <span class="brand__tag">Central, state &amp; PSU posts</span>
+      </span>
+    </a>
+    <div class="app-bar__actions">
+      <button class="btn btn--ghost btn--sm" id="btn-scan" type="button" aria-label="Scan latest jobs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+        <span class="btn-label">Scan latest jobs</span>
+      </button>
+      <span class="avatar" id="bar-avatar" hidden aria-hidden="true"></span>
     </div>
   </div>
+</header>
 
-  <script>
-    const STREAM_OPTIONS = {
-      BTech: [
-        ["IT_CS", "IT / Computer Science / Software"],
-        ["ECE", "Electronics & Comm. (ECE)"],
-        ["Electrical", "Electrical Engineering"],
-        ["Mechanical", "Mechanical Engineering"],
-        ["Chemical", "Chemical Engineering"],
-        ["Civil", "Civil Engineering"],
-        ["All", "Other / Any Engineering"],
-      ],
-      MTech: [
-        ["IT_CS", "IT / Computer Science"],
-        ["ECE", "Electronics / VLSI / Comm."],
-        ["Electrical", "Electrical Engineering"],
-        ["Mechanical", "Mechanical Engineering"],
-        ["Chemical", "Chemical Engineering"],
-        ["Civil", "Civil Engineering"],
-        ["All", "Other Specialization"],
-      ],
-      Diploma: [
-        ["IT_CS", "IT / Computer Science"],
-        ["ECE", "Electronics Engineering"],
-        ["Electrical", "Electrical Engineering"],
-        ["Mechanical", "Mechanical Engineering"],
-        ["Chemical", "Chemical Engineering"],
-        ["Civil", "Civil Engineering"],
-        ["All", "Other Trade"],
-      ],
-      MCA: [["IT_CS", "Computer Applications / IT / CS"]],
-      MBA: [
-        ["HR", "Human Resources (HR)"],
-        ["Finance", "Finance / Banking"],
-        ["All", "Operations / General Management"],
-      ],
-      AnyGraduate: [["All", "General / Any Discipline"]],
-      "12th": [["All", "General (12th Pass)"]],
-      "10th": [["All", "General (10th / ITI)"]],
-      LLB: [["Legal", "Law / Legal"]],
-      MBBS: [["Medical", "Medical / Healthcare"]],
+<main class="page" id="main">
+
+  <section id="screen-wizard" aria-labelledby="intro-title">
+    <div class="intro">
+      <div class="intro__dateline"><span>Notice Gazette</span><span>Central · State · PSU · Autonomous</span></div>
+      <p class="eyebrow">Four clauses · no account · no OTP</p>
+      <h1 id="intro-title">Four short answers, then only the notices you are eligible for</h1>
+      <p class="lede">Your name and date of birth decide which age relaxation applies. Answers stay on this device until you ask us to match them, and you can edit any clause before the shortlist is built.</p>
+      <ul class="trust">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Answers stay on this device</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>One clause per screen</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Official notices only</li>
+      </ul>
+    </div>
+
+    <div id="resume-slot"></div>
+
+    <div class="wizard">
+      <aside class="rail" aria-label="Profile steps">
+        <p class="rail__label">The four clauses</p>
+        <ol id="rail-list">
+          <li class="rail__item" data-rail="0">
+            <button class="rail__btn" type="button" data-goto="0" aria-current="step">
+              <span class="rail__num" aria-hidden="true">1</span>
+              <span class="rail__text"><strong>Your name</strong><small>Name and date of birth</small></span>
+            </button>
+          </li>
+          <li class="rail__item" data-rail="1">
+            <button class="rail__btn" type="button" data-goto="1">
+              <span class="rail__num" aria-hidden="true">2</span>
+              <span class="rail__text"><strong>Age &amp; category</strong><small>Relaxation that applies to you</small></span>
+            </button>
+          </li>
+          <li class="rail__item" data-rail="2">
+            <button class="rail__btn" type="button" data-goto="2">
+              <span class="rail__num" aria-hidden="true">3</span>
+              <span class="rail__text"><strong>Qualification</strong><small>Degree, branch or specialisation</small></span>
+            </button>
+          </li>
+          <li class="rail__item" data-rail="3">
+            <button class="rail__btn" type="button" data-goto="3">
+              <span class="rail__num" aria-hidden="true">4</span>
+              <span class="rail__text"><strong>Experience &amp; alerts</strong><small>Sectors you want to hear about</small></span>
+            </button>
+          </li>
+        </ol>
+        <p class="rail__note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Used only to find matching posts. Never sold, never shown to employers.
+        </p>
+      </aside>
+
+      <form class="panel" id="wizard-form" novalidate autocomplete="on">
+        <div class="progress-mobile">
+          <div class="progress-mobile__top">
+            <span class="progress-mobile__label" id="pm-label">Clause 1 of 4</span>
+            <span class="progress-mobile__title" id="pm-title">About you</span>
+          </div>
+          <div class="progress-mobile__bars" aria-hidden="true">
+            <span class="progress-mobile__bar is-current"></span>
+            <span class="progress-mobile__bar"></span>
+            <span class="progress-mobile__bar"></span>
+            <span class="progress-mobile__bar"></span>
+          </div>
+        </div>
+
+        <div id="wizard-error" hidden></div>
+
+        <div class="step is-active" data-step="0">
+          <p class="eyebrow">Clause 1 of 4 · Your name</p>
+          <h2 class="step__title" tabindex="-1">What should we call you?</h2>
+          <p class="step__hint">Use the name exactly as printed on your degree certificate. It is only used to label your matcher profile.</p>
+
+          <div class="field">
+            <label class="field__label" for="f-name">Full name</label>
+            <input class="input" id="f-name" name="name" type="text" autocomplete="name" placeholder="e.g. Brijesh Yadav" maxlength="80" aria-describedby="help-name err-name" />
+            <span class="field__help" id="help-name">As printed on your certificate, in English.</span>
+            <p class="field__error" id="err-name" hidden></p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="f-dob">Date of birth</label>
+            <input class="input" id="f-dob" name="dob" type="date" aria-describedby="help-dob err-dob" />
+            <span class="field__help" id="help-dob">We calculate your age from this date, so relaxation is applied correctly.</span>
+            <p class="field__error" id="err-dob" hidden></p>
+            <div class="age-readout age-readout--muted" id="age-readout">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              <span id="age-readout-text">Enter your date of birth to see your age.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="step" data-step="1" hidden>
+          <p class="eyebrow">Clause 2 of 4 · Age &amp; category</p>
+          <h2 class="step__title" tabindex="-1">Which category do you apply under?</h2>
+          <p class="step__hint">Category decides the age relaxation. Pick the one on your certificate — you can change it before matching.</p>
+          <div class="chips chips--grid" id="cat-chips" role="radiogroup" aria-label="Category"></div>
+          <p class="field__error" id="err-category" hidden></p>
+          <div class="age-readout" id="relax-readout" style="margin-top:18px">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span id="relax-text">Pick a category to see the age limit you qualify for.</span>
+          </div>
+        </div>
+
+        <div class="step" data-step="2" hidden>
+          <p class="eyebrow">Clause 3 of 4 · Qualification</p>
+          <h2 class="step__title" tabindex="-1">What have you completed?</h2>
+          <p class="step__hint">Matching uses the highest qualification you already hold, not the one in progress.</p>
+          <div class="chips chips--grid" id="degree-chips" role="radiogroup" aria-label="Highest qualification"></div>
+          <p class="field__error" id="err-degree" hidden></p>
+          <div id="stream-block" hidden>
+            <p class="chips__legend" id="stream-legend">Your branch or specialisation</p>
+            <div class="chips" id="stream-chips" role="radiogroup" aria-labelledby="stream-legend"></div>
+            <p class="field__error" id="err-stream" hidden></p>
+          </div>
+        </div>
+
+        <div class="step" data-step="3" hidden>
+          <p class="eyebrow">Clause 4 of 4 · Experience &amp; alerts</p>
+          <h2 class="step__title" tabindex="-1">How much experience, and where should we look?</h2>
+          <p class="step__hint">Fresher-friendly posts are scored separately. Sector picks decide what actually reaches your feed.</p>
+
+          <p class="chips__legend" id="exp-legend">Work experience</p>
+          <div class="chips" id="exp-chips" role="radiogroup" aria-labelledby="exp-legend"></div>
+
+          <div id="gate-block" hidden style="margin-top:14px">
+            <label class="chip">
+              <input type="checkbox" id="f-gate" name="gate" />
+              <span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+              <span>I have a valid GATE score</span>
+            </label>
+          </div>
+
+          <p class="chips__legend">Sectors you want to hear about</p>
+          <div class="chips chips--grid" id="sector-chips" role="group" aria-label="Sectors"></div>
+          <p class="field__error" id="err-interests" hidden></p>
+
+          <p class="chips__legend">Exams &amp; alerts</p>
+          <label class="chip">
+            <input type="checkbox" id="f-competitive" name="competitive" checked />
+            <span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <span class="chip__body"><span>Include competitive exam posts</span><span class="chip__hint">SSC, UPSC, IBPS, state PSCs</span></span>
+          </label>
+
+          <div class="summary" id="summary" style="margin-top:22px" aria-live="polite">
+            <div class="summary__head">
+              <span class="summary__title">Your matcher profile</span>
+              <span class="pill pill--accent">Ready to match</span>
+            </div>
+            <dl class="summary__rows" id="summary-rows"></dl>
+          </div>
+        </div>
+
+        <div class="panel__foot">
+          <div class="panel__foot-left">
+            <button class="btn btn--ghost" id="btn-back" type="button" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+              Back
+            </button>
+            <button class="btn btn--quiet" id="btn-save" type="button">Save and finish later</button>
+          </div>
+          <button class="btn btn--primary" id="btn-next" type="submit">
+            <span id="btn-next-label">Continue to category</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section id="screen-feed" hidden aria-labelledby="feed-title">
+    <div class="feed-head">
+      <div>
+        <p class="eyebrow">Your shortlist · open notices only</p>
+        <h1 id="feed-title">Open to <span id="feed-name">you</span></h1>
+        <div class="profile-line" id="feed-pills"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn--ghost" id="btn-edit" type="button">Edit answers</button>
+        <button class="btn btn--primary" id="btn-rescan" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+          Scan latest jobs
+        </button>
+      </div>
+    </div>
+
+    <div class="stats" id="feed-stats">
+      <div class="stat"><div class="stat__n" id="stat-matched">0</div><div class="stat__l">Posts you qualify for</div></div>
+      <div class="stat"><div class="stat__n" id="stat-active">0</div><div class="stat__l">Active notices scanned</div></div>
+      <div class="stat"><div class="stat__n" id="stat-closing">0</div><div class="stat__l">Closing in 10 days</div></div>
+      <div class="stat"><div class="stat__n" id="stat-sectors">0</div><div class="stat__l">Sectors in your feed</div></div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <label class="sr-only" for="feed-search">Search your matched posts</label>
+        <input class="input" id="feed-search" type="search" placeholder="Search post, organisation or qualification" autocomplete="off" />
+      </div>
+      <div class="filters" id="feed-filters" role="group" aria-label="Filter by sector"></div>
+    </div>
+
+    <div id="feed-body" aria-live="polite"></div>
+  </section>
+</main>
+
+<dialog id="advisor" aria-labelledby="advisor-title">
+  <form method="dialog" style="margin:0">
+    <div class="dialog__head">
+      <h2 id="advisor-title">Ask about this post</h2>
+      <button class="btn btn--quiet btn--sm" id="advisor-close" value="close" aria-label="Close" type="submit">✕</button>
+    </div>
+  </form>
+  <div class="dialog__body">
+    <p id="advisor-context"></p>
+    <div class="field" style="margin:0">
+      <label class="field__label" for="advisor-q">Your question</label>
+      <input class="input" id="advisor-q" type="text" placeholder="Am I eligible with an OBC certificate?" autocomplete="off" />
+    </div>
+    <div id="advisor-answer" class="dialog__answer" hidden></div>
+  </div>
+  <div class="dialog__foot">
+    <button class="btn btn--ghost" id="advisor-cancel" type="button">Close</button>
+    <button class="btn btn--primary" id="advisor-ask" type="button">Ask the advisor</button>
+  </div>
+</dialog>
+
+<div class="toast-region" id="toasts" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var nf = new Intl.NumberFormat('en-IN');
+  var LS = { profile: 'govpulse.profile_id', dob: 'govpulse.dob', draft: 'govpulse.draft', payload: 'govpulse.profile' };
+
+  var ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  var ICON_CHECK_SM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  var ICON_ALERT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>';
+  var ICON_EXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
+
+  var CATEGORIES = [
+    { v: 'General', l: 'General', h: 'No relaxation' },
+    { v: 'OBC', l: 'OBC-NCL', h: '+3 years' },
+    { v: 'SC', l: 'SC', h: '+5 years' },
+    { v: 'ST', l: 'ST', h: '+5 years' },
+    { v: 'PwBD', l: 'PwBD', h: '+10 years' },
+    { v: 'Ex-Serviceman', l: 'Ex-serviceman', h: '+5 years' }
+  ];
+  var RELAX = { General: 0, OBC: 3, SC: 5, ST: 5, PwBD: 10, 'Ex-Serviceman': 5 };
+  var DEGREES = [
+    { v: '10th', l: '10th / Matric' },
+    { v: '12th', l: '12th / Intermediate' },
+    { v: 'ITI', l: 'ITI trade' },
+    { v: 'Diploma', l: 'Diploma / Polytechnic' },
+    { v: 'BTech', l: 'B.Tech / B.E.' },
+    { v: 'AnyGraduate', l: 'Any bachelor\u2019s degree' },
+    { v: 'MBA', l: 'MBA / PGDM' },
+    { v: 'MTech', l: 'M.Tech / M.E.' },
+    { v: 'MCA', l: 'MCA' },
+    { v: 'MSc', l: 'M.Sc' },
+    { v: 'LLB', l: 'LLB / Law' },
+    { v: 'MBBS', l: 'MBBS' },
+    { v: 'CA', l: 'CA / Chartered Accountant' }
+  ];
+  var STREAMS = {
+    BTech: ['IT_CS', 'ECE', 'Electrical', 'Mechanical', 'Chemical', 'Civil'],
+    MTech: ['IT_CS', 'ECE', 'Electrical', 'Mechanical', 'Chemical', 'Civil'],
+    MCA: ['IT_CS'],
+    MSc: ['IT_CS'],
+    MBA: ['HR', 'Finance'],
+    LLB: ['Legal'],
+    MBBS: ['Medical'],
+    CA: ['Finance']
+  };
+  var STREAM_LABELS = {
+    IT_CS: 'IT / Computer Science', ECE: 'Electronics & Communication', Electrical: 'Electrical',
+    Mechanical: 'Mechanical', Chemical: 'Chemical', Civil: 'Civil', HR: 'HR', Finance: 'Finance',
+    Legal: 'Legal', Medical: 'Medical', All: 'All branches'
+  };
+  var EXPERIENCE = [
+    { v: '0', l: 'Fresher', h: 'No experience yet' },
+    { v: '1', l: 'Up to 2 years', h: 'Entry level' },
+    { v: '3', l: '2\u20135 years', h: 'Mid level' },
+    { v: '7', l: '5\u201310 years', h: 'Senior' },
+    { v: '12', l: '10+ years', h: 'Experienced' }
+  ];
+  var SECTORS = [
+    { v: 'Central Gov', l: 'Central government', h: 'UPSC, SSC, ministries' },
+    { v: 'State Gov', l: 'State government', h: 'State PSCs, departments' },
+    { v: 'PSU', l: 'PSU', h: 'ONGC, NTPC, BHEL\u2026' },
+    { v: 'Semi-Gov', l: 'Semi-government', h: 'Boards, authorities' },
+    { v: 'Autonomous', l: 'Autonomous bodies', h: 'Institutes, research' },
+    { v: 'Bank/Regulator', l: 'Bank / regulator', h: 'RBI, SBI, IBPS, NABARD' }
+  ];
+  var DEGREE_LABELS = {};
+  DEGREES.forEach(function (d) { DEGREE_LABELS[d.v] = d.l; });
+  var CTA = ['Continue to category', 'Continue to qualification', 'Continue to experience', 'See my matches'];
+  var STEP_TITLES = ['Your name', 'Age & category', 'Qualification', 'Experience & alerts'];
+  var ALL_SECTORS = SECTORS.map(function (s) { return s.v; });
+
+  var S = {
+    step: 0, profile: null, data: null, jobs: [], filter: 'All', query: '',
+    editing: false, loading: false, error: null, scanning: false, advisorJob: null, needsResave: false
+  };
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function safeUrl(u) {
+    try {
+      var x = new URL(String(u), location.origin);
+      return (x.protocol === 'http:' || x.protocol === 'https:') ? x.href : '';
+    } catch (e) { return ''; }
+  }
+  function getRadio(name) {
+    var el = $('input[name="' + name + '"]:checked');
+    return el ? el.value : '';
+  }
+  function streamOptions(degree) {
+    var list = STREAMS[degree] || [];
+    return list.map(function (v) { return { v: v, l: STREAM_LABELS[v] || v }; });
+  }
+  function ageFromDob(v) {
+    if (!v) return null;
+    var m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    var d = new Date(+m[1], +m[2] - 1, +m[3]);
+    if (isNaN(d.getTime()) || d.getDate() !== +m[3]) return null;
+    var t = new Date();
+    var a = t.getFullYear() - d.getFullYear();
+    var mo = t.getMonth() - d.getMonth();
+    if (mo < 0 || (mo === 0 && t.getDate() < d.getDate())) a--;
+    return (a >= 0 && a < 120) ? a : null;
+  }
+  function parseDate(s) {
+    if (!s) return null;
+    var m = String(s).match(/(\d{4})-(\d{2})-(\d{2})/);
+    if (m) { var d = new Date(+m[1], +m[2] - 1, +m[3]); return isNaN(d.getTime()) ? null : d; }
+    var x = new Date(s);
+    return isNaN(x.getTime()) ? null : x;
+  }
+  function fmtDate(d) {
+    return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+  function daysUntil(d) {
+    var t = new Date(); t.setHours(0, 0, 0, 0);
+    var c = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    return Math.round((c - t) / 86400000);
+  }
+  function shortText(s, n) {
+    var t = String(s || '').replace(/\s+/g, ' ').trim();
+    if (t.length <= n) return t;
+    var cut = t.slice(0, n);
+    var sp = cut.lastIndexOf(' ');
+    return (sp > 40 ? cut.slice(0, sp) : cut) + '\u2026';
+  }
+  function initials(name) {
+    return String(name || '').trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ''; }).join('').toUpperCase() || 'GP';
+  }
+
+  function radioChips(host, name, options, selected) {
+    host.innerHTML = options.map(function (o) {
+      return '<label class="chip">' +
+        '<input type="radio" name="' + name + '" value="' + esc(o.v) + '"' + (o.v === selected ? ' checked' : '') + ' />' +
+        '<span class="tick" aria-hidden="true">' + ICON_CHECK + '</span>' +
+        '<span class="chip__body"><span>' + esc(o.l) + '</span>' +
+        (o.h ? '<span class="chip__hint">' + esc(o.h) + '</span>' : '') + '</span></label>';
+    }).join('');
+  }
+  function checkboxChips(host, name, options, selected) {
+    host.innerHTML = options.map(function (o) {
+      var on = selected.indexOf(o.v) !== -1;
+      return '<label class="chip chip--wide">' +
+        '<input type="checkbox" name="' + name + '" value="' + esc(o.v) + '"' + (on ? ' checked' : '') + ' />' +
+        '<span class="tick" aria-hidden="true">' + ICON_CHECK + '</span>' +
+        '<span class="chip__body"><span>' + esc(o.l) + '</span>' +
+        (o.h ? '<span class="chip__hint">' + esc(o.h) + '</span>' : '') + '</span></label>';
+    }).join('');
+  }
+
+  function readForm() {
+    var degree = getRadio('degree');
+    var opts = streamOptions(degree);
+    return {
+      name: $('#f-name').value.trim(),
+      dob: $('#f-dob').value,
+      category: getRadio('category') || 'General',
+      degree: degree,
+      stream: getRadio('stream') || (opts.length ? '' : 'All'),
+      experience: Number(getRadio('experience') || 0),
+      gate: $('#f-gate').checked,
+      interests: $$('input[name="interests"]:checked').map(function (i) { return i.value; }),
+      competitive: $('#f-competitive').checked
     };
+  }
 
-    const INTEREST_OPTIONS = [
-      "PSU",
-      "Central Gov",
-      "State Gov",
-      "Semi-Gov",
-      "Bank/Regulator",
-      "Police/Defence",
-      "Railway",
+  function payloadFor(f) {
+    return {
+      profile_id: S.profile && S.profile.profile_id ? S.profile.profile_id : null,
+      name: f.name,
+      age: ageFromDob(f.dob),
+      category: f.category,
+      degree: f.degree,
+      stream: f.stream || 'All',
+      experience_years: Number(f.experience) || 0,
+      has_gate_score: !!f.gate,
+      interests: f.interests,
+      include_competitive_exams: f.competitive !== false,
+      preferred_state: 'All India'
+    };
+  }
+
+  function draftIsComplete(f) {
+    if (!f) return false;
+    var age = ageFromDob(f.dob);
+    if (!f.name || f.name.length < 2 || age === null || age < 16 || age > 65) return false;
+    if (!f.category || !f.degree) return false;
+    if (streamOptions(f.degree).length && !f.stream) return false;
+    return !!(f.interests && f.interests.length);
+  }
+
+  function updateStreamChips() {
+    var degree = getRadio('degree');
+    var opts = streamOptions(degree);
+    var block = $('#stream-block');
+    var host = $('#stream-chips');
+    var prev = getRadio('stream');
+    if (!opts.length) {
+      block.hidden = true;
+      host.innerHTML = '';
+      return;
+    }
+    block.hidden = false;
+    var keep = opts.some(function (o) { return o.v === prev; }) ? prev : (opts.length === 1 ? opts[0].v : '');
+    radioChips(host, 'stream', opts, keep);
+    $('#stream-legend').textContent = opts.length === 1
+      ? 'Your specialisation'
+      : 'Your branch or specialisation';
+  }
+
+  function updateGate() {
+    var degree = getRadio('degree');
+    var needs = degree === 'BTech' || degree === 'MTech';
+    $('#gate-block').hidden = !needs;
+    if (!needs) $('#f-gate').checked = false;
+  }
+
+  function updateAgeReadout() {
+    var age = ageFromDob($('#f-dob').value);
+    var box = $('#age-readout');
+    var text = $('#age-readout-text');
+    if (age === null) {
+      box.classList.add('age-readout--muted');
+      text.textContent = $('#f-dob').value ? 'That date of birth looks invalid. Please check it.' : 'Enter your date of birth to see your age.';
+    } else {
+      box.classList.remove('age-readout--muted');
+      text.innerHTML = 'You are <strong>' + age + '</strong> years old <em>as on ' + esc(fmtDate(new Date())) + '</em>.';
+    }
+    updateRelaxReadout(age);
+  }
+
+  function updateRelaxReadout(age) {
+    var a = age === undefined ? ageFromDob($('#f-dob').value) : age;
+    var cat = getRadio('category') || 'General';
+    var relax = RELAX[cat] || 0;
+    var text = $('#relax-text');
+    if (a === null) {
+      text.textContent = 'Enter your date of birth to see the age limit you qualify for.';
+      return;
+    }
+    var floor = Math.max(16, a - relax);
+    var catLabel = cat === 'OBC' ? 'OBC-NCL' : cat;
+    text.innerHTML = 'At <strong>' + a + '</strong>, with ' + esc(catLabel) + ' relaxation (' + relax + ' years), ' +
+      'you qualify for posts whose maximum age is <strong>' + floor + ' or above</strong>.';
+  }
+
+  function summaryRows() {
+    var f = readForm();
+    var age = ageFromDob(f.dob);
+    var dob = f.dob ? fmtDate(parseDate(f.dob)) + (age === null ? '' : ' \u00b7 ' + age + ' yrs') : 'Not entered';
+    var cat = CATEGORIES.filter(function (c) { return c.v === f.category; })[0] || CATEGORIES[0];
+    var qual = f.degree ? (DEGREE_LABELS[f.degree] || f.degree) : 'Not chosen';
+    if (f.stream && f.degree && STREAMS[f.degree]) qual += ' \u00b7 ' + (STREAM_LABELS[f.stream] || f.stream);
+    var exp = EXPERIENCE.filter(function (e) { return Number(e.v) === f.experience; })[0] || EXPERIENCE[0];
+    var rows = [
+      ['Name', f.name || 'Not entered'],
+      ['Date of birth', dob],
+      ['Category', cat.l + (RELAX[cat.v] ? ' \u00b7 ' + RELAX[cat.v] + ' yrs relaxation' : ' \u00b7 no relaxation')],
+      ['Qualification', qual],
+      ['Experience', exp.l],
+      ['Sectors', f.interests.length ? f.interests.join(', ') : 'None selected'],
+      ['Exams', f.competitive ? 'Competitive exam posts included' : 'Only direct recruitment posts']
     ];
+    return rows;
+  }
 
-    let selectedInterests = new Set(["PSU", "Central Gov", "Bank/Regulator"]);
-    let currentProfile = null;
-    let matchedJobs = [];
-    let activeAdvisorJobId = null;
+  function renderSummary() {
+    var host = $('#summary-rows');
+    if (!host) return;
+    host.innerHTML = summaryRows().map(function (r) {
+      return '<div class="summary__row"><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>';
+    }).join('');
+  }
 
-    function renderInterestChips() {
-      const container = document.getElementById("interest-chips");
-      container.innerHTML = INTEREST_OPTIONS.map((item) => {
-        const active = selectedInterests.has(item);
-        return `<button type="button" onclick="toggleInterest('${item}')"
-          class="px-3.5 py-1.5 rounded-full text-xs font-medium border transition ${
-            active
-              ? "bg-indigo-600 text-white border-indigo-500 shadow-sm"
-              : "bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500"
-          }">${active ? "✓ " : ""}${item}</button>`;
-      }).join("");
+  var ERROR_HOSTS = {
+    name: 'err-name', dob: 'err-dob', category: 'err-category',
+    degree: 'err-degree', stream: 'err-stream', interests: 'err-interests'
+  };
+  var ERROR_INPUTS = { name: '#f-name', dob: '#f-dob' };
+
+  function clearErrors() {
+    Object.keys(ERROR_HOSTS).forEach(function (k) {
+      var el = $('#' + ERROR_HOSTS[k]);
+      if (el) { el.hidden = true; el.textContent = ''; el.removeAttribute('role'); }
+    });
+    Object.keys(ERROR_INPUTS).forEach(function (k) {
+      var el = $(ERROR_INPUTS[k]);
+      if (el) el.removeAttribute('aria-invalid');
+    });
+  }
+  function showError(field, msg) {
+    var el = $('#' + ERROR_HOSTS[field]);
+    if (!el) return;
+    el.setAttribute('role', 'alert');
+    el.innerHTML = ICON_ALERT + '<span>' + esc(msg) + '</span>';
+    el.hidden = false;
+    if (ERROR_INPUTS[field]) $(ERROR_INPUTS[field]).setAttribute('aria-invalid', 'true');
+  }
+
+  function errorFor(step) {
+    var f = readForm();
+    if (step === 0) {
+      if (f.name.length < 2) return { field: 'name', msg: 'Please enter your full name (at least 2 characters).' };
+      if (!f.dob) return { field: 'dob', msg: 'Enter your date of birth so we can apply age relaxation.' };
+      var age = ageFromDob(f.dob);
+      if (age === null) return { field: 'dob', msg: 'That date of birth is not valid. Check the day, month and year.' };
+      if (age < 16) return { field: 'dob', msg: 'You must be at least 16 years old to apply for these posts.' };
+      if (age > 65) return { field: 'dob', msg: 'Posts on this portal accept applications up to 65 years.' };
     }
-
-    function toggleInterest(item) {
-      if (selectedInterests.has(item)) {
-        if (selectedInterests.size > 1) selectedInterests.delete(item);
-      } else {
-        selectedInterests.add(item);
+    if (step === 1 && !getRadio('category')) {
+      return { field: 'category', msg: 'Choose the category you are applying under.' };
+    }
+    if (step === 2) {
+      if (!f.degree) return { field: 'degree', msg: 'Choose your highest completed qualification.' };
+      if (streamOptions(f.degree).length && !f.stream) {
+        return { field: 'stream', msg: 'Choose your branch so the right posts reach you.' };
       }
-      renderInterestChips();
     }
-
-    function handleDegreeChange() {
-      const deg = document.getElementById("inp-degree").value;
-      const streamSelect = document.getElementById("inp-stream");
-      const opts = STREAM_OPTIONS[deg] || [["All", "All Streams"]];
-      streamSelect.innerHTML = opts
-        .map(([val, label]) => `<option value="${val}">${label}</option>`)
-        .join("");
-
-      const isEng = ["BTech", "MTech", "Diploma"].includes(deg);
-      document.getElementById("gate-wrapper").classList.toggle("hidden", !isEng);
-      document.getElementById("stream-label").textContent = isEng
-        ? "Engineering Stream / Branch"
-        : "Specialization / Track";
+    if (step === 3 && f.interests.length === 0) {
+      return { field: 'interests', msg: 'Pick at least one sector, or all six to see everything.' };
     }
+    return null;
+  }
 
-    async function submitProfile(e) {
-      e.preventDefault();
-      const payload = {
-        profile_id: localStorage.getItem("govpulse_profile_id"),
-        name: document.getElementById("inp-name").value.trim(),
-        age: Number(document.getElementById("inp-age").value),
-        category: document.getElementById("inp-category").value,
-        degree: document.getElementById("inp-degree").value,
-        stream: document.getElementById("inp-stream").value,
-        experience_years: Number(document.getElementById("inp-exp").value),
-        has_gate_score: document.getElementById("inp-gate").checked,
-        interests: Array.from(selectedInterests),
-        include_competitive_exams: document.getElementById("inp-comp").checked,
-      };
+  function goToStep(i, focus) {
+    S.step = Math.max(0, Math.min(3, i));
+    $$('.step').forEach(function (el) {
+      var on = Number(el.dataset.step) === S.step;
+      el.hidden = !on;
+      el.classList.toggle('is-active', on);
+    });
+    $$('#rail-list .rail__item').forEach(function (li) {
+      var n = Number(li.dataset.rail);
+      li.classList.toggle('is-done', n < S.step);
+      var btn = $('.rail__btn', li);
+      if (n === S.step) btn.setAttribute('aria-current', 'step');
+      else btn.removeAttribute('aria-current');
+    });
+    $$('.progress-mobile__bar').forEach(function (bar, idx) {
+      bar.classList.toggle('is-done', idx < S.step);
+      bar.classList.toggle('is-current', idx === S.step);
+    });
+    $('#pm-label').textContent = 'Clause ' + (S.step + 1) + ' of 4';
+    $('#pm-title').textContent = STEP_TITLES[S.step];
+    $('#btn-next-label').textContent = CTA[S.step];
+    $('#btn-back').hidden = S.step === 0;
+    if (focus !== false) {
+      var h = $('.step:not([hidden]) .step__title');
+      if (h) h.focus({ preventScroll: true });
+      if (window.innerWidth < 861) {
+        var top = $('.panel').getBoundingClientRect().top + window.scrollY - 76;
+        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      }
+    }
+  }
 
-      const res = await fetch("/api/profile", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+  function saveDraft() {
+    try {
+      var f = readForm();
+      f.step = S.step;
+      f.savedAt = new Date().toISOString();
+      localStorage.setItem(LS.draft, JSON.stringify(f));
+    } catch (e) { /* private mode */ }
+  }
+  function clearDraft() {
+    try { localStorage.removeItem(LS.draft); } catch (e) { /* ignore */ }
+  }
+  function fillForm(f) {
+    if (!f) return;
+    $('#f-name').value = f.name || '';
+    $('#f-dob').value = f.dob || '';
+    radioChips($('#cat-chips'), 'category', CATEGORIES, f.category || 'General');
+    radioChips($('#degree-chips'), 'degree', DEGREES, f.degree || '');
+    updateStreamChips();
+    if (f.stream) {
+      var el = $('input[name="stream"][value="' + f.stream + '"]');
+      if (el) el.checked = true;
+    }
+    radioChips($('#exp-chips'), 'experience', EXPERIENCE, String(f.experience == null ? 0 : f.experience));
+    $('#f-gate').checked = !!f.gate;
+    $('#f-competitive').checked = f.competitive !== false;
+    var picks = f.interests && f.interests.length ? f.interests : ALL_SECTORS.slice();
+    $$('input[name="interests"]').forEach(function (i) { i.checked = picks.indexOf(i.value) !== -1; });
+    updateGate();
+    updateAgeReadout();
+    renderSummary();
+  }
+
+  function showResume(d) {
+    var slot = $('#resume-slot');
+    var step = Math.max(0, Math.min(3, Number(d.step) || 0));
+    slot.innerHTML = '<div class="banner banner--resume">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg>' +
+      '<div class="banner__body"><strong>Answers saved on this device</strong>' +
+      'Pick up at step ' + (step + 1) + ' \u00b7 ' + esc(STEP_TITLES[step]) + '.</div>' +
+      '<button class="btn btn--ghost btn--sm" type="button" data-act="resume">Resume</button>' +
+      '<button class="btn btn--quiet btn--sm" type="button" data-act="clear-draft">Start over</button></div>';
+  }
+
+  function showWizardError(message, retry) {
+    var host = $('#wizard-error');
+    if (!message) { host.hidden = true; host.innerHTML = ''; return; }
+    host.innerHTML = '<div class="banner"><span aria-hidden="true">' + ICON_ALERT + '</span>' +
+      '<div class="banner__body"><strong>We could not save your answers</strong>' + esc(message) + '</div>' +
+      (retry ? '<button class="btn btn--ghost btn--sm" type="button" data-act="retry-save">Try again</button>' : '') +
+      '</div>';
+    host.hidden = false;
+  }
+
+  function showWizard() {
+    $('#screen-feed').hidden = true;
+    $('#screen-wizard').hidden = false;
+    $('#resume-slot').innerHTML = '';
+    window.scrollTo({ top: 0 });
+  }
+
+  function startEdit() {
+    clearErrors();
+    showWizardError('');
+    S.editing = true;
+    if (S.profile) {
+      fillForm({
+        name: S.profile.name,
+        dob: localStorage.getItem(LS.dob) || '',
+        category: S.profile.category,
+        degree: S.profile.degree,
+        stream: S.profile.stream,
+        experience: S.profile.experience_years,
+        gate: S.profile.has_gate_score,
+        interests: S.profile.interests,
+        competitive: S.profile.include_competitive_exams
       });
-      if (!res.ok) {
-        alert("Failed to save profile.");
+    }
+    showWizard();
+    goToStep(0);
+  }
+
+  function pill(label) { return '<span class="pill">' + label + '</span>'; }
+
+  function profilePills(p) {
+    if (!p) return '';
+    var bits = [];
+    bits.push(pill('Age <strong>' + p.age + '</strong>'));
+    bits.push(pill(esc(p.category === 'OBC' ? 'OBC-NCL' : p.category)));
+    var qual = DEGREE_LABELS[p.degree] || p.degree;
+    if (p.stream && p.stream !== 'All' && STREAMS[p.degree]) qual += ' \u00b7 ' + (STREAM_LABELS[p.stream] || p.stream);
+    bits.push(pill(esc(qual)));
+    var exp = EXPERIENCE.filter(function (e) { return Number(e.v) === Number(p.experience_years); })[0];
+    bits.push(pill(exp ? exp.l : (p.experience_years + ' yrs experience')));
+    if (p.has_gate_score) bits.push('<span class="pill pill--accent">GATE</span>');
+    bits.push(pill(p.include_competitive_exams ? 'Exams included' : 'Direct posts only'));
+    return bits.join('');
+  }
+
+  function showFeed() {
+    $('#screen-wizard').hidden = true;
+    $('#screen-feed').hidden = false;
+    var p = S.profile;
+    if (!p) return;
+    var first = String(p.name || '').trim().split(/\s+/)[0] || 'aspirant';
+    $('#feed-name').textContent = first;
+    $('#feed-pills').innerHTML = profilePills(p);
+    var av = $('#bar-avatar');
+    av.textContent = initials(p.name);
+    av.hidden = false;
+    window.scrollTo({ top: 0 });
+  }
+
+  function deadlineInfo(raw) {
+    var d = parseDate(raw);
+    if (!d) return { label: raw ? 'See notice' : 'Not listed', sub: 'Date on the notice', cls: '', days: null };
+    var days = daysUntil(d);
+    var cls = days < 0 ? 'is-closed' : days <= 3 ? 'is-urgent' : days <= 10 ? 'is-soon' : '';
+    var sub = days < 0 ? 'Closed' : days === 0 ? 'Closes today' : days + ' day' + (days === 1 ? '' : 's') + ' left';
+    return { label: fmtDate(d), sub: sub, cls: cls, days: days };
+  }
+
+  function jobCard(j) {
+    var score = Math.min(100, Math.max(0, Number(j.match_score) || 0));
+    var dl = deadlineInfo(j.last_date);
+    var facts = [
+      ['Vacancies', j.total_vacancies],
+      ['Age limit', j.age_limit || (j.max_age_general ? 'Up to ' + j.max_age_general + ' yrs' : '')],
+      ['Pay', j.salary_or_pay_level],
+      ['Application fee', j.application_fee],
+      ['Qualification', j.qualification],
+      ['Selection', j.selection_process]
+    ].filter(function (row) { return row[1] && String(row[1]).trim(); });
+    var reasons = (j.match_reasons || []).slice(0, 4);
+    var verified = String(j.trust_level || '').toUpperCase() === 'VERIFIED';
+    var official = safeUrl(j.official_url);
+    var apply = safeUrl(j.apply_url);
+    var urgency = (dl.days !== null && dl.days >= 0 && dl.days <= 10)
+      ? '<span class="pill" style="margin-left:auto;background:var(--warn-soft);border-color:var(--warn-border);color:var(--warn)">Closing ' + (dl.days === 0 ? 'today' : 'in ' + dl.days + ' days') + '</span>'
+      : '';
+    return '<li class="job">' +
+      '<div class="job__top">' +
+        '<div class="score" style="--p:' + score + '" role="img" aria-label="Match score ' + score + ' out of 100"><b>' + score + '<i>match</i></b></div>' +
+        '<div class="job__id">' +
+          '<div class="job__org">' + esc(j.organization) +
+            ' <span class="tag">' + esc(j.org_type) + '</span>' +
+            ' <span class="tag ' + (verified ? 'tag--verified' : '') + '">' + (verified ? 'Verified notice' : 'Check official source') + '</span>' +
+          '</div>' +
+          '<h2 class="job__title">' + esc(j.post_title) + '</h2>' +
+          (j.summary ? '<p class="job__summary">' + esc(shortText(j.summary, 190)) + '</p>' : '') +
+        '</div>' +
+        '<div class="job__deadline ' + dl.cls + '"><strong>' + esc(dl.label) + '</strong>' + esc(dl.sub) + '</div>' +
+      '</div>' +
+      (reasons.length ? '<div class="job__reasons">' + reasons.map(function (r) {
+        return '<span class="reason">' + ICON_CHECK_SM + esc(r) + '</span>';
+      }).join('') + '</div>' : '') +
+      (facts.length ? '<dl class="facts">' + facts.map(function (f) {
+        return '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>';
+      }).join('') + '</dl>' : '') +
+      '<div class="job__foot">' +
+        (official ? '<a class="btn btn--primary btn--sm" href="' + esc(official) + '" target="_blank" rel="noopener noreferrer">Official notice ' + ICON_EXT + '</a>' : '') +
+        (apply && apply !== official ? '<a class="btn btn--ghost btn--sm" href="' + esc(apply) + '" target="_blank" rel="noopener noreferrer">Apply link</a>' : '') +
+        '<button class="btn btn--ghost btn--sm" type="button" data-act="ask" data-id="' + esc(j.id) + '" data-org="' + esc(j.organization) + '" data-title="' + esc(j.post_title) + '">Ask the advisor</button>' +
+        urgency +
+      '</div>' +
+    '</li>';
+  }
+
+  function renderStats() {
+    var closing = 0;
+    var sectors = {};
+    S.jobs.forEach(function (j) {
+      var d = parseDate(j.last_date);
+      if (d) { var n = daysUntil(d); if (n >= 0 && n <= 10) closing++; }
+      if (j.org_type) sectors[j.org_type] = 1;
+    });
+    $('#stat-matched').textContent = nf.format(S.jobs.length);
+    $('#stat-active').textContent = nf.format(S.data ? S.data.total_active_in_db : 0);
+    $('#stat-closing').textContent = nf.format(closing);
+    $('#stat-sectors').textContent = nf.format(Object.keys(sectors).length);
+    $('#stat-closing').parentElement.classList.toggle('stat--warn', closing > 0);
+  }
+
+  function renderFilters() {
+    var host = $('#feed-filters');
+    if (!S.jobs.length) { host.innerHTML = ''; return; }
+    var types = [];
+    S.jobs.forEach(function (j) {
+      if (j.org_type && types.indexOf(j.org_type) === -1) types.push(j.org_type);
+    });
+    if (S.filter !== 'All' && types.indexOf(S.filter) === -1) S.filter = 'All';
+    host.innerHTML = ['All'].concat(types).map(function (t) {
+      var count = t === 'All' ? S.jobs.length : S.jobs.filter(function (j) { return j.org_type === t; }).length;
+      return '<button class="filter" type="button" data-filter="' + esc(t) + '" aria-pressed="' + (S.filter === t) + '">' +
+        esc(t) + ' <span style="opacity:.6">' + count + '</span></button>';
+    }).join('');
+  }
+
+  function visibleJobs() {
+    return S.jobs.filter(function (j) {
+      if (S.filter !== 'All' && j.org_type !== S.filter) return false;
+      if (!S.query) return true;
+      var hay = [j.post_title, j.organization, j.qualification, j.summary, j.org_type, (j.domains || []).join(' ')].join(' ').toLowerCase();
+      return hay.indexOf(S.query) !== -1;
+    });
+  }
+
+  function stateCard(opts) {
+    return '<div class="state-card' + (opts.error ? ' state-card--error' : '') + '">' +
+      '<div class="state-card__icon' + (opts.error ? ' state-card__icon--danger' : '') + '">' + opts.icon + '</div>' +
+      '<h2>' + esc(opts.title) + '</h2>' +
+      '<p>' + esc(opts.body) + '</p>' +
+      '<div class="state-card__actions">' + opts.actions + '</div></div>';
+  }
+
+  function renderBody() {
+    var host = $('#feed-body');
+    if (S.loading) {
+      var sk = '';
+      for (var i = 0; i < 3; i++) {
+        sk += '<div class="skel"><div class="skel__row w25"></div><div class="skel__row w70"></div><div class="skel__row w40"></div><div class="skel__row w25" style="margin-bottom:0"></div></div>';
+      }
+      host.innerHTML = '<div class="jobs" aria-busy="true" aria-label="Loading your matches">' + sk + '</div>';
+      return;
+    }
+    if (S.error) {
+      host.innerHTML = stateCard({
+        error: true,
+        icon: ICON_ALERT,
+        title: S.needsResave ? 'Your saved profile needs to be sent again' : 'We could not load your matches',
+        body: S.error + ' Your answers are safe on this device.',
+        actions: (S.needsResave
+          ? '<button class="btn btn--primary" type="button" data-act="resave">Save my answers and show matches</button>'
+          : '<button class="btn btn--primary" type="button" data-act="retry">Try again</button>') +
+          '<button class="btn btn--ghost" type="button" data-act="edit">Review my answers</button>'
+      });
+      return;
+    }
+    var total = S.data ? Number(S.data.total_active_in_db) || 0 : 0;
+    if (total === 0) {
+      host.innerHTML = stateCard({
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18"/><path d="M3 12h18"/><path d="M3 17h12"/></svg>',
+        title: 'No notices scanned yet',
+        body: 'Your answers are saved, but the job database is empty. Scan the official RSS feeds to pull the latest central, state and PSU notices.',
+        actions: '<button class="btn btn--primary" type="button" data-act="scan">Scan latest jobs</button>' +
+          '<button class="btn btn--ghost" type="button" data-act="edit">Review my answers</button>'
+      });
+      return;
+    }
+    if (!S.jobs.length) {
+      host.innerHTML = stateCard({
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+        title: 'No open post matches these answers',
+        body: 'We checked ' + nf.format(total) + ' active notices. None fit your age, category, qualification and sector picks right now. Widening the sectors is the usual reason a shortlist fills up.',
+        actions: '<button class="btn btn--primary" type="button" data-act="widen">Include every sector</button>' +
+          '<button class="btn btn--ghost" type="button" data-act="edit">Review my answers</button>' +
+          '<button class="btn btn--ghost" type="button" data-act="scan">Scan for new notices</button>'
+      });
+      return;
+    }
+    var list = visibleJobs();
+    if (!list.length) {
+      host.innerHTML = stateCard({
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+        title: S.query ? 'Nothing matches that search' : 'Nothing in this sector yet',
+        body: S.query
+          ? 'No post in your matches contains \u201c' + S.query + '\u201d. Try a shorter word, or clear the search.'
+          : 'You have no matched posts in this sector. Show all sectors to see the rest of your matches.',
+        actions: '<button class="btn btn--primary" type="button" data-act="reset-filters">Show all matches</button>'
+      });
+      return;
+    }
+    var totalActive = S.data ? S.data.total_active_in_db : S.jobs.length;
+    host.innerHTML = '<div class="feed-count"><span>Your shortlist \u00b7 <strong>' + nf.format(list.length) + '</strong> of ' + nf.format(totalActive) + ' open notices</span><span>Sorted by match score</span></div>' +
+      '<ul class="jobs">' + list.map(jobCard).join('') + '</ul>' +
+      '<p class="save-note" style="margin-top:16px; justify-content:center">Every post links to its official notice. Confirm eligibility and dates there before applying.</p>';
+  }
+
+  function savedPayload() {
+    try { return JSON.parse(localStorage.getItem(LS.payload) || 'null'); } catch (e) { return null; }
+  }
+
+  function rememberPayload(payload) {
+    try { localStorage.setItem(LS.payload, JSON.stringify(payload)); } catch (e) { /* ignore */ }
+  }
+
+  async function postProfile(payload) {
+    var res = await fetch('/api/profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok) {
+      var detail = data.detail;
+      var msg = typeof detail === 'string' ? detail : Array.isArray(detail)
+        ? detail.map(function (d) { return d.msg || ''; }).join(', ')
+        : 'The server rejected the profile.';
+      throw new Error(msg || ('Request failed (' + res.status + ').'));
+    }
+    return data;
+  }
+
+  function draftPayload(d) {
+    return {
+      profile_id: null,
+      name: d.name,
+      age: ageFromDob(d.dob),
+      category: d.category,
+      degree: d.degree,
+      stream: d.stream || 'All',
+      experience_years: Number(d.experience) || 0,
+      has_gate_score: !!d.gate,
+      interests: d.interests,
+      include_competitive_exams: d.competitive !== false,
+      preferred_state: 'All India'
+    };
+  }
+
+  async function resaveProfile() {
+    var source = savedPayload();
+    if (!source) {
+      try { source = JSON.parse(localStorage.getItem(LS.draft) || 'null'); } catch (e) { source = null; }
+      if (source) source = draftPayload(source);
+    }
+    if (!source) { startEdit(); return; }
+    S.needsResave = false; S.error = null;
+    setBusy(true);
+    try {
+      var saved = await postProfile(Object.assign({}, source, { profile_id: null }));
+      S.profile = saved;
+      S.editing = false;
+      try { localStorage.setItem(LS.profile, saved.profile_id); } catch (e) { /* ignore */ }
+      rememberPayload(Object.assign({}, source, { profile_id: null }));
+      showFeed();
+      await loadMatches();
+    } catch (err) {
+      S.needsResave = true;
+      S.error = 'The server did not accept the saved answers: ' + String(err.message || err);
+      renderBody();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function widenSectors() {
+    $$('input[name="interests"]').forEach(function (i) { i.checked = true; });
+    S.editing = true;
+    await submitProfile();
+  }
+
+  async function restoreProfile() {
+    var payload = savedPayload();
+    if (!payload) return false;
+    try {
+      var data = await postProfile(Object.assign({}, payload, { profile_id: null }));
+      S.profile = data;
+      try { localStorage.setItem(LS.profile, data.profile_id); } catch (e) { /* ignore */ }
+      rememberPayload(Object.assign({}, payload, { profile_id: null }));
+      return true;
+    } catch (e) { return false; }
+  }
+
+  async function loadMatches(retried) {
+    if (!S.profile) return;
+    S.loading = true; S.error = null;
+    renderBody(); renderStats();
+    try {
+      var res = await fetch('/api/jobs/matched?profile_id=' + encodeURIComponent(S.profile.profile_id));
+      if (res.status === 404) {
+        if (!retried && await restoreProfile()) {
+          S.loading = false;
+          return loadMatches(true);
+        }
+        S.loading = false;
+        S.needsResave = true;
+        S.error = 'Your saved profile is no longer on the server, but your answers are still on this device.';
+        renderStats(); renderBody();
         return;
       }
-      currentProfile = await res.json();
-      localStorage.setItem("govpulse_profile_id", currentProfile.profile_id);
-      await loadMatchedFeed(currentProfile.profile_id);
+      if (!res.ok) throw new Error('The server answered with ' + res.status + '.');
+      var data = await res.json();
+      S.data = data;
+      S.jobs = data.jobs || [];
+      S.loading = false;
+      S.filter = 'All';
+      renderStats(); renderFilters(); renderBody();
+    } catch (err) {
+      S.loading = false;
+      S.error = 'We could not reach the server. Check your connection and try again.';
+      renderStats(); renderBody();
     }
+  }
 
-    async function loadMatchedFeed(profileId) {
-      const res = await fetch(`/api/jobs/matched?profile_id=${encodeURIComponent(profileId)}`);
-      if (!res.ok) {
-        openOnboarding(false);
-        return;
-      }
-      const data = await res.json();
-      currentProfile = data.profile;
-      matchedJobs = data.jobs;
-
-      document.getElementById("onboarding-section").classList.add("hidden");
-      document.getElementById("feed-section").classList.remove("hidden");
-      document.getElementById("nav-actions").classList.remove("hidden");
-
-      document.getElementById("banner-greeting").textContent = `Hi ${currentProfile.name}, here are your matched openings`;
-      document.getElementById("banner-summary").textContent =
-        `${currentProfile.degree} (${currentProfile.stream}) • ${currentProfile.experience_years} yrs exp • Age ${currentProfile.age} (${currentProfile.category}) • Sectors: ${currentProfile.interests.join(", ")}`;
-      document.getElementById("stat-matched").textContent = data.matched_count;
-      document.getElementById("stat-total").textContent = data.total_active_in_db;
-
-      renderJobCards();
+  function setBusy(on) {
+    var btn = $('#btn-next');
+    btn.disabled = on;
+    if (on) {
+      btn.innerHTML = '<span class="spin" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></svg></span> Saving your answers\u2026';
+    } else {
+      btn.innerHTML = '<span id="btn-next-label">' + esc(CTA[S.step]) + '</span>' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
     }
+  }
 
-    function renderJobCards() {
-      const q = (document.getElementById("feed-search").value || "").toLowerCase();
-      const filtered = matchedJobs.filter(
-        (j) =>
-          !q ||
-          j.organization.toLowerCase().includes(q) ||
-          j.post_title.toLowerCase().includes(q) ||
-          j.qualification.toLowerCase().includes(q) ||
-          j.summary.toLowerCase().includes(q)
-      );
-
-      const container = document.getElementById("jobs-container");
-      if (!filtered.length) {
-        container.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-slate-400">
-          No jobs matched your exact filters yet. Try expanding your Interest Chips, enabling Competitive Exams, or clicking "Scan Latest Jobs".
-        </div>`;
-        return;
-      }
-
-      container.innerHTML = filtered
-        .map((j) => {
-          const reasons = (j.match_reasons || [])
-            .map((r) => `<span class="px-2 py-0.5 rounded-md text-[11px] bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">✓ ${r}</span>`)
-            .join(" ");
-          const applyHref = j.apply_url || j.official_url;
-          return `<article class="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl p-5 transition shadow-lg">
-            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-              <div>
-                <div class="flex flex-wrap items-center gap-2 mb-1.5">
-                  <span class="px-2 py-0.5 text-[11px] font-semibold rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">${j.org_type}</span>
-                  <span class="text-xs text-slate-400">${j.organization}</span>
-                  ${j.advt_number ? `<span class="text-xs text-slate-500">• ${j.advt_number}</span>` : ""}
-                </div>
-                <h3 class="text-base font-bold text-white">${j.post_title}</h3>
-              </div>
-              <div class="shrink-0 text-right">
-                <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                  ${j.match_score}% Match
-                </span>
-                <div class="text-xs text-amber-300 mt-1 font-medium">Last Date: ${j.last_date}</div>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap gap-1.5 mt-3">${reasons}</div>
-
-            <p class="text-sm text-slate-300 mt-3 leading-relaxed">${j.summary}</p>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mt-4 text-xs bg-slate-950/70 border border-slate-800/80 rounded-xl p-3">
-              <div><span class="text-slate-500">Vacancies:</span> <span class="text-slate-200 font-medium">${j.total_vacancies}</span></div>
-              <div><span class="text-slate-500">Age:</span> <span class="text-slate-200 font-medium">${j.age_limit}</span></div>
-              <div><span class="text-slate-500">Pay:</span> <span class="text-slate-200 font-medium">${j.salary_or_pay_level}</span></div>
-              <div><span class="text-slate-500">Fee:</span> <span class="text-slate-200 font-medium">${j.application_fee || "As per notice"}</span></div>
-            </div>
-
-            <div class="mt-4 flex flex-wrap items-center gap-2.5">
-              <a href="${j.official_url}" target="_blank" rel="noopener"
-                class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-100 border border-slate-700 transition">
-                Official Notice ↗
-              </a>
-              <a href="${applyHref}" target="_blank" rel="noopener"
-                class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition">
-                Apply Portal ↗
-              </a>
-              <button onclick="openAdvisor(${j.id}, '${j.post_title.replace(/'/g, "\\'")}')"
-                class="px-3.5 py-2 rounded-xl bg-emerald-600/15 hover:bg-emerald-600/25 text-xs font-medium text-emerald-300 border border-emerald-500/30 transition ml-auto">
-                ✨ Ask AI Eligibility
-              </button>
-            </div>
-          </article>`;
-        })
-        .join("");
+  async function submitProfile() {
+    clearErrors();
+    showWizardError('');
+    for (var i = 0; i < 4; i++) {
+      var err = errorFor(i);
+      if (err) { goToStep(i); showError(err.field, err.msg); return; }
     }
-
-    function openOnboarding(prefill) {
-      document.getElementById("feed-section").classList.add("hidden");
-      document.getElementById("onboarding-section").classList.remove("hidden");
-      if (prefill && currentProfile) {
-        document.getElementById("inp-name").value = currentProfile.name;
-        document.getElementById("inp-age").value = currentProfile.age;
-        document.getElementById("inp-category").value = currentProfile.category;
-        document.getElementById("inp-degree").value = currentProfile.degree;
-        handleDegreeChange();
-        document.getElementById("inp-stream").value = currentProfile.stream;
-        document.getElementById("inp-exp").value = currentProfile.experience_years;
-        document.getElementById("inp-gate").checked = currentProfile.has_gate_score;
-        document.getElementById("inp-comp").checked = currentProfile.include_competitive_exams;
-        selectedInterests = new Set(currentProfile.interests);
-        renderInterestChips();
-      }
-    }
-
-    async function refreshJobs() {
-      const btn = document.getElementById("btn-refresh");
-      btn.disabled = true;
-      btn.textContent = "Scanning...";
+    var f = readForm();
+    var payload = payloadFor(f);
+    setBusy(true);
+    try {
+      var saved = await postProfile(payload);
+      S.profile = saved;
+      S.editing = false;
       try {
-        await fetch("/api/discover", { method: "POST" });
-        if (currentProfile) await loadMatchedFeed(currentProfile.profile_id);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "↻ Scan Latest Jobs";
+        localStorage.setItem(LS.profile, saved.profile_id);
+        localStorage.setItem(LS.dob, f.dob);
+        localStorage.setItem(LS.draft, JSON.stringify(Object.assign({}, f, { step: 3, savedAt: new Date().toISOString() })));
+      } catch (e) { /* ignore */ }
+      rememberPayload(Object.assign({}, payload, { profile_id: null }));
+      $('#resume-slot').innerHTML = '';
+      toast('Profile saved. Matching it against the active notices\u2026');
+      showFeed();
+      await loadMatches();
+    } catch (error) {
+      showWizardError(String(error.message || error), true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function onNext() {
+    var err = errorFor(S.step);
+    if (err) { showError(err.field, err.msg); return; }
+    if (S.step < 3) { goToStep(S.step + 1); return; }
+    submitProfile();
+  }
+
+  function toast(message, kind) {
+    var host = $('#toasts');
+    var el = document.createElement('div');
+    el.className = 'toast' + (kind === 'error' ? ' toast--error' : '');
+    el.innerHTML = (kind === 'error' ? ICON_ALERT : ICON_CHECK_SM) + '<span>' + esc(message) + '</span>';
+    host.appendChild(el);
+    setTimeout(function () {
+      el.style.transition = 'opacity .2s ease, transform .2s ease';
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(6px)';
+      setTimeout(function () { el.remove(); }, 220);
+    }, 4600);
+  }
+
+  function setScan(on) {
+    S.scanning = on;
+    [$('#btn-scan'), $('#btn-rescan')].forEach(function (btn) {
+      if (!btn) return;
+      btn.disabled = on;
+      if (on) {
+        if (!btn.dataset.label) btn.dataset.label = btn.innerHTML;
+        btn.innerHTML = '<span class="spin" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></svg></span> <span class="btn-label">Scanning\u2026</span>';
+      } else if (btn.dataset.label) {
+        btn.innerHTML = btn.dataset.label;
       }
+    });
+  }
+
+  async function scanJobs() {
+    if (S.scanning) return;
+    setScan(true);
+    toast('Scanning official feeds. This can take up to a minute.');
+    try {
+      var res = await fetch('/api/discover', { method: 'POST' });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok) {
+        var d = data.detail;
+        throw new Error(typeof d === 'string' ? d : 'The scan failed on the server.');
+      }
+      toast(data.message || 'Scan finished.');
+      if (S.profile) await loadMatches();
+    } catch (err) {
+      toast(String(err.message || err) + ' Check the API key and network, then try again.', 'error');
+    } finally {
+      setScan(false);
+    }
+  }
+
+  function openAdvisor(id, org, title) {
+    S.advisorJob = { id: id, org: org, title: title };
+    $('#advisor-context').textContent = org + ' \u2014 ' + title;
+    $('#advisor-q').value = '';
+    var box = $('#advisor-answer');
+    box.hidden = true; box.textContent = ''; box.classList.remove('is-error');
+    var dlg = $('#advisor');
+    if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+    setTimeout(function () { $('#advisor-q').focus(); }, 40);
+  }
+
+  async function askAdvisor() {
+    if (!S.advisorJob) return;
+    var q = $('#advisor-q').value.trim();
+    if (!q) {
+      $('#advisor-q').setAttribute('aria-invalid', 'true');
+      $('#advisor-q').focus();
+      toast('Type a question first.', 'error');
+      return;
+    }
+    $('#advisor-q').removeAttribute('aria-invalid');
+    var btn = $('#advisor-ask');
+    var box = $('#advisor-answer');
+    btn.disabled = true;
+    box.hidden = false;
+    box.classList.remove('is-error');
+    box.innerHTML = '<span class="typing" role="status" aria-label="The advisor is thinking"><i></i><i></i><i></i></span>';
+    try {
+      var res = await fetch('/api/jobs/' + encodeURIComponent(S.advisorJob.id) + '/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profile_id: S.profile ? S.profile.profile_id : null, question: q })
+      });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok) {
+        var d = data.detail;
+        throw new Error(typeof d === 'string' ? d : 'The advisor is unavailable right now.');
+      }
+      box.textContent = data.answer || 'No answer came back. Try rephrasing the question.';
+    } catch (err) {
+      box.classList.add('is-error');
+      box.textContent = String(err.message || err) + ' You can still check the official notice above.';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function resetForm() {
+    $('#f-name').value = '';
+    $('#f-dob').value = '';
+    radioChips($('#cat-chips'), 'category', CATEGORIES, 'General');
+    radioChips($('#degree-chips'), 'degree', DEGREES, '');
+    updateStreamChips();
+    radioChips($('#exp-chips'), 'experience', EXPERIENCE, '0');
+    $('#f-gate').checked = false;
+    $('#f-competitive').checked = true;
+    $$('input[name="interests"]').forEach(function (i) {
+      i.checked = ALL_SECTORS.indexOf(i.value) !== -1;
+    });
+    updateGate(); updateAgeReadout(); renderSummary(); clearErrors();
+  }
+
+  function retrySave() { submitProfile(); }
+
+  function bind() {
+    $('#wizard-form').addEventListener('submit', function (e) { e.preventDefault(); onNext(); });
+    $('#btn-back').addEventListener('click', function () { clearErrors(); goToStep(S.step - 1); });
+    $('#btn-save').addEventListener('click', async function () {
+      saveDraft();
+      $('#resume-slot').innerHTML = '';
+      var unfinished = errorFor(0) || errorFor(1) || errorFor(2) || errorFor(3);
+      if (unfinished) {
+        toast('Saved on this device. This step is unfinished \u2014 pick it up any time.');
+        return;
+      }
+      await submitProfile();
+    });
+    $('#rail-list').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-goto]');
+      if (!btn) return;
+      clearErrors();
+      goToStep(Number(btn.dataset.goto));
+    });
+    $('#wizard-form').addEventListener('change', function (e) {
+      var t = e.target;
+      if (t.name === 'degree') { updateGate(); updateStreamChips(); }
+      clearErrors();
+      updateAgeReadout();
+      renderSummary();
+      saveDraft();
+    });
+    $('#wizard-form').addEventListener('input', function () {
+      clearErrors();
+      updateAgeReadout();
+      renderSummary();
+      saveDraft();
+    });
+    $('#btn-edit').addEventListener('click', startEdit);
+    $('#btn-scan').addEventListener('click', scanJobs);
+    $('#btn-rescan').addEventListener('click', scanJobs);
+    $('#feed-search').addEventListener('input', function (e) {
+      S.query = e.target.value.trim().toLowerCase();
+      renderBody();
+    });
+    $('#feed-filters').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-filter]');
+      if (!btn) return;
+      S.filter = btn.dataset.filter;
+      renderFilters();
+      renderBody();
+    });
+    $('#advisor-ask').addEventListener('click', askAdvisor);
+    $('#advisor-q').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); askAdvisor(); }
+    });
+    $('#advisor-cancel').addEventListener('click', function () { $('#advisor').close(); });
+
+    document.addEventListener('click', function (e) {
+      var el = e.target.closest('[data-act]');
+      if (!el) return;
+      var act = el.dataset.act;
+      if (act === 'ask') openAdvisor(el.dataset.id, el.dataset.org, el.dataset.title);
+      else if (act === 'retry') loadMatches();
+      else if (act === 'scan') scanJobs();
+      else if (act === 'edit') startEdit();
+      else if (act === 'retry-save') retrySave();
+      else if (act === 'resave') resaveProfile();
+      else if (act === 'widen') widenSectors();
+      else if (act === 'reset-filters') {
+        S.query = ''; S.filter = 'All'; $('#feed-search').value = '';
+        renderFilters(); renderBody();
+      } else if (act === 'resume') {
+        var d = null;
+        try { d = JSON.parse(localStorage.getItem(LS.draft) || 'null'); } catch (err) { d = null; }
+        $('#resume-slot').innerHTML = '';
+        goToStep(d ? Number(d.step) || 0 : 0);
+      } else if (act === 'clear-draft') {
+        clearDraft();
+        $('#resume-slot').innerHTML = '';
+        resetForm();
+        goToStep(0, false);
+        toast('Starting fresh. Nothing was saved from the last visit.');
+      }
+    });
+  }
+
+  async function boot() {
+    radioChips($('#cat-chips'), 'category', CATEGORIES, 'General');
+    radioChips($('#degree-chips'), 'degree', DEGREES, '');
+    radioChips($('#exp-chips'), 'experience', EXPERIENCE, '0');
+    checkboxChips($('#sector-chips'), 'interests', SECTORS, ALL_SECTORS.slice());
+    updateStreamChips(); updateGate(); updateAgeReadout(); renderSummary(); bind();
+
+    var draft = null;
+    try { draft = JSON.parse(localStorage.getItem(LS.draft) || 'null'); } catch (e) { draft = null; }
+    var pid = null;
+    try { pid = localStorage.getItem(LS.profile); } catch (e) { pid = null; }
+
+    if (draft && (draft.name || draft.dob || (Number(draft.step) || 0) > 0)) {
+      fillForm(draft);
+      showResume(draft);
+    }
+    if (pid) {
+      var res = null;
+      try { res = await fetch('/api/profile/' + encodeURIComponent(pid)); } catch (e) { res = null; }
+      if (res && res.ok) {
+        S.profile = await res.json();
+        showFeed();
+        await loadMatches();
+        return;
+      }
+      if (await restoreProfile()) {
+        showFeed();
+        await loadMatches(true);
+        return;
+      }
+      var cached = savedPayload();
+      if (cached) {
+        S.profile = Object.assign({ profile_id: pid }, cached);
+        S.error = 'We could not reach the server. Check your connection and try again.';
+        showFeed();
+        renderStats(); renderBody();
+        return;
+      }
+      try { localStorage.removeItem(LS.profile); } catch (e) { /* ignore */ }
     }
 
-    function openAdvisor(jobId, title) {
-      activeAdvisorJobId = jobId;
-      document.getElementById("advisor-job-title").textContent = title;
-      document.getElementById("advisor-answer").textContent = 'Click "Ask" to check your eligibility and key preparation notes.';
-      document.getElementById("advisor-modal").classList.remove("hidden");
-    }
-
-    function closeAdvisor() {
-      document.getElementById("advisor-modal").classList.add("hidden");
-    }
-
-    async function askAdvisor() {
-      if (!activeAdvisorJobId) return;
-      const btn = document.getElementById("advisor-send-btn");
-      const box = document.getElementById("advisor-answer");
-      btn.disabled = true;
-      box.textContent = "Analyzing job notification against your profile...";
+    if (!pid && draft && draftIsComplete(draft)) {
       try {
-        const res = await fetch(`/api/jobs/${activeAdvisorJobId}/ask`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            profile_id: currentProfile ? currentProfile.profile_id : null,
-            question: document.getElementById("advisor-question").value,
-          }),
-        });
-        const data = await res.json();
-        box.textContent = res.ok ? data.answer : (data.detail || "Error contacting AI Advisor.");
-      } finally {
-        btn.disabled = false;
+        var made = await postProfile(draftPayload(draft));
+        S.profile = made;
+        try { localStorage.setItem(LS.profile, made.profile_id); } catch (e) { /* ignore */ }
+        rememberPayload(draftPayload(draft));
+        $('#resume-slot').innerHTML = '';
+        showFeed();
+        await loadMatches();
+        return;
+      } catch (e) {
+        showWizardError('Your answers are still here, but the server could not save them just now. Review and continue.', true);
       }
     }
+    goToStep(draft ? Math.min(3, Number(draft.step) || 0) : 0, false);
+  }
 
-    // Boot
-    handleDegreeChange();
-    renderInterestChips();
-    const savedId = localStorage.getItem("govpulse_profile_id");
-    if (savedId) {
-      loadMatchedFeed(savedId);
-    }
-  </script>
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+
+
 </body>
 </html>

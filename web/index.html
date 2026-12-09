@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="theme-color" content="#F5F6F8" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231D4ED8'/%3E%3Cg fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 52h40'/%3E%3Cpath d='M17 52V27l15-11 15 11v25'/%3E%3Cpath d='M26 52V38h12v14'/%3E%3C/g%3E%3C/svg%3E" />
 <meta name="description" content="GovPulse AI matches your age, category, qualification and branch against central, state, PSU and semi-government notices — and counts down the last date on every notice you save." />
 <title>GovPulse AI — Government, PSU and semi-gov posts you qualify for</title>
 <link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin />
@@ -324,12 +325,19 @@ svg{display:block}
 .card__orgmeta{font-size:11px;color:var(--faint);margin-top:3px;font-weight:500;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mono{
-  width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none;
+  position:relative;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none;
   font-size:13px;font-weight:750;letter-spacing:-.02em;background:var(--accent-soft);color:var(--accent-ink);
   border:1px solid rgba(29,78,216,.1);overflow:hidden;
 }
 .mono--logo{background:#fff;border-color:var(--border)}
-.mono img{width:26px;height:26px;object-fit:contain;border-radius:5px;display:block}
+.mono__txt{position:relative;z-index:0;line-height:1}
+/* The monogram sits underneath and stays visible until a real logo decodes,
+   so a slow or missing image never leaves a blank tile. */
+.mono img{
+  position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:contain;padding:7px;
+  border-radius:inherit;background:#fff;opacity:0;transition:opacity .18s ease;
+}
+.mono img.is-loaded{opacity:1}
 .mono--b{background:#EEF6F0;color:#25603E;border-color:#DCEBE1}
 .mono--c{background:#FBF2E8;color:#7C4A12;border-color:#F1E2CE}
 .mono--d{background:#F1EEF9;color:#4C3A78;border-color:#E4DEF2}
@@ -1038,7 +1046,15 @@ h1,h2,h3{text-wrap:balance}
   function initials(name) {
     return String(name || '').trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ''; }).join('').toUpperCase() || 'GP';
   }
-  function monogram(org, logoUrl) {
+  function logoDomainFromUrl(u) {
+    try {
+      var x = new URL(String(u), location.origin);
+      return (x.searchParams.get('domain') || '').trim().toLowerCase();
+    } catch (e) { return ''; }
+  }
+  /* Try the cached server logo, the site's own favicon, then two public
+     favicon services before leaving the monogram in place. */
+  function monogram(org, logoUrl, domain) {
     var name = String(org || 'Government');
     var m = name.match(/\(([^)]+)\)\s*$/);
     var base = (m ? m[1] : name).replace(/[^A-Za-z ]/g, ' ').trim();
@@ -1048,13 +1064,41 @@ h1,h2,h3{text-wrap:balance}
     for (var i = 0; i < name.length; i++) hue = (hue * 31 + name.charCodeAt(i)) % 4;
     var fallbackCls = 'mono mono--' + ['a', 'b', 'c', 'd'][hue];
     var cleanLogo = safeUrl(logoUrl);
-    if (cleanLogo) {
-      return '<span class="mono mono--logo" aria-hidden="true">' +
-        '<img src="' + esc(cleanLogo) + '" alt="" loading="lazy" onerror="var p=this.parentNode;p.className=\'' + fallbackCls + '\';p.textContent=\'' + esc(txt) + '\'" />' +
-      '</span>';
+    var host = String(domain || logoDomainFromUrl(cleanLogo) || '').trim().toLowerCase();
+    if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(host)) host = '';
+    var chain = [];
+    if (cleanLogo) chain.push(cleanLogo);
+    if (host) {
+      chain.push('https://' + host + '/favicon.ico');
+      chain.push('https://unavatar.io/' + encodeURIComponent(host) + '?fallback=false');
+      chain.push('https://icon.horse/icon/' + encodeURIComponent(host));
     }
-    return '<span class="' + fallbackCls + '" aria-hidden="true">' + esc(txt) + '</span>';
+    var seen = {};
+    chain = chain.filter(function (u) {
+      if (!u || seen[u]) return false;
+      seen[u] = 1;
+      return true;
+    });
+    if (!chain.length) return '<span class="' + fallbackCls + '" aria-hidden="true">' + esc(txt) + '</span>';
+    var first = chain.shift();
+    return '<span class="' + fallbackCls + '" aria-hidden="true">' +
+      '<span class="mono__txt">' + esc(txt) + '</span>' +
+      '<img src="' + esc(first) + '" data-rest="' + esc(chain.join('|')) + '" alt="" loading="lazy" ' +
+        'onload="this.classList.add(\'is-loaded\')" ' +
+        'onerror="window.__gpLogoStep && window.__gpLogoStep(this)" />' +
+    '</span>';
   }
+  window.__gpLogoStep = function (img) {
+    var rest = img.getAttribute('data-rest') || '';
+    if (rest) {
+      var cut = rest.indexOf('|');
+      var next = cut === -1 ? rest : rest.slice(0, cut);
+      img.setAttribute('data-rest', cut === -1 ? '' : rest.slice(cut + 1));
+      img.src = next;
+    } else if (img.parentNode) {
+      img.parentNode.removeChild(img);
+    }
+  };
   var flashTimer = null;
   function toast(message, kind) {
     S.flash = { msg: message, kind: kind === 'error' ? 'error' : 'ok' };
@@ -1582,7 +1626,7 @@ h1,h2,h3{text-wrap:balance}
     var link = safeUrl(j.apply_url || j.official_url);
     var vac = String(j.total_vacancies || '').match(/\d+/) ? String(j.total_vacancies).replace(/[^\d]/g, '') : '';
     return '<article class="card" data-card="' + esc(j.id) + '">' +
-      '<div class="card__top">' + monogram(j.organization, j.logo_url) +
+      '<div class="card__top">' + monogram(j.organization, j.logo_url, j.logo_domain) +
         '<div class="card__org"><p class="card__orgname">' + esc(j.organization) + '</p>' +
         '<p class="card__orgmeta">' + esc(j.org_type || 'Government') + (j.role_level ? ' \u00b7 ' + esc(j.role_level) : '') + '</p></div>' +
         saveBtn(j) +
@@ -1809,7 +1853,7 @@ h1,h2,h3{text-wrap:balance}
         '</div>';
     }
     return '<div class="sheet__grip" aria-hidden="true"></div>' +
-      '<div class="sheet__top">' + monogram(j.organization, j.logo_url) +
+      '<div class="sheet__top">' + monogram(j.organization, j.logo_url, j.logo_domain) +
         '<div class="sheet__org"><strong>' + esc(j.organization) + '</strong><span>' + esc(j.org_type || 'Government') + (j.role_level ? ' \u00b7 ' + esc(j.role_level) : '') + '</span></div>' +
         '<button type="button" class="icon-btn" data-act="close-sheet" aria-label="Close the notice details">' + ICON_CLOSE + '</button>' +
       '</div>' +

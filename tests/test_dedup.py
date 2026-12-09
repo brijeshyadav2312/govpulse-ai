@@ -3,6 +3,7 @@
 from datetime import date
 from pathlib import Path
 
+import src.verifier as verifier
 from src.db import JobRepository, parse_deadline
 from src.models import JobOpening
 from src.rss_fetcher import extract_clean_article
@@ -242,3 +243,25 @@ def test_resolve_logo_url() -> None:
         == "https://www.google.com/s2/favicons?domain=ibpsreg.ibps.in&sz=128"
     )
     assert resolve_logo_url("https://www.indgovtjobs.in/2026/12/a.html") == ""
+
+
+def test_discover_direct_logo_uses_first_working_provider(monkeypatch) -> None:
+    calls: list[str] = []
+
+    def fake_reachable(url: str, timeout: float) -> bool:
+        calls.append(url)
+        return "unavatar" in url
+
+    monkeypatch.setattr(verifier, "_logo_reachable", fake_reachable)
+    result = verifier.discover_direct_logo("example.gov.in")
+    assert result == "https://unavatar.io/example.gov.in?fallback=false"
+    assert len(calls) == 3
+
+
+def test_discover_direct_logo_rejects_invalid_domain(monkeypatch) -> None:
+    def fail(url: str, timeout: float) -> bool:  # pragma: no cover - must not run
+        raise AssertionError("providers should not be called for an invalid domain")
+
+    monkeypatch.setattr(verifier, "_logo_reachable", fail)
+    assert verifier.discover_direct_logo("not a domain") == ""
+    assert verifier.discover_direct_logo("") == ""

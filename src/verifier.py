@@ -127,28 +127,59 @@ def resolve_logo_url(
     return f"https://www.google.com/s2/favicons?domain={host}&sz=128"
 
 
-def discover_direct_logo(domain: str, timeout: float = 5.0) -> str:
-    """Return a working Google favicon URL for a validated public domain.
+_LOGO_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/126 Safari/537.36"
+    )
+}
 
-    The backend deliberately does not fetch the organisation's homepage. That
-    keeps the public ``/api/logo`` endpoint from becoming an SSRF/open-redirect
-    gadget; the UI already has a monogram fallback.
+
+def _logo_candidates(domain: str) -> list[str]:
+    """Public favicon services, in preference order."""
+    return [
+        f"https://www.google.com/s2/favicons?domain={domain}&sz=128",
+        f"https://unavatar.io/{domain}?fallback=false",
+        f"https://icon.horse/icon/{domain}",
+    ]
+
+
+def _logo_reachable(url: str, timeout: float) -> bool:
+    """Confirm a candidate responds with a decodable image, without downloading it."""
+    try:
+        with httpx.stream(
+            "GET", url, follow_redirects=True, timeout=timeout, headers=_LOGO_HEADERS
+        ) as response:
+            ctype = response.headers.get("content-type", "").split(";")[0].strip().lower()
+            return response.status_code == 200 and ctype.startswith("image/")
+    except Exception:
+        return False
+
+
+def discover_direct_logo(domain: str, timeout: float = 4.0) -> str:
+    """Return a working public logo URL for a validated domain, or ``''``.
+
+    Only third-party favicon services are contacted. The organisation's own
+    homepage is never fetched here, so the public ``/api/logo`` endpoint cannot
+    be turned into an SSRF gadget. The browser also tries the site's own
+    ``/favicon.ico`` directly as a fallback, and the UI keeps a monogram
+    underneath in case every source fails.
     """
     clean = str(domain or "").strip().lower()
     if not is_valid_domain(clean):
         return ""
-    favicon = f"https://www.google.com/s2/favicons?domain={clean}&sz=128"
-    try:
-        response = httpx.head(
-            favicon,
-            follow_redirects=True,
-            timeout=timeout,
-            headers={"User-Agent": "Mozilla/5.0 (compatible; GovJobLogo/1.0)"},
-        )
-        if response.status_code == 200:
-            return favicon
-    except Exception:
-        pass
+    candidates = _logo_candidates(clean)
+    reachable: dict[str, bool] = {}
+    with ThreadPoolExecutor(max_workers=len(candidates)) as pool:
+        futures = {pool.submit(_logo_reachable, url, timeout): url for url in candidates}
+        for future, url in futures.items():
+            try:
+                reachable[url] = bool(future.result())
+            except Exception:
+                reachable[url] = False
+    for url in candidates:
+        if reachable.get(url):
+            return url
     return ""
 
 

@@ -43,6 +43,10 @@ _DISCOVER_LOCK = threading.Lock()
 _LAST_DISCOVER_AT = 0.0
 _DISCOVER_COOLDOWN = float(os.getenv("DISCOVER_COOLDOWN_SECONDS", "300"))
 
+_LOGO_MISS_LOCK = threading.Lock()
+_LOGO_MISS_AT: dict[str, float] = {}
+_LOGO_MISS_TTL = float(os.getenv("LOGO_MISS_TTL_SECONDS", str(6 * 60 * 60)))
+
 
 def _load_seed_if_empty(repo: JobRepository) -> int:
     if len(repo.get_all_active_jobs()) > 0 or not SEED_PATH.exists():
@@ -173,6 +177,7 @@ def api_matched_jobs(profile_id: str) -> dict:
             item.get("apply_url", ""),
         )
         item["logo_url"] = f"/api/logo?domain={domain}" if domain else ""
+        item["logo_domain"] = domain
     return {
         "profile": profile.model_dump(),
         "total_active_in_db": len(active_jobs),
@@ -190,9 +195,21 @@ def api_org_logo(domain: str):
         raise HTTPException(status_code=400, detail="Invalid domain")
     repo = get_repo()
     cached = repo.get_cached_logo(clean)
-    if cached is None:
-        cached = discover_direct_logo(clean)
-        repo.save_cached_logo(clean, cached)
+    if not cached:
+        # An empty cache row used to mean "never retry". Re-probe occasionally
+        # so a provider outage or a newly discovered org can recover.
+        now = time.monotonic()
+        with _LOGO_MISS_LOCK:
+            last_miss = _LOGO_MISS_AT.get(clean)
+        if last_miss is None or now - last_miss > _LOGO_MISS_TTL:
+            cached = discover_direct_logo(clean)
+            if cached:
+                repo.save_cached_logo(clean, cached)
+                with _LOGO_MISS_LOCK:
+                    _LOGO_MISS_AT.pop(clean, None)
+            else:
+                with _LOGO_MISS_LOCK:
+                    _LOGO_MISS_AT[clean] = now
     if not cached:
         raise HTTPException(status_code=404, detail="Logo not found")
     return RedirectResponse(url=cached, status_code=302)

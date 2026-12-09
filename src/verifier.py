@@ -70,6 +70,18 @@ def _extract_host(url: str) -> str:
         return ""
 
 
+def resolve_logo_url(official_url: str, apply_url: str = "") -> str:
+    """Return a fast favicon/logo URL for the hiring organization's domain, or ''."""
+    for candidate in (apply_url, official_url):
+        host = _extract_host(candidate)
+        if not host:
+            continue
+        if any(bad in host for bad in UNTRUSTED_HOSTS):
+            continue
+        return f"https://www.google.com/s2/favicons?domain={host}&sz=128"
+    return ""
+
+
 def is_trusted_official_domain(url: str) -> bool:
     """Check if a URL belongs to an official government, PSU, bank, or exam domain."""
     host = _extract_host(url)

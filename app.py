@@ -17,7 +17,7 @@ from src.gemini_engine import GeminiJobEngine
 from src.matcher import explain_jobs_for_profile, match_jobs_for_profile
 from src.models import UserProfile
 from src.rss_fetcher import RawFeedItem, fetch_page_text, fetch_rss_items
-from src.verifier import verify_batch_concurrently
+from src.verifier import resolve_logo_url, verify_batch_concurrently
 
 load_dotenv()
 
@@ -75,6 +75,10 @@ def api_matched_jobs(profile_id: str) -> dict:
 
     active_jobs = repo.get_all_active_jobs()
     eligible, blocked = explain_jobs_for_profile(profile, active_jobs)
+    for item in eligible + blocked:
+        item["logo_url"] = resolve_logo_url(
+            item.get("official_url", ""), item.get("apply_url", "")
+        )
     return {
         "profile": profile.model_dump(),
         "total_active_in_db": len(active_jobs),

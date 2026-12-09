@@ -222,8 +222,10 @@ svg{display:block}
 .mono{
   width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none;
   font-size:13px;font-weight:750;letter-spacing:-.02em;background:var(--accent-soft);color:var(--accent-ink);
-  border:1px solid rgba(29,78,216,.1);
+  border:1px solid rgba(29,78,216,.1);overflow:hidden;
 }
+.mono--logo{background:#fff;border-color:var(--border)}
+.mono img{width:26px;height:26px;object-fit:contain;border-radius:5px;display:block}
 .mono--b{background:#EEF6F0;color:#25603E;border-color:#DCEBE1}
 .mono--c{background:#FBF2E8;color:#7C4A12;border-color:#F1E2CE}
 .mono--d{background:#F1EEF9;color:#4C3A78;border-color:#E4DEF2}
@@ -860,15 +862,22 @@ svg{display:block}
   function initials(name) {
     return String(name || '').trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ''; }).join('').toUpperCase() || 'GP';
   }
-  function monogram(org) {
+  function monogram(org, logoUrl) {
     var name = String(org || 'Government');
     var m = name.match(/\(([^)]+)\)\s*$/);
     var base = (m ? m[1] : name).replace(/[^A-Za-z ]/g, ' ').trim();
     var words = base.split(/\s+/).filter(Boolean);
-    var txt = words.length > 1 ? (words[0][0] + words[1][0]) : (words[0] || 'G').slice(0, 2);
+    var txt = (words.length > 1 ? (words[0][0] + words[1][0]) : (words[0] || 'G').slice(0, 2)).toUpperCase();
     var hue = 0;
     for (var i = 0; i < name.length; i++) hue = (hue * 31 + name.charCodeAt(i)) % 4;
-    return '<span class="mono mono--' + ['a', 'b', 'c', 'd'][hue] + '" aria-hidden="true">' + esc(txt.toUpperCase()) + '</span>';
+    var fallbackCls = 'mono mono--' + ['a', 'b', 'c', 'd'][hue];
+    var cleanLogo = safeUrl(logoUrl);
+    if (cleanLogo) {
+      return '<span class="mono mono--logo" aria-hidden="true">' +
+        '<img src="' + esc(cleanLogo) + '" alt="" loading="lazy" onerror="var p=this.parentNode;p.className=\'' + fallbackCls + '\';p.textContent=\'' + esc(txt) + '\'" />' +
+      '</span>';
+    }
+    return '<span class="' + fallbackCls + '" aria-hidden="true">' + esc(txt) + '</span>';
   }
   var flashTimer = null;
   function toast(message, kind) {
@@ -1360,7 +1369,7 @@ svg{display:block}
     var link = safeUrl(j.apply_url || j.official_url);
     var vac = String(j.total_vacancies || '').match(/\d+/) ? String(j.total_vacancies).replace(/[^\d]/g, '') : '';
     return '<article class="card" data-card="' + esc(j.id) + '">' +
-      '<div class="card__top">' + monogram(j.organization) +
+      '<div class="card__top">' + monogram(j.organization, j.logo_url) +
         '<div class="card__org"><p class="card__orgname">' + esc(j.organization) + '</p>' +
         '<p class="card__orgmeta">' + esc(j.org_type || 'Government') + (j.role_level ? ' \u00b7 ' + esc(j.role_level) : '') + '</p></div>' +
         saveBtn(j) +
@@ -1574,7 +1583,7 @@ svg{display:block}
         '</div>';
     }
     return '<div class="sheet__grip" aria-hidden="true"></div>' +
-      '<div class="sheet__top">' + monogram(j.organization) +
+      '<div class="sheet__top">' + monogram(j.organization, j.logo_url) +
         '<div class="sheet__org"><strong>' + esc(j.organization) + '</strong><span>' + esc(j.org_type || 'Government') + (j.role_level ? ' \u00b7 ' + esc(j.role_level) : '') + '</span></div>' +
         '<button type="button" class="icon-btn" data-act="close-sheet" aria-label="Close the notice details">' + ICON_CLOSE + '</button>' +
       '</div>' +

@@ -7,7 +7,7 @@ from src.db import JobRepository
 from src.formatter import format_whatsapp_post
 from src.models import JobOpening
 from src.rss_fetcher import extract_clean_article
-from src.verifier import is_trusted_official_domain
+from src.verifier import is_trusted_official_domain, resolve_logo_url
 
 
 def _sample_job(**overrides) -> JobOpening:
@@ -140,3 +140,11 @@ def test_antibot_and_ad_stripping() -> None:
     assert "https://ongcindia.com/notice.pdf" in cleaned
     assert "Buy Course" not in cleaned
     assert "Subscribe Now" not in cleaned
+
+
+def test_resolve_logo_url() -> None:
+    assert (
+        resolve_logo_url("https://drive.google.com/file/123", "https://ibpsreg.ibps.in/apply")
+        == "https://www.google.com/s2/favicons?domain=ibpsreg.ibps.in&sz=128"
+    )
+    assert resolve_logo_url("https://www.indgovtjobs.in/2026/12/a.html") == ""

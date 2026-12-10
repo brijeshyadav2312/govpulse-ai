@@ -609,13 +609,22 @@ svg{display:block}
 .fact-grid div{background:var(--surface);padding:10px 12px;min-width:0}
 .fact-grid dt{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--faint);font-weight:650}
 .fact-grid dd{font-size:var(--fs-sm);font-weight:600;margin-top:2px;line-height:1.4;overflow-wrap:anywhere}
-.verdict{margin-top:var(--sp-4);border-radius:var(--r-sm);padding:var(--sp-3) var(--sp-4);border:1px solid}
+.verdict{margin-top:var(--sp-4);border-radius:var(--r-lg);padding:14px 16px;border:1px solid}
 .verdict--ok{background:var(--ok-soft);border-color:#CBE6D6;color:#0B5C3B}
 .verdict--no{background:var(--warn-soft);border-color:#F0E2C8;color:#6E4300}
-.verdict strong{font-size:var(--fs-sm);display:flex;align-items:center;gap:6px}
-.verdict strong svg{width:15px;height:15px;flex:none}
-.verdict ul{margin:6px 0 0;padding-left:18px;font-size:var(--fs-xs);line-height:1.6}
-.verdict p{font-size:var(--fs-xs);margin-top:4px}
+.verdict strong{font-size:var(--fs-sm);font-weight:700;display:flex;align-items:center;gap:7px}
+.verdict strong svg{width:16px;height:16px;flex:none}
+.verdict__tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.verdict__tag{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 10px;
+  border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:600;line-height:1.35;
+  background:rgba(255,255,255,.78);border:1px solid rgba(11,92,59,.16);color:#0B5C3B;
+}
+.verdict__tag svg{width:12px;height:12px;flex:none}
+.verdict__tag--warn{background:rgba(255,255,255,.65);border-color:rgba(110,67,0,.18);color:#6E4300}
+html[data-theme="dark"] .verdict__tag{background:rgba(16,185,129,.16);border-color:rgba(94,214,168,.28);color:#A9E8CD}
+html[data-theme="dark"] .verdict__tag--warn{background:rgba(244,197,102,.14);border-color:rgba(244,197,102,.28);color:#F3D79A}
+.verdict p{font-size:var(--fs-xs);margin-top:6px;line-height:1.5}
 .sheet__sub{font-size:var(--fs-sm);font-weight:700;margin-top:var(--sp-5)}
 .sheet__text{font-size:var(--fs-sm);color:var(--text-2);line-height:1.65;margin-top:6px;overflow-wrap:anywhere}
 .sheet__source{font-size:11px;color:var(--faint);line-height:1.5;margin-top:var(--sp-4)}
@@ -1709,14 +1718,29 @@ h1,h2,h3{text-wrap:balance}
       '" data-act="save" data-id="' + esc(j.id) + '" aria-pressed="' + on + '" aria-label="' +
       (on ? 'Remove from saved: ' : 'Save this notice: ') + esc(j.post_title) + '">' + ICON_BOOKMARK + '</button>';
   }
+  function formatReason(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return '';
+    s = s.replace(/\bIT_CS\b/g, 'IT & CS')
+         .replace(/\bAnyGraduate\b/g, 'Any Graduate')
+         .replace(/^Matches (.+) stream$/i, '$1 branch')
+         .replace(/^Open to freshers & experienced$/i, 'Freshers & experienced')
+         .replace(/^Age (\d+) <= (\d+)$/i, 'Age $1 (Max $2)')
+         .replace(/^Fits ([\d.]+) yr exp$/i, '$1+ yrs experience');
+    if (/^(PSU|Central Gov|State Gov|Semi-Gov|Autonomous|Bank\/Regulator)$/.test(s)) {
+      s = s + ' sector';
+    }
+    return s;
+  }
   function signalHtml(j) {
     if (j.eligible === false || j.blocked_by) {
       return '<span class="signal signal--no">' + ICON_LOCK + '<span>' + esc(short(j.blocked_by || 'Not eligible for this post', 64)) + '</span></span>';
     }
     var reason = (j.match_reasons || []).filter(function (r) { return r !== 'Closing soon'; })[0];
+    var cleanReason = reason ? formatReason(reason) : '';
     var unknown = (j.unknowns || [])[0];
     return '<span class="signal signal--ok">' + ICON_CHECK + '<span>Eligible</span></span>' +
-      (reason ? '<span class="signal signal--soft"><span>' + esc(short(reason, 44)) + '</span></span>' : '') +
+      (cleanReason ? '<span class="signal signal--soft"><span>' + esc(short(cleanReason, 44)) + '</span></span>' : '') +
       (unknown ? '<span class="signal signal--soft" title="' + esc((j.unknowns || []).join(' ')) + '"><span>Verify on notice</span></span>' : '');
   }
   var TRUST_META = {
@@ -2022,9 +2046,11 @@ h1,h2,h3{text-wrap:balance}
       var checks = j.unknowns || [];
       verdict = '<div class="verdict verdict--ok"><strong>' + ICON_CHECK + 'You are eligible</strong>' +
         (reasons.length || checks.length
-          ? '<ul>' + reasons.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') +
-            checks.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>'
-          : '<p>Passes every rule we could check against your profile.</p>') +
+          ? '<div class="verdict__tags">' +
+            reasons.map(function (r) { return '<span class="verdict__tag">' + ICON_CHECK + esc(formatReason(r)) + '</span>'; }).join('') +
+            checks.map(function (r) { return '<span class="verdict__tag verdict__tag--warn">' + esc(r) + '</span>'; }).join('') +
+            '</div>'
+          : '<p>Meets all eligibility criteria for your profile.</p>') +
         '</div>';
     }
     return '<div class="sheet__grip" aria-hidden="true"></div>' +

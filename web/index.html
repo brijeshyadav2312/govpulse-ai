@@ -2047,7 +2047,7 @@ h1,h2,h3{text-wrap:balance}
       verdict = '<div class="verdict verdict--ok"><strong>' + ICON_CHECK + 'You are eligible</strong>' +
         (reasons.length || checks.length
           ? '<div class="verdict__tags">' +
-            reasons.map(function (r) { return '<span class="verdict__tag">' + ICON_CHECK + esc(formatReason(r)) + '</span>'; }).join('') +
+            reasons.map(function (r) { return '<span class="verdict__tag">' + esc(formatReason(r)) + '</span>'; }).join('') +
             checks.map(function (r) { return '<span class="verdict__tag verdict__tag--warn">' + esc(r) + '</span>'; }).join('') +
             '</div>'
           : '<p>Meets all eligibility criteria for your profile.</p>') +

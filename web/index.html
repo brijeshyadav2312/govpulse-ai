@@ -277,6 +277,7 @@ svg{display:block}
 
 /* rotate + spinner */
 .spin{display:inline-flex;animation:spin .8s linear infinite}
+.is-spinning svg{animation:spin .75s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
@@ -2270,18 +2271,49 @@ h1,h2,h3{text-wrap:balance}
     else toast('Reminders on. The countdown stays in Saved.');
     reminderCheck();
   }
+  function syncScanButtons() {
+    $$('[data-act="scan"]').forEach(function (btn) {
+      btn.disabled = Boolean(S.scanning);
+      btn.classList.toggle('is-spinning', Boolean(S.scanning));
+      if (!btn.classList.contains('icon-btn')) {
+        var svg = btn.querySelector('svg');
+        var svgHtml = svg ? svg.outerHTML : ICON_REFRESH;
+        btn.innerHTML = svgHtml + (S.scanning ? ' Scanning\u2026' : ' Scan latest notices');
+      }
+    });
+  }
   async function scanJobs() {
     if (S.scanning) return;
     S.scanning = true;
-    toast('Scanning the official feeds. This can take up to a minute.');
+    syncScanButtons();
+    toast('Scanning official feeds for new openings\u2026');
     try {
-      await api('/api/discover', { method: 'POST' });
-      toast('Scan finished. Refreshing your shortlist.');
+      var res = await api('/api/discover', { method: 'POST' });
       await loadMatches({ force: true });
+      var added = res && typeof res.inserted === 'number' ? res.inserted : 0;
+      toast(added > 0
+        ? 'Found ' + added + ' new job' + (added === 1 ? '' : 's') + '. Shortlist updated.'
+        : 'Feeds checked. Your shortlist is up to date.');
     } catch (e) {
-      toast('The scan failed. ' + (e.message || 'Check that the API is running, then try again.'), 'error');
+      toast('Scan failed. ' + (e.message || 'Check that the server is running and try again.'), 'error');
     } finally {
       S.scanning = false;
+      syncScanButtons();
+    }
+  }
+  async function refreshShortlist() {
+    $$('[data-act="retry"]').forEach(function (btn) {
+      btn.disabled = true;
+      btn.classList.add('is-spinning');
+    });
+    try {
+      await loadMatches({ force: true });
+      toast('Shortlist refreshed.');
+    } finally {
+      $$('[data-act="retry"]').forEach(function (btn) {
+        btn.disabled = false;
+        btn.classList.remove('is-spinning');
+      });
     }
   }
   async function widenSectors() {
@@ -2305,7 +2337,7 @@ h1,h2,h3{text-wrap:balance}
       case 'detail': openDetail(ds.id); break;
       case 'save': toggleSaved(ds.id); break;
       case 'close-sheet': closeSheet(); break;
-      case 'retry': loadMatches({ force: true }); break;
+      case 'retry': refreshShortlist(); break;
       case 'edit': showOnboarding(true); break;
       case 'widen': widenSectors(); break;
       case 'clear-filters': S.query = ''; S.filter = 'All'; renderMatches(); break;

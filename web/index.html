@@ -679,6 +679,32 @@ h1,h2,h3{text-wrap:balance}
   .btn{padding:0 12px}
   .card__actions .btn{padding:0 10px}
 }
+/* Standard native-like mobile/touch behavior: no hover lift, stuck hover states, or click bounce. */
+@media (max-width:1023px), (hover:none), (pointer:coarse){
+  *{-webkit-tap-highlight-color:transparent}
+  .card,.card:hover,html[data-theme="dark"] .card:hover{
+    transform:none !important;transition:none !important;
+    box-shadow:var(--shadow-1) !important;border-color:var(--border) !important;
+  }
+  .btn,.btn:active,.btn--primary:hover,.btn--ghost:hover,.btn--quiet:hover,
+  .icon-btn,.icon-btn:hover,.chip,.chip:hover,.chip-opt,.chip-opt:hover,
+  .savebtn,.savebtn:hover,.tabbar__item,.tabbar__item:hover{
+    transform:none !important;transition:none !important;
+  }
+  .btn--primary:hover{background:var(--accent-solid)}
+  .btn--ghost:hover{background:var(--surface);border-color:var(--border-strong)}
+  .btn--quiet:hover{background:transparent;color:var(--muted)}
+  .icon-btn:hover{background:transparent;border-color:transparent;color:var(--text-2)}
+  .chip:hover{border-color:var(--border)}
+  .chip.is-on:hover{border-color:var(--text)}
+  html[data-theme="dark"] .chip.is-on:hover{border-color:var(--accent)}
+  .chip-opt:hover{border-color:var(--border)}
+  .savebtn:hover{border-color:var(--border);color:var(--muted)}
+  .savebtn.is-on:hover{border-color:var(--accent-solid);color:#fff}
+  .tabbar__item:hover{color:var(--muted)}
+  .tabbar__item.is-active:hover{color:var(--accent)}
+  a:hover{text-decoration:none}
+}
 </style>
 </head>
 <body>

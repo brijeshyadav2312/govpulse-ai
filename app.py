@@ -16,12 +16,17 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 from config.categories import DEFAULT_RSS_FEEDS
+from config.upcoming_calendar import get_upcoming_for_profile
+from src.alerts import format_digest_text, send_email_alert, send_telegram_alert
+from src.assistant import ask_openai_compatible_assistant
 from src.db import JobRepository
 from src.gemini_engine import GeminiJobEngine
 from src.matcher import explain_jobs_for_profile
 from src.models import JobOpening, UserProfile
+from src.official_portals import fetch_official_portal_items
 from src.rss_fetcher import enrich_with_page_text, fetch_rss_items
 from src.verifier import (
     discover_direct_logo,
@@ -37,6 +42,7 @@ logger = logging.getLogger(__name__)
 
 DB_PATH = os.getenv("JOBSEARCH_DB_PATH", "data/jobs.db")
 WEB_DIR = Path(__file__).parent / "web"
+DIST_DIR = Path(__file__).parent / "frontend" / "dist"
 SEED_PATH = Path(__file__).parent / "data" / "seed_jobs.json"
 
 _REPO_CACHE: dict[str, JobRepository] = {}
@@ -194,6 +200,8 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="GovPulse AI — Targeted Gov & PSU Job Search", lifespan=lifespan)
 app.mount("/fonts", StaticFiles(directory=WEB_DIR / "fonts"), name="fonts")
+if (DIST_DIR / "assets").exists():
+    app.mount("/assets", StaticFiles(directory=DIST_DIR / "assets"), name="assets")
 
 
 def get_repo() -> JobRepository:
@@ -209,6 +217,9 @@ def get_repo() -> JobRepository:
 @app.get("/")
 @app.head("/")
 def serve_home() -> FileResponse:
+    dist_index = DIST_DIR / "index.html"
+    if dist_index.exists():
+        return FileResponse(dist_index)
     return FileResponse(WEB_DIR / "index.html")
 
 
@@ -399,6 +410,11 @@ def _run_discovery() -> dict:
     repo = get_repo()
     try:
         raw_items = fetch_rss_items(DEFAULT_RSS_FEEDS, max_per_feed=15)
+        try:
+            portal_items = fetch_official_portal_items(max_per_portal=3)
+            raw_items = portal_items + raw_items
+        except Exception:
+            pass
         unseen = [item for item in raw_items if not repo.is_url_seen(item.link)]
         if not unseen:
             return {"message": "No new RSS items found.", "inserted": 0}
@@ -451,3 +467,110 @@ def api_trigger_discover(request: Request) -> dict:
     """Public discovery trigger (token-protected when DISCOVER_TOKEN is set)."""
     _require_discover_token(request)
     return _run_discovery()
+
+
+class AlertSubscribeRequest(BaseModel):
+    profile_id: str
+    telegram_chat_id: str = ""
+    email: str = ""
+    enabled: bool = True
+
+
+class AssistantMessage(BaseModel):
+    role: str
+    content: str
+
+
+class AssistantChatRequest(BaseModel):
+    api_key: str = Field(min_length=1)
+    base_url: str = ""
+    model: str = ""
+    profile_id: str | None = None
+    job_id: int | None = None
+    messages: list[AssistantMessage] = Field(default_factory=list)
+
+
+@app.get("/api/upcoming")
+def api_upcoming(profile_id: str | None = None) -> dict:
+    repo = get_repo()
+    if profile_id:
+        profile = repo.get_profile(profile_id)
+        if not profile:
+            raise HTTPException(status_code=404, detail="Profile not found")
+        cycles = get_upcoming_for_profile(profile)
+    else:
+        default_prof = UserProfile(
+            name="Visitor",
+            age=25,
+            degree="AnyGraduate",
+            stream="All",
+            include_competitive_exams=True,
+        )
+        cycles = get_upcoming_for_profile(default_prof)
+    return {"count": len(cycles), "cycles": cycles}
+
+
+@app.get("/api/analytics")
+def api_analytics() -> dict:
+    return get_repo().get_analytics()
+
+
+@app.get("/api/alerts/{profile_id}")
+def api_get_alerts(profile_id: str) -> dict:
+    return get_repo().get_alert_subscription(profile_id)
+
+
+@app.post("/api/alerts/subscribe")
+def api_subscribe_alerts(req: AlertSubscribeRequest) -> dict:
+    repo = get_repo()
+    if not repo.get_profile(req.profile_id):
+        raise HTTPException(status_code=404, detail="Profile not found")
+    return repo.save_alert_subscription(
+        profile_id=req.profile_id,
+        telegram_chat_id=req.telegram_chat_id,
+        email=req.email,
+        enabled=req.enabled,
+    )
+
+
+@app.post("/api/alerts/test")
+def api_test_alerts(req: AlertSubscribeRequest) -> dict:
+    repo = get_repo()
+    profile = repo.get_profile(req.profile_id)
+    if not profile:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    eligible, _ = explain_jobs_for_profile(profile, repo.get_all_active_jobs())
+    digest = format_digest_text(profile.name, eligible, max_items=5)
+    results: dict[str, str] = {}
+    if req.telegram_chat_id.strip():
+        ok, msg = send_telegram_alert(req.telegram_chat_id, digest)
+        results["telegram"] = msg if ok else f"Skipped/Failed: {msg}"
+    if req.email.strip():
+        ok, msg = send_email_alert(
+            req.email, f"GovPulse AI — Top Job Matches for {profile.name}", digest
+        )
+        results["email"] = msg if ok else f"Skipped/Failed: {msg}"
+    if not results:
+        raise HTTPException(status_code=400, detail="Enter a Telegram Chat ID or Email first.")
+    return {"results": results}
+
+
+@app.post("/api/assistant/chat")
+def api_assistant_chat(req: AssistantChatRequest) -> dict:
+    repo = get_repo()
+    job = repo.get_job_by_id(req.job_id) if req.job_id is not None else None
+    profile_obj = repo.get_profile(req.profile_id) if req.profile_id else None
+    profile_dict = profile_obj.model_dump() if profile_obj else None
+    try:
+        return ask_openai_compatible_assistant(
+            api_key=req.api_key,
+            base_url=req.base_url,
+            model=req.model,
+            messages=[m.model_dump() for m in req.messages],
+            job=job,
+            profile=profile_dict,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc

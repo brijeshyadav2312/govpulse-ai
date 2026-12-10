@@ -228,6 +228,14 @@ class JobRepository:
                     seen_at TEXT NOT NULL
                 );
 
+                CREATE TABLE IF NOT EXISTS alert_subscriptions (
+                    profile_id TEXT PRIMARY KEY,
+                    telegram_chat_id TEXT NOT NULL DEFAULT '',
+                    email TEXT NOT NULL DEFAULT '',
+                    enabled INTEGER NOT NULL DEFAULT 1,
+                    updated_at TEXT NOT NULL
+                );
+
                 CREATE TABLE IF NOT EXISTS user_profiles (
                     profile_id TEXT PRIMARY KEY,
                     name TEXT NOT NULL,
@@ -563,3 +571,95 @@ class JobRepository:
                 """,
                 (domain, logo_url, now),
             )
+
+    def save_alert_subscription(
+        self,
+        profile_id: str,
+        telegram_chat_id: str = "",
+        email: str = "",
+        enabled: bool = True,
+    ) -> dict:
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO alert_subscriptions (
+                    profile_id, telegram_chat_id, email, enabled, updated_at
+                ) VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(profile_id) DO UPDATE SET
+                    telegram_chat_id = excluded.telegram_chat_id,
+                    email = excluded.email,
+                    enabled = excluded.enabled,
+                    updated_at = excluded.updated_at
+                """,
+                (profile_id, telegram_chat_id.strip(), email.strip(), int(enabled), now),
+            )
+        return {
+            "profile_id": profile_id,
+            "telegram_chat_id": telegram_chat_id.strip(),
+            "email": email.strip(),
+            "enabled": enabled,
+            "updated_at": now,
+        }
+
+    def get_alert_subscription(self, profile_id: str) -> dict:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM alert_subscriptions WHERE profile_id = ?",
+                (profile_id,),
+            ).fetchone()
+        if not row:
+            return {
+                "profile_id": profile_id,
+                "telegram_chat_id": "",
+                "email": "",
+                "enabled": False,
+            }
+        return {
+            "profile_id": row["profile_id"],
+            "telegram_chat_id": row["telegram_chat_id"],
+            "email": row["email"],
+            "enabled": bool(row["enabled"]),
+            "updated_at": row["updated_at"],
+        }
+
+    def get_analytics(self, today: date | None = None) -> dict:
+        ref_date = today or date.today()
+        active = self.get_all_active_jobs(today=ref_date)
+        by_org_type: dict[str, int] = {}
+        by_domain: dict[str, int] = {}
+        by_trust: dict[str, int] = {}
+        closing_7d = 0
+
+        for j in active:
+            ot = j.get("org_type", "Other")
+            by_org_type[ot] = by_org_type.get(ot, 0) + 1
+            tl = j.get("trust_level", "UNVERIFIED")
+            by_trust[tl] = by_trust.get(tl, 0) + 1
+            for d in json.loads(j.get("domains_json") or "[]"):
+                by_domain[d] = by_domain.get(d, 0) + 1
+            dl = parse_deadline(j.get("last_date", ""))
+            if dl is not None and 0 <= (dl - ref_date).days <= 7:
+                closing_7d += 1
+
+        with self._connect() as conn:
+            profiles_cnt = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM user_profiles"
+            ).fetchone()["cnt"]
+            subs_cnt = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM alert_subscriptions WHERE enabled = 1"
+            ).fetchone()["cnt"]
+            seen_cnt = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM seen_urls"
+            ).fetchone()["cnt"]
+
+        return {
+            "total_active_jobs": len(active),
+            "closing_within_7_days": closing_7d,
+            "total_profiles": profiles_cnt,
+            "active_alert_subscribers": subs_cnt,
+            "seen_urls": seen_cnt,
+            "by_org_type": dict(sorted(by_org_type.items(), key=lambda x: -x[1])),
+            "by_domain": dict(sorted(by_domain.items(), key=lambda x: -x[1])),
+            "by_trust_level": by_trust,
+        }

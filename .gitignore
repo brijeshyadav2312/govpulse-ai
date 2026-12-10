@@ -8,5 +8,7 @@ data/*
 !data/seed_jobs.json
 output/
 .pytest_cache/
+frontend/node_modules/
+govpulse.png
 node_modules/
 web/dist/

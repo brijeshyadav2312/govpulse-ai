@@ -288,3 +288,56 @@ def test_any_graduate_does_not_match_specialized_branch() -> None:
     assert eligible == []
     assert len(blocked) == 1
     assert "branch" in blocked[0]["blocked_by"].lower()
+
+
+def test_upcoming_analytics_alerts_and_assistant_endpoints(tmp_path: Path, monkeypatch) -> None:
+    db_file = tmp_path / "full.db"
+    monkeypatch.setenv("JOBSEARCH_DB_PATH", str(db_file))
+    repo = JobRepository(db_file)
+    _seed_sample_jobs(repo)
+
+    client = TestClient(app)
+    prof = client.post(
+        "/api/profile",
+        json={
+            "name": "Brijesh",
+            "age": 28,
+            "category": "General",
+            "degree": "BTech",
+            "stream": "IT_CS",
+            "experience_years": 3,
+            "has_gate_score": False,
+            "interests": ["PSU", "Central Gov", "Bank/Regulator"],
+            "include_competitive_exams": True,
+        },
+    ).json()
+    pid = prof["profile_id"]
+
+    up = client.get(f"/api/upcoming?profile_id={pid}")
+    assert up.status_code == 200
+    assert up.json()["count"] >= 1
+
+    an = client.get("/api/analytics")
+    assert an.status_code == 200
+    assert an.json()["total_active_jobs"] == 3
+    assert an.json()["total_profiles"] == 1
+
+    sub = client.post(
+        "/api/alerts/subscribe",
+        json={
+            "profile_id": pid,
+            "telegram_chat_id": "123456",
+            "email": "user@example.com",
+            "enabled": True,
+        },
+    )
+    assert sub.status_code == 200
+    assert sub.json()["telegram_chat_id"] == "123456"
+    assert client.get(f"/api/alerts/{pid}").json()["email"] == "user@example.com"
+
+    # Assistant endpoint requires non-empty api_key
+    bad_ai = client.post(
+        "/api/assistant/chat",
+        json={"api_key": "", "messages": [{"role": "user", "content": "Hi"}]},
+    )
+    assert bad_ai.status_code == 422

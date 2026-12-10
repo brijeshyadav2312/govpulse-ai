@@ -265,3 +265,24 @@ def test_discover_direct_logo_rejects_invalid_domain(monkeypatch) -> None:
     monkeypatch.setattr(verifier, "_logo_reachable", fail)
     assert verifier.discover_direct_logo("not a domain") == ""
     assert verifier.discover_direct_logo("") == ""
+
+
+def test_logo_candidate_urls_only_for_valid_domains() -> None:
+    urls = verifier.logo_candidate_urls("example.gov.in")
+    assert len(urls) == 3
+    assert all("example.gov.in" in url for url in urls)
+    assert verifier.logo_candidate_urls("not a domain") == []
+    assert verifier.logo_candidate_urls("") == []
+
+
+def test_is_allowed_logo_provider_locks_down_hosts() -> None:
+    assert verifier.is_allowed_logo_provider(
+        "https://www.google.com/s2/favicons?domain=example.gov.in"
+    )
+    assert verifier.is_allowed_logo_provider("https://t2.gstatic.com/faviconV2")
+    assert verifier.is_allowed_logo_provider("https://icon.horse/icon/example.gov.in")
+    assert verifier.is_allowed_logo_provider("https://unavatar.io/example.gov.in")
+    assert not verifier.is_allowed_logo_provider("http://icon.horse/icon/example.gov.in")
+    assert not verifier.is_allowed_logo_provider("https://example.gov.in/favicon.ico")
+    assert not verifier.is_allowed_logo_provider("https://icon.horse.evil.test/icon/x")
+    assert not verifier.is_allowed_logo_provider("")

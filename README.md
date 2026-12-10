@@ -67,7 +67,8 @@ shortlist, saved notices with deadline countdowns, and profile editing.
 | `GET` | `/api/profile/{id}` | Load a profile. |
 | `GET` | `/api/jobs/matched?profile_id=…` | Eligible + blocked notices for a profile. |
 | `POST` | `/api/discover` | Trigger RSS discovery (cooldown-limited). |
-| `GET` | `/api/logo?domain=…` | Cached favicon for a validated public domain. |
+| `GET` | `/api/logo?domain=…` | Cached favicon redirect for a validated public domain. |
+| `GET` | `/api/logo/image?domain=…` | Same-origin logo bytes from a cached provider, with browser caching. |
 
 ## Tests
 

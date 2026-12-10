@@ -11,9 +11,10 @@ import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from config.categories import DEFAULT_RSS_FEEDS
@@ -24,7 +25,9 @@ from src.models import JobOpening, UserProfile
 from src.rss_fetcher import enrich_with_page_text, fetch_rss_items
 from src.verifier import (
     discover_direct_logo,
+    is_allowed_logo_provider,
     is_valid_domain,
+    logo_candidate_urls,
     resolve_logo_domain,
     verify_batch_concurrently,
 )
@@ -46,6 +49,79 @@ _DISCOVER_COOLDOWN = float(os.getenv("DISCOVER_COOLDOWN_SECONDS", "300"))
 _LOGO_MISS_LOCK = threading.Lock()
 _LOGO_MISS_AT: dict[str, float] = {}
 _LOGO_MISS_TTL = float(os.getenv("LOGO_MISS_TTL_SECONDS", str(6 * 60 * 60)))
+
+# Downloaded logo bytes are cached in-process so repeat views never touch a
+# third-party favicon service, and the browser gets a same-origin, immutable URL.
+_LOGO_IMAGE_CACHE: dict[str, tuple[float, str, bytes]] = {}
+_LOGO_IMAGE_LOCK = threading.Lock()
+_LOGO_IMAGE_MISS_AT: dict[str, float] = {}
+_LOGO_IMAGE_TTL = float(os.getenv("LOGO_IMAGE_TTL_SECONDS", str(7 * 24 * 60 * 60)))
+_LOGO_IMAGE_MISS_TTL = float(os.getenv("LOGO_IMAGE_MISS_TTL_SECONDS", "600"))
+_LOGO_IMAGE_MAX_BYTES = 512 * 1024
+_LOGO_FETCH_TIMEOUT = float(os.getenv("LOGO_FETCH_TIMEOUT_SECONDS", "4"))
+_LOGO_FETCH_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/126 Safari/537.36"
+    )
+}
+
+
+def _logo_image_response(content_type: str, blob: bytes) -> Response:
+    return Response(
+        content=blob,
+        media_type=content_type,
+        headers={
+            "Cache-Control": "public, max-age=604800, immutable",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'; sandbox",
+        },
+    )
+
+
+def _logo_provider_urls(domain: str, repo: JobRepository) -> list[str]:
+    """Cached provider first, then every allow-listed provider, deduplicated."""
+    ordered: list[str] = []
+    cached = repo.get_cached_logo(domain)
+    if cached and is_allowed_logo_provider(cached):
+        ordered.append(cached)
+    for url in logo_candidate_urls(domain):
+        if url not in ordered and is_allowed_logo_provider(url):
+            ordered.append(url)
+    return ordered
+
+
+def _download_logo(url: str) -> tuple[str, bytes] | None:
+    """Fetch a logo from an allow-listed provider, rejecting non-image bodies."""
+    try:
+        with httpx.stream(
+            "GET",
+            url,
+            follow_redirects=True,
+            timeout=_LOGO_FETCH_TIMEOUT,
+            headers=_LOGO_FETCH_HEADERS,
+        ) as response:
+            # Google and unavatar redirect to a CDN; validate the final host too.
+            if response.status_code != 200:
+                return None
+            if not is_allowed_logo_provider(str(response.url)):
+                return None
+            ctype = (response.headers.get("content-type") or "").split(";")[0].strip().lower()
+            if not ctype.startswith("image/"):
+                return None
+            declared = response.headers.get("content-length", "")
+            if declared.isdigit() and int(declared) > _LOGO_IMAGE_MAX_BYTES:
+                return None
+            buf = bytearray()
+            for chunk in response.iter_bytes():
+                buf.extend(chunk)
+                if len(buf) > _LOGO_IMAGE_MAX_BYTES:
+                    return None
+            if not buf:
+                return None
+            return ctype, bytes(buf)
+    except Exception:
+        return None
 
 
 def _load_seed_if_empty(repo: JobRepository) -> int:
@@ -213,6 +289,57 @@ def api_org_logo(domain: str):
     if not cached:
         raise HTTPException(status_code=404, detail="Logo not found")
     return RedirectResponse(url=cached, status_code=302)
+
+
+@app.get("/api/logo/image")
+def api_org_logo_image(domain: str):
+    """Serve logo bytes from the same origin so the browser never depends on a
+    third-party favicon host directly (no rate limits, hotlink blocks or CORS)."""
+    clean = domain.strip().lower()
+    if not is_valid_domain(clean):
+        raise HTTPException(status_code=400, detail="Invalid domain")
+    now = time.monotonic()
+    with _LOGO_IMAGE_LOCK:
+        hit = _LOGO_IMAGE_CACHE.get(clean)
+    if hit and now - hit[0] < _LOGO_IMAGE_TTL:
+        return _logo_image_response(hit[1], hit[2])
+
+    with _LOGO_IMAGE_LOCK:
+        last_miss = _LOGO_IMAGE_MISS_AT.get(clean)
+    if last_miss is not None and now - last_miss <= _LOGO_IMAGE_MISS_TTL:
+        raise HTTPException(
+            status_code=404,
+            detail="Logo not found",
+            headers={"Cache-Control": "public, max-age=300"},
+        )
+
+    repo = get_repo()
+    for url in _logo_provider_urls(clean, repo):
+        downloaded = _download_logo(url)
+        if not downloaded:
+            continue
+        ctype, blob = downloaded
+        with _LOGO_IMAGE_LOCK:
+            if len(_LOGO_IMAGE_CACHE) >= 256:
+                oldest = min(_LOGO_IMAGE_CACHE, key=lambda k: _LOGO_IMAGE_CACHE[k][0])
+                _LOGO_IMAGE_CACHE.pop(oldest, None)
+            _LOGO_IMAGE_CACHE[clean] = (now, ctype, blob)
+        try:
+            if repo.get_cached_logo(clean) != url:
+                repo.save_cached_logo(clean, url)
+        except Exception:
+            logger.exception("Could not store the logo source for %s", clean)
+        with _LOGO_IMAGE_LOCK:
+            _LOGO_IMAGE_MISS_AT.pop(clean, None)
+        return _logo_image_response(ctype, blob)
+
+    with _LOGO_IMAGE_LOCK:
+        _LOGO_IMAGE_MISS_AT[clean] = now
+    raise HTTPException(
+        status_code=404,
+        detail="Logo not found",
+        headers={"Cache-Control": "public, max-age=120"},
+    )
 
 
 def _claim_discovery_slot() -> None:

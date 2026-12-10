@@ -134,6 +134,10 @@ _LOGO_HEADERS = {
     )
 }
 
+# Hosts the server is allowed to fetch logo bytes from. Keeping this list
+# closed means ``/api/logo/image`` cannot be used to reach arbitrary hosts.
+_LOGO_PROVIDER_HOSTS = ("google.com", "gstatic.com", "unavatar.io", "icon.horse")
+
 
 def _logo_candidates(domain: str) -> list[str]:
     """Public favicon services, in preference order."""
@@ -142,6 +146,28 @@ def _logo_candidates(domain: str) -> list[str]:
         f"https://unavatar.io/{domain}?fallback=false",
         f"https://icon.horse/icon/{domain}",
     ]
+
+
+def logo_candidate_urls(domain: str) -> list[str]:
+    """Return the public logo providers worth trying for a validated domain."""
+    clean = str(domain or "").strip().lower()
+    if not is_valid_domain(clean):
+        return []
+    return _logo_candidates(clean)
+
+
+def is_allowed_logo_provider(url: str) -> bool:
+    """True when ``url`` is an HTTPS logo provider the server may fetch."""
+    try:
+        parsed = urlparse(str(url or "").strip())
+    except Exception:
+        return False
+    if parsed.scheme != "https":
+        return False
+    host = (parsed.hostname or "").lower()
+    if not host:
+        return False
+    return any(host == base or host.endswith("." + base) for base in _LOGO_PROVIDER_HOSTS)
 
 
 def _logo_reachable(url: str, timeout: float) -> bool:

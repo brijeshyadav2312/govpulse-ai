@@ -1052,8 +1052,12 @@ h1,h2,h3{text-wrap:balance}
       return (x.searchParams.get('domain') || '').trim().toLowerCase();
     } catch (e) { return ''; }
   }
-  /* Try the cached server logo, the site's own favicon, then two public
-     favicon services before leaving the monogram in place. */
+  /* Try the same-origin logo endpoint first, then the site's own icons and two
+     public favicon services. Every step is bounded by a timeout and rejects
+     tiny placeholder images, so the monogram underneath is never hidden by a
+     blank or 1x1 tile. */
+  var LOGO_TIMEOUT_MS = 5000;
+  function logoCacheKey(host) { return 'govpulse.logo.' + host; }
   function monogram(org, logoUrl, domain) {
     var name = String(org || 'Government');
     var m = name.match(/\(([^)]+)\)\s*$/);
@@ -1067,12 +1071,17 @@ h1,h2,h3{text-wrap:balance}
     var host = String(domain || logoDomainFromUrl(cleanLogo) || '').trim().toLowerCase();
     if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(host)) host = '';
     var chain = [];
-    if (cleanLogo) chain.push(cleanLogo);
     if (host) {
+      var key = logoCacheKey(host);
+      chain.push(safeUrl('/api/logo/image?domain=' + encodeURIComponent(host)));
+      var pinnedRaw = readStore(key);
+      var pinned = pinnedRaw ? safeUrl(pinnedRaw) : '';
+      if (pinned) chain.push(pinned);
       chain.push('https://' + host + '/favicon.ico');
-      chain.push('https://unavatar.io/' + encodeURIComponent(host) + '?fallback=false');
       chain.push('https://icon.horse/icon/' + encodeURIComponent(host));
+      chain.push('https://unavatar.io/' + encodeURIComponent(host) + '?fallback=false');
     }
+    if (cleanLogo && !host) chain.push(cleanLogo);
     var seen = {};
     chain = chain.filter(function (u) {
       if (!u || seen[u]) return false;
@@ -1080,25 +1089,57 @@ h1,h2,h3{text-wrap:balance}
       return true;
     });
     if (!chain.length) return '<span class="' + fallbackCls + '" aria-hidden="true">' + esc(txt) + '</span>';
-    var first = chain.shift();
     return '<span class="' + fallbackCls + '" aria-hidden="true">' +
       '<span class="mono__txt">' + esc(txt) + '</span>' +
-      '<img src="' + esc(first) + '" data-rest="' + esc(chain.join('|')) + '" alt="" loading="lazy" ' +
-        'onload="this.classList.add(\'is-loaded\')" ' +
-        'onerror="window.__gpLogoStep && window.__gpLogoStep(this)" />' +
+      '<img data-logo-host="' + esc(host) + '" data-logo-chain="' + esc(chain.join('|')) + '" alt="" ' +
+        'decoding="async" referrerpolicy="no-referrer" />' +
     '</span>';
   }
-  window.__gpLogoStep = function (img) {
-    var rest = img.getAttribute('data-rest') || '';
-    if (rest) {
-      var cut = rest.indexOf('|');
-      var next = cut === -1 ? rest : rest.slice(0, cut);
-      img.setAttribute('data-rest', cut === -1 ? '' : rest.slice(cut + 1));
-      img.src = next;
-    } else if (img.parentNode) {
-      img.parentNode.removeChild(img);
-    }
-  };
+  /* Attach the fallback chain after HTML is inserted, so each source has a
+     timeout, tiny images are skipped, and a working source is remembered. */
+  function hydrateLogos(root) {
+    if (!root) return;
+    $$('.mono img[data-logo-chain]', root).forEach(function (img) {
+      if (img.__gpLogoBound) return;
+      img.__gpLogoBound = true;
+      var host = img.getAttribute('data-logo-host') || '';
+      var chain = (img.getAttribute('data-logo-chain') || '').split('|').filter(Boolean);
+      var idx = 0, timer = null, finished = false;
+      function clear() { if (timer) { clearTimeout(timer); timer = null; } }
+      function fail() {
+        clear();
+        if (finished) return;
+        if (!img.isConnected) { finished = true; return; }
+        step();
+      }
+      function step() {
+        if (finished) return;
+        if (!img.isConnected || idx >= chain.length) {
+          finished = true;
+          if (img.parentNode) img.parentNode.removeChild(img);
+          return;
+        }
+        var src = chain[idx++];
+        timer = setTimeout(fail, LOGO_TIMEOUT_MS);
+        img.onload = function () {
+          if (finished) return;
+          var tiny = img.naturalWidth > 0 && (img.naturalWidth < 8 || img.naturalHeight < 8);
+          if (tiny) { fail(); return; }
+          clear();
+          finished = true;
+          img.classList.add('is-loaded');
+          if (host) store(logoCacheKey(host), src);
+        };
+        img.onerror = function () {
+          if (finished) return;
+          if (host && readStore(logoCacheKey(host)) === src) unstore(logoCacheKey(host));
+          fail();
+        };
+        img.src = src;
+      }
+      step();
+    });
+  }
   var flashTimer = null;
   function toast(message, kind) {
     S.flash = { msg: message, kind: kind === 'error' ? 'error' : 'ok' };
@@ -1612,8 +1653,7 @@ h1,h2,h3{text-wrap:balance}
   }
   var TRUST_META = {
     VERIFIED: { label: 'Verified source', cls: 'signal--ok' },
-    PARTIAL: { label: 'Official portal', cls: 'signal--soft' },
-    UNVERIFIED: { label: 'Unverified source', cls: 'signal--no' }
+    PARTIAL: { label: 'Official portal', cls: 'signal--soft' }
   };
   function trustHtml(j) {
     var meta = TRUST_META[j.trust_level];
@@ -1815,6 +1855,7 @@ h1,h2,h3{text-wrap:balance}
       return;
     }
     host.innerHTML = '<div class="cards">' + list.map(cardHtml).join('') + '</div>';
+    hydrateLogos(host);
   }
 
   /* ---------- detail sheet ---------- */
@@ -1879,6 +1920,7 @@ h1,h2,h3{text-wrap:balance}
     S.detail = String(id);
     var dlg = $('#sheet');
     $('#sheet-inner').innerHTML = sheetHtml(j);
+    hydrateLogos($('#sheet-inner'));
     if (dlg.showModal) { if (!dlg.open) dlg.showModal(); }
     else dlg.setAttribute('open', '');
     document.body.classList.add('sheet-open');
@@ -1894,7 +1936,10 @@ h1,h2,h3{text-wrap:balance}
   function syncSheet() {
     if (!S.detail) return;
     var j = findJob(S.detail);
-    if (j && $('#sheet').open) $('#sheet-inner').innerHTML = sheetHtml(j);
+    if (j && $('#sheet').open) {
+      $('#sheet-inner').innerHTML = sheetHtml(j);
+      hydrateLogos($('#sheet-inner'));
+    }
   }
   function toggleSaved(id) {
     var j = byId(id);

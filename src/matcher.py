@@ -50,10 +50,10 @@ def _stream_matches(
     ``["All"]`` means the notice is open to every branch. It must not be
     narrowed using the descriptive domain tags on the notice.
     """
-    if user_stream == "All":
-        return True, False
     if not job_branches or "All" in job_branches:
         return True, False
+    if user_stream == "All":
+        return False, False
 
     if user_stream in job_branches:
         return True, True

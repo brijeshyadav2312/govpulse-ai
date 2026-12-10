@@ -258,3 +258,33 @@ def test_discover_requires_token_when_configured(tmp_path: Path, monkeypatch) ->
         client.post("/api/discover", headers={"Authorization": "Bearer wrong"}).status_code
         == 401
     )
+
+
+def test_any_graduate_does_not_match_specialized_branch() -> None:
+    job = {
+        "id": "vet-1",
+        "organization": "WBPSC",
+        "org_type": "State Gov",
+        "post_title": "Veterinary Officer",
+        "qualification": "B.V.Sc & A.H.",
+        "min_age": 21,
+        "max_age_general": 41,
+        "min_experience_years": 0.0,
+        "eligible_degrees_json": '["AnyGraduate"]',
+        "eligible_branches_json": '["Veterinary"]',
+        "domains_json": '["Other"]',
+        "requires_gate": False,
+        "is_competitive_exam": False,
+        "last_date": "2026-12-29",
+    }
+    prof = UserProfile(
+        name="GeneralGrad",
+        age=25,
+        degree="AnyGraduate",
+        stream="All",
+        interests=["State Gov"],
+    )
+    eligible, blocked = explain_jobs_for_profile(prof, [job], today=date(2026, 12, 10))
+    assert eligible == []
+    assert len(blocked) == 1
+    assert "branch" in blocked[0]["blocked_by"].lower()

@@ -1,5 +1,141 @@
 [
   {
+    "id": 37,
+    "canonical_key": "6462b6bb818be7eede853a4525acc29a2d387471f3c5befc55b34213677d5488",
+    "organization": "Vardhman Mahavir Medical College (VMMC) & Safdarjung Hospital",
+    "org_type": "Central Gov",
+    "post_title": "Junior Resident (Non-PG) MBBS & BDS",
+    "role_level": "Officer",
+    "domains_json": "[\"Medical\"]",
+    "advt_number": "",
+    "total_vacancies": "428",
+    "qualification": "MBBS / BDS with Internship + NEET-PG/MDS 2026 Rank",
+    "age_limit": "No Upper Age Limit",
+    "salary_or_pay_level": "Level 10 (₹56,100 – ₹1,77,500) + NPA",
+    "application_fee": "Nil",
+    "selection_process": "Based on NEET-PG/MDS 2026 AIR + Counselling",
+    "last_date": "11 December 2026",
+    "official_url": "https://drive.google.com/file/d/1w9xkJtOSG3V416rqSc6-hlbU9GTeJmdi/view?usp=sharing",
+    "apply_url": "https://academic-recruitment.academicsjh.workers.dev/candidate/jan-2027",
+    "summary": "VMMC & Safdarjung Hospital, New Delhi has invited online applications for 428 Junior Resident posts for the January 2027 batch. Selection is purely based on the All India Rank in NEET-PG/MDS 2026 followed by counselling.",
+    "source_track": "rss",
+    "trust_level": "UNVERIFIED",
+    "verification_note": "No official .gov.in/PSU domain found",
+    "status": "pending",
+    "discovered_at": "2026-12-10T05:35:24.984635+00:00",
+    "posted_at": null,
+    "min_age": 21,
+    "max_age_general": null,
+    "min_experience_years": 0.0,
+    "eligible_degrees_json": "[\"MBBS\"]",
+    "eligible_branches_json": "[\"Medical\"]",
+    "requires_gate": 0,
+    "is_competitive_exam": 0,
+    "date_unknown": false
+  },
+  {
+    "id": 36,
+    "canonical_key": "5d58fd7b6b4b56ba873f14687b9f1cb8a03dadfffb601b02a7c3c57e92fb8d82",
+    "organization": "EdCIL (India) Limited",
+    "org_type": "PSU",
+    "post_title": "STEM Teachers (Computer Science/ICT & Mathematics) - Phase IV",
+    "role_level": "Teacher",
+    "domains_json": "[\"IT/Software\", \"Other\"]",
+    "advt_number": "EdCIL/Bhutan Secondment of STEM Teachers/2026-27",
+    "total_vacancies": "40",
+    "qualification": "Master's Degree in Relevant Field with 60% Marks + 5 Years Teaching Experience",
+    "age_limit": "Maximum 55 Years",
+    "salary_or_pay_level": "₹1,40,000/- Per Month (Consolidated Gross Remuneration)",
+    "application_fee": "",
+    "selection_process": "As per EdCIL Recruitment Notification",
+    "last_date": "11 December 2026",
+    "official_url": "https://drive.google.com/file/d/1Kwe90uugCoeMt6mKiXxuWKTia8pa9HON/view?usp=sharing",
+    "apply_url": "https://edcilteacherrecruitment.com",
+    "summary": "EdCIL (India) Limited invites online applications from eligible Indian PGT teachers for recruitment of STEM Teachers for the Royal Government of Bhutan under Phase IV. Selected candidates will be placed on a contract basis for higher secondary schools.",
+    "source_track": "rss",
+    "trust_level": "UNVERIFIED",
+    "verification_note": "No official .gov.in/PSU domain found",
+    "status": "pending",
+    "discovered_at": "2026-12-10T05:35:24.971535+00:00",
+    "posted_at": null,
+    "min_age": 21,
+    "max_age_general": 55,
+    "min_experience_years": 5.0,
+    "eligible_degrees_json": "[\"MTech\", \"MSc\", \"MBA\"]",
+    "eligible_branches_json": "[\"IT_CS\", \"All\"]",
+    "requires_gate": 0,
+    "is_competitive_exam": 0,
+    "date_unknown": false
+  },
+  {
+    "id": 34,
+    "canonical_key": "6ab947aafa760f4aa241afca18a30bbabbcd8c9ba08ff0070b41eadb2437e918",
+    "organization": "Delhi Subordinate Services Selection Board (DSSSB)",
+    "org_type": "State Gov",
+    "post_title": "Junior Engineer (Electrical) & Multi-Tasking Staff (MTS)",
+    "role_level": "Clerk",
+    "domains_json": "[\"Electrical\", \"UPSC/SSC/PCS\"]",
+    "advt_number": "Advertisement No. 06/2026",
+    "total_vacancies": "1260",
+    "qualification": "Degree/Diploma in Electrical Engg. or Matriculation",
+    "age_limit": "18 to 27 / 32 Years",
+    "salary_or_pay_level": "Level 1 to Level 8 (Rs. 18,000 - 1,51,100)",
+    "application_fee": "",
+    "selection_process": "Computer Based Examination (Tier-1 & Tier-2 for JE) + Document Verification",
+    "last_date": "11 December 2026",
+    "official_url": "https://dsssb.delhi.gov.in/sites/default/files/DSSSB/circulars-orders/final_advt_06_2026_j_e_electrical_mts_1.pdf",
+    "apply_url": "https://dsssbonline.nic.in/",
+    "summary": "Delhi Subordinate Services Selection Board (DSSSB) has released Advertisement No. 06/2026 for Combined Examinations to fill 1260 Junior Engineer and Multi-Tasking Staff vacancies across various departments. Eligible candidates can apply online through the official portal until 11 December 2026.",
+    "source_track": "rss",
+    "trust_level": "VERIFIED",
+    "verification_note": "Official notice HTTP 200",
+    "status": "pending",
+    "discovered_at": "2026-12-10T05:32:27.788743+00:00",
+    "posted_at": null,
+    "min_age": 18,
+    "max_age_general": 27,
+    "min_experience_years": 0.0,
+    "eligible_degrees_json": "[\"10th\", \"Diploma\", \"BTech\"]",
+    "eligible_branches_json": "[\"Electrical\"]",
+    "requires_gate": 0,
+    "is_competitive_exam": 1,
+    "date_unknown": false
+  },
+  {
+    "id": 33,
+    "canonical_key": "bf09623bedc81881a8753da6611a226b2030967b084cbfd5a4a4c1836136dabf",
+    "organization": "Haryana Rail Infrastructure Development Corporation Ltd. (HRIDC)",
+    "org_type": "PSU",
+    "post_title": "Senior Executive (Civil)",
+    "role_level": "Officer",
+    "domains_json": "[\"Civil\", \"Railway\"]",
+    "advt_number": "Vacancy Notice No. HRIDC/2026/34",
+    "total_vacancies": "02",
+    "qualification": "B.E. / B.Tech (Civil Engineering) with 60% marks",
+    "age_limit": "25 to 35 years",
+    "salary_or_pay_level": "IDA Scale E1 (Rs. 40,000 - 1,40,000) + allowances",
+    "application_fee": "Nil",
+    "selection_process": "Shortlisting + Interview + Document Verification + Medical Examination",
+    "last_date": "11 December 2026",
+    "official_url": "https://hridc.co.in/pdf/Sr.%20Executive%20Civil.pdf",
+    "apply_url": "https://hridc.co.in/pdf/Sr.%20Executive%20Civil.pdf",
+    "summary": "Haryana Rail Infrastructure Development Corporation Ltd. (HRIDC) has issued a recruitment notification for 02 Senior Executive/Civil posts on a contractual basis. Eligible candidates must submit their application in the prescribed format by 11 December 2026.",
+    "source_track": "rss",
+    "trust_level": "UNVERIFIED",
+    "verification_note": "No official .gov.in/PSU domain found",
+    "status": "pending",
+    "discovered_at": "2026-12-10T05:32:27.777575+00:00",
+    "posted_at": null,
+    "min_age": 25,
+    "max_age_general": 35,
+    "min_experience_years": 6.0,
+    "eligible_degrees_json": "[\"BTech\"]",
+    "eligible_branches_json": "[\"Civil\"]",
+    "requires_gate": 0,
+    "is_competitive_exam": 0,
+    "date_unknown": false
+  },
+  {
     "id": 31,
     "canonical_key": "cceca9f78723e4f5a4e34b387701128258de59a841dd3f33563674cff3c328bf",
     "organization": "Indian Air Force (IAF)",
@@ -30,7 +166,8 @@
     "eligible_degrees_json": "[\"AnyGraduate\", \"BTech\"]",
     "eligible_branches_json": "[\"All\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 1
+    "is_competitive_exam": 1,
+    "date_unknown": false
   },
   {
     "id": 30,
@@ -63,7 +200,8 @@
     "eligible_degrees_json": "[\"BTech\"]",
     "eligible_branches_json": "[\"Mechanical\", \"Electrical\", \"Civil\"]",
     "requires_gate": 1,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 29,
@@ -96,7 +234,8 @@
     "eligible_degrees_json": "[\"AnyGraduate\", \"MBA\", \"CA\"]",
     "eligible_branches_json": "[\"Finance\", \"IT_CS\", \"HR\", \"Legal\", \"All\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 1
+    "is_competitive_exam": 1,
+    "date_unknown": false
   },
   {
     "id": 28,
@@ -129,7 +268,8 @@
     "eligible_degrees_json": "[\"AnyGraduate\", \"MBA\"]",
     "eligible_branches_json": "[\"IT_CS\", \"Finance\", \"HR\", \"Legal\", \"All\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 1
+    "is_competitive_exam": 1,
+    "date_unknown": false
   },
   {
     "id": 27,
@@ -162,7 +302,8 @@
     "eligible_degrees_json": "[\"AnyGraduate\", \"MBBS\"]",
     "eligible_branches_json": "[\"HR\", \"Medical\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 26,
@@ -195,7 +336,8 @@
     "eligible_degrees_json": "[\"AnyGraduate\"]",
     "eligible_branches_json": "[\"All\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 25,
@@ -228,7 +370,8 @@
     "eligible_degrees_json": "[\"BTech\", \"MTech\", \"MSc\", \"MCA\"]",
     "eligible_branches_json": "[\"IT_CS\", \"ECE\", \"Electrical\", \"All\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 24,
@@ -261,7 +404,8 @@
     "eligible_degrees_json": "[\"MBBS\"]",
     "eligible_branches_json": "[\"Medical\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 1
+    "is_competitive_exam": 1,
+    "date_unknown": false
   },
   {
     "id": 23,
@@ -294,7 +438,8 @@
     "eligible_degrees_json": "[\"AnyGraduate\"]",
     "eligible_branches_json": "[\"All\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 22,
@@ -327,7 +472,8 @@
     "eligible_degrees_json": "[\"AnyGraduate\"]",
     "eligible_branches_json": "[\"All\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 21,
@@ -360,7 +506,8 @@
     "eligible_degrees_json": "[\"AnyGraduate\", \"BTech\", \"MCA\", \"MSc\", \"MBA\"]",
     "eligible_branches_json": "[\"IT_CS\", \"Finance\", \"HR\", \"All\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 20,
@@ -393,7 +540,8 @@
     "eligible_degrees_json": "[\"12th\"]",
     "eligible_branches_json": "[\"All\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 1
+    "is_competitive_exam": 1,
+    "date_unknown": false
   },
   {
     "id": 19,
@@ -426,7 +574,8 @@
     "eligible_degrees_json": "[\"BTech\", \"AnyGraduate\"]",
     "eligible_branches_json": "[\"All\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 1
+    "is_competitive_exam": 1,
+    "date_unknown": false
   },
   {
     "id": 18,
@@ -459,7 +608,8 @@
     "eligible_degrees_json": "[\"AnyGraduate\"]",
     "eligible_branches_json": "[\"All\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 1
+    "is_competitive_exam": 1,
+    "date_unknown": false
   },
   {
     "id": 17,
@@ -492,7 +642,8 @@
     "eligible_degrees_json": "[\"BTech\", \"AnyGraduate\", \"MBA\", \"MCA\"]",
     "eligible_branches_json": "[\"IT_CS\", \"ECE\", \"Electrical\", \"Civil\", \"HR\", \"Finance\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 16,
@@ -525,7 +676,8 @@
     "eligible_degrees_json": "[\"BTech\", \"AnyGraduate\"]",
     "eligible_branches_json": "[\"Civil\", \"Electrical\", \"IT_CS\"]",
     "requires_gate": 1,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 15,
@@ -558,7 +710,8 @@
     "eligible_degrees_json": "[\"BTech\", \"MTech\", \"MCA\", \"CA\"]",
     "eligible_branches_json": "[\"IT_CS\", \"Finance\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 14,
@@ -591,7 +744,8 @@
     "eligible_degrees_json": "[\"Diploma\", \"BTech\", \"AnyGraduate\", \"MBA\"]",
     "eligible_branches_json": "[\"All\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 13,
@@ -624,40 +778,8 @@
     "eligible_degrees_json": "[\"BTech\", \"MTech\", \"MCA\", \"AnyGraduate\"]",
     "eligible_branches_json": "[\"IT_CS\", \"ECE\", \"Electrical\", \"All\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 0
-  },
-  {
-    "id": 12,
-    "canonical_key": "7dabece3beacd0cafb7596cb234e621036fb130228817dd32121a219e4ba2384",
-    "organization": "Bharat Electronics Limited (BEL)",
-    "org_type": "PSU",
-    "post_title": "Sr. Field Operation Engineer, Field Operation Engineer & Project Engineer-I",
-    "role_level": "Engineer",
-    "domains_json": "[\"IT/Software\", \"Electrical\", \"Other\"]",
-    "advt_number": "Advt. No. 6050/HR/HLS&SCB2026-27",
-    "total_vacancies": "23",
-    "qualification": "B.E. / B.Tech / MCA / MSc in relevant discipline",
-    "age_limit": "32 to 45 Years",
-    "salary_or_pay_level": "₹50,000 – ₹90,000 per month",
-    "application_fee": "Gen/OBC/EWS: ₹400 - ₹450 + GST | SC/ST/PwBD: Exempted",
-    "selection_process": "Written Test + Interview",
-    "last_date": "2026-12-09",
-    "official_url": "https://bel-india.in/wp-content/uploads/2026/11/WEB_Advt_UP112_23Posts.pdf",
-    "apply_url": "https://jobapply.in/BEL2026BNGHLSSCB/",
-    "summary": "Bharat Electronics Limited (BEL) has invited online applications for 23 temporary IT and engineering professionals for its Homeland Security and Smart City Business SBU. Eligible candidates can apply online until 9 December 2026.",
-    "source_track": "rss",
-    "trust_level": "UNVERIFIED",
-    "verification_note": "Official domain unreachable (HTTP 0)",
-    "status": "pending",
-    "discovered_at": "2026-12-09T11:55:28.628867+00:00",
-    "posted_at": null,
-    "min_age": 21,
-    "max_age_general": 45,
-    "min_experience_years": 2.0,
-    "eligible_degrees_json": "[\"BTech\", \"MTech\", \"MCA\", \"MSc\"]",
-    "eligible_branches_json": "[\"IT_CS\", \"ECE\", \"Electrical\", \"All\"]",
-    "requires_gate": 0,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 11,
@@ -690,7 +812,8 @@
     "eligible_degrees_json": "[\"BTech\", \"MTech\", \"MCA\", \"CA\"]",
     "eligible_branches_json": "[\"IT_CS\", \"Finance\", \"Legal\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 10,
@@ -723,7 +846,8 @@
     "eligible_degrees_json": "[\"BTech\", \"AnyGraduate\", \"MBA\", \"MCA\"]",
     "eligible_branches_json": "[\"IT_CS\", \"HR\", \"Finance\", \"All\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 9,
@@ -756,7 +880,8 @@
     "eligible_degrees_json": "[\"MBBS\"]",
     "eligible_branches_json": "[\"Medical\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 8,
@@ -789,7 +914,8 @@
     "eligible_degrees_json": "[\"Diploma\", \"BTech\", \"AnyGraduate\", \"MBA\", \"MCA\"]",
     "eligible_branches_json": "[\"IT_CS\", \"Electrical\", \"Mechanical\", \"Civil\", \"HR\", \"All\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 7,
@@ -822,7 +948,8 @@
     "eligible_degrees_json": "[\"BTech\", \"MSc\"]",
     "eligible_branches_json": "[\"IT_CS\", \"Electrical\", \"Mechanical\", \"Chemical\", \"Civil\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 6,
@@ -855,7 +982,8 @@
     "eligible_degrees_json": "[\"BTech\", \"MCA\", \"MSc\"]",
     "eligible_branches_json": "[\"IT_CS\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 5,
@@ -888,7 +1016,8 @@
     "eligible_degrees_json": "[\"AnyGraduate\"]",
     "eligible_branches_json": "[\"Veterinary\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 4,
@@ -921,7 +1050,8 @@
     "eligible_degrees_json": "[\"10th\", \"ITI\", \"Diploma\", \"AnyGraduate\"]",
     "eligible_branches_json": "[\"Chemical\", \"Mechanical\", \"HR\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 3,
@@ -954,7 +1084,8 @@
     "eligible_degrees_json": "[\"Diploma\"]",
     "eligible_branches_json": "[\"Electrical\", \"ECE\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 2,
@@ -987,7 +1118,8 @@
     "eligible_degrees_json": "[\"Diploma\", \"BTech\", \"MBA\", \"MBBS\"]",
     "eligible_branches_json": "[\"IT_CS\", \"Electrical\", \"Mechanical\", \"Chemical\", \"HR\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   },
   {
     "id": 1,
@@ -1020,6 +1152,7 @@
     "eligible_degrees_json": "[\"10th\", \"ITI\", \"Diploma\", \"BTech\"]",
     "eligible_branches_json": "[\"Mechanical\", \"Electrical\", \"Civil\", \"HR\"]",
     "requires_gate": 0,
-    "is_competitive_exam": 0
+    "is_competitive_exam": 0,
+    "date_unknown": false
   }
 ]

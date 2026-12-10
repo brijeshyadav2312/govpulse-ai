@@ -716,7 +716,7 @@ h1,h2,h3{text-wrap:balance}
       <span class="brand__mark" aria-hidden="true"><img src="/govpulse-logo.png" alt="" /></span>
       <span>GovPulse<small>AI notice desk</small></span>
     </a>
-    <p class="rail__eyebrow">Your desk</p>
+    <p class="rail__eyebrow">Menu</p>
     <nav class="railnav" aria-label="Main">
       <button type="button" class="railnav__item navitem" data-tab="matches">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
@@ -741,7 +741,7 @@ h1,h2,h3{text-wrap:balance}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
         Scan latest notices
       </button>
-      <p class="rail__note">Every notice is checked against your profile. Apply only through the official notification.</p>
+      <p class="rail__note">Verify all dates and eligibility on the official notification before applying.</p>
     </div>
   </aside>
 
@@ -774,20 +774,20 @@ h1,h2,h3{text-wrap:balance}
       <div class="onb__brand">
         <a class="brand" href="/" aria-label="GovPulse AI — home">
           <span class="brand__mark" aria-hidden="true"><img src="/govpulse-logo.png" alt="" /></span>
-          <span>GovPulse<small>AI notice desk</small></span>
+          <span>GovPulse<small>Job Finder</small></span>
         </a>
       </div>
       <div class="onb__intro">
-        <p class="eyebrow">Set up · about a minute</p>
-        <h1>Four short steps, then only what fits you</h1>
-        <p class="onb__lede">No CV to upload. Your age, category, qualification and branch decide the shortlist, and every notice says why it is — or is not — yours.</p>
+        <p class="eyebrow">Profile setup</p>
+        <h1>Find government jobs you qualify for</h1>
+        <p class="onb__lede">Enter your age, category, qualification, and sectors to see matching government and PSU openings.</p>
         <ol class="wizrail" id="rail-list">
           <li class="wizrail__item" data-rail="0"><button type="button" class="wizrail__btn" data-goto="0"><span class="wizrail__n">1</span><span><strong>Your name</strong><em>And date of birth</em></span></button></li>
           <li class="wizrail__item" data-rail="1"><button type="button" class="wizrail__btn" data-goto="1"><span class="wizrail__n">2</span><span><strong>Age &amp; category</strong><em>Relaxation that applies</em></span></button></li>
           <li class="wizrail__item" data-rail="2"><button type="button" class="wizrail__btn" data-goto="2"><span class="wizrail__n">3</span><span><strong>Qualification</strong><em>Degree and branch</em></span></button></li>
           <li class="wizrail__item" data-rail="3"><button type="button" class="wizrail__btn" data-goto="3"><span class="wizrail__n">4</span><span><strong>Experience &amp; alerts</strong><em>Sectors and exams</em></span></button></li>
         </ol>
-        <p class="onb__note">Saved on this device. Change any of it later from Profile — the shortlist rebuilds straight away.</p>
+        <p class="onb__note">Saved on this device. You can update your profile anytime.</p>
       </div>
     </div>
 
@@ -1868,11 +1868,11 @@ h1,h2,h3{text-wrap:balance}
       ? 'Not eligible \u00b7 ' + list.length + (list.length === 1 ? ' notice' : ' notices') + newSeg
       : 'Matches \u00b7 ' + S.jobs.length + ' eligible' + newSeg + ' \u00b7 ' + soon + ' closing this week';
     var title = blocked
-      ? 'Every notice you cannot apply for, with the reason'
-      : 'Everything you qualify for, and everything you saved, one tab apart';
+      ? 'Not eligible for these openings'
+      : 'Eligible Government & PSU Jobs';
     var lede = blocked
-      ? 'These notices are ruled out by your current details. Open any card to read the full notice and the exact rule that blocks you.'
-      : 'Your onboarding details decide this shelf. Notices first seen since your last visit are marked green until you open them; save one and it moves to Saved with its last date counted down.';
+      ? 'These openings do not match your current profile. Open any card to view the blocking reason.'
+      : 'Filtered by your profile. Bookmark any job to track its application deadline.';
     return '<header class="screen-head screen-head--compact-mobile">' +
       '<p class="eyebrow">' + eyebrow + '</p>' +
       '<h1 tabindex="-1">' + esc(title) + '</h1>' +
@@ -1939,20 +1939,20 @@ h1,h2,h3{text-wrap:balance}
         if (S.scope === 'blocked') {
           host.innerHTML = emptyState({
             icon: ICON_LOCK,
-            title: 'No notices are ruled out',
-            text: 'Every open notice currently matches your profile. When a notice asks for a different age, qualification, branch, experience level or sector, it will appear here with the reason.',
-            actions: '<button type="button" class="btn btn--ghost btn--sm" data-act="show-eligible">Back to eligible notices</button>'
+            title: 'No excluded jobs',
+            text: 'All active openings currently match your profile.',
+            actions: '<button type="button" class="btn btn--ghost btn--sm" data-act="show-eligible">Back to eligible jobs</button>'
           });
         } else {
           host.innerHTML = emptyState({
             icon: ICON_SEARCH,
-            title: 'No eligible notices open today',
+            title: 'No matching jobs found',
             text: S.blocked.length
-              ? 'Every open notice is ruled out by your current details. They are all still listed under Not eligible with the exact reason, or scan again after widening your sectors.'
-              : 'Every notice we hold is ruled out by your current details, or the feeds have not been scanned yet. Widen the sectors you follow, or scan the latest notices.',
-            actions: (S.blocked.length ? '<button type="button" class="btn btn--primary btn--sm" data-act="search-other">See ' + S.blocked.length + ' not eligible</button>' : '') +
+              ? 'No active jobs match your current filters. View the excluded list or widen your selected sectors.'
+              : 'No active jobs found. Scan for latest notices or widen your selected sectors.',
+            actions: (S.blocked.length ? '<button type="button" class="btn btn--primary btn--sm" data-act="search-other">View ' + S.blocked.length + ' excluded</button>' : '') +
               '<button type="button" class="btn btn--ghost btn--sm" data-act="scan">Scan latest notices</button>' +
-              (S.blocked.length ? '' : '<button type="button" class="btn btn--ghost btn--sm" data-act="widen">Include every sector</button>')
+              (S.blocked.length ? '' : '<button type="button" class="btn btn--ghost btn--sm" data-act="widen">Include all sectors</button>')
           });
         }
       } else {
@@ -2153,17 +2153,17 @@ h1,h2,h3{text-wrap:balance}
     if (!list.length) {
       body = emptyState({
         icon: ICON_BOOKMARK,
-        title: 'Nothing saved yet',
-        text: 'Tap the bookmark on any notice in Matches and it lands here, with its last date counted down and an alert while GovPulse is open three days before it closes.',
-        actions: '<button type="button" class="btn btn--primary btn--sm" data-act="browse">Review my matches</button>'
+        title: 'No saved jobs yet',
+        text: 'Bookmark any job in Matches to track its application deadline here.',
+        actions: '<button type="button" class="btn btn--primary btn--sm" data-act="browse">Browse Matches</button>'
       });
     } else {
       body = '<div class="saved-list">' + list.map(savedRow).join('') + '</div>';
     }
     $('#view').innerHTML = '<header class="screen-head screen-head--compact-mobile">' +
       '<p class="eyebrow">Saved \u00b7 ' + list.length + ' bookmarked' + (soon ? ' \u00b7 ' + soon + ' closing this week' : '') + '</p>' +
-      '<h1 tabindex="-1">Saved notices, with the clock running</h1>' +
-      '<p class="lede">Each notice keeps its closing date and the days left. Alerts appear while GovPulse is open in your browser, so a bookmark is never just a list.</p>' +
+      '<h1 tabindex="-1">Saved Jobs</h1>' +
+      '<p class="lede">Track application deadlines for your bookmarked jobs.</p>' +
       '</header>' +
       (list.length ? reminderBanner(soon) : '') + body;
   }
@@ -2211,13 +2211,13 @@ h1,h2,h3{text-wrap:balance}
       '<button type="button" class="btn btn--ghost" data-act="edit">Edit profile</button>' +
       '</header>' +
 
-      '<section class="pcard"><h2>What we match on</h2>' +
-        '<p class="pcard__hint">Taken from your onboarding, used against every notice. Edit any of it and the shortlist rebuilds.</p>' +
+      '<section class="pcard"><h2>Eligibility Profile</h2>' +
+        '<p class="pcard__hint">Used to filter job openings. Changes update your matches immediately.</p>' +
         '<dl class="facts">' + facts.map(factHtml).join('') + '</dl>' +
       '</section>' +
 
-      '<section class="pcard" id="reminders"><h2>Closing-date reminders</h2>' +
-        '<p class="pcard__hint">For the notices you have saved. Nothing is sent to anyone else.</p>' +
+      '<section class="pcard" id="reminders"><h2>Deadline Reminders</h2>' +
+        '<p class="pcard__hint">Get browser alerts 3 days before saved deadlines.</p>' +
         '<div class="switch-row"><div class="switch-row__text"><strong>Alert me before a saved deadline</strong><span id="notify-status">' + esc(status) + '</span></div>' +
         '<button type="button" class="switch" role="switch" aria-checked="' + S.notify + '" aria-label="Closing-date reminders" data-act="toggle-remind"></button></div>' +
       '</section>' +

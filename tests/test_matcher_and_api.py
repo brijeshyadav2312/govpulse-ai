@@ -132,6 +132,9 @@ def test_fastapi_profile_and_matched_endpoint(tmp_path: Path, monkeypatch) -> No
     res_home = client.get("/")
     assert res_home.status_code == 200
     assert "GovPulse AI" in res_home.text
+    assert client.get("/favicon.ico").status_code == 200
+    assert client.get("/govpulse-logo.png").status_code == 200
+    assert client.get("/apple-touch-icon.png").status_code == 200
 
     res_prof = client.post(
         "/api/profile",

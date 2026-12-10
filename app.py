@@ -212,6 +212,33 @@ def serve_home() -> FileResponse:
     return FileResponse(WEB_DIR / "index.html")
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def serve_favicon() -> FileResponse:
+    return FileResponse(
+        WEB_DIR / "favicon.ico",
+        media_type="image/x-icon",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+@app.get("/govpulse-logo.png", include_in_schema=False)
+def serve_brand_logo() -> FileResponse:
+    return FileResponse(
+        WEB_DIR / "govpulse-logo.png",
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+@app.get("/apple-touch-icon.png", include_in_schema=False)
+def serve_apple_icon() -> FileResponse:
+    return FileResponse(
+        WEB_DIR / "apple-touch-icon.png",
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
 @app.get("/api/stats")
 @app.head("/api/stats")
 def api_stats() -> dict:

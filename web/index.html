@@ -306,6 +306,8 @@ svg{display:block}
 .chip:hover{border-color:var(--faint)}
 .chip.is-on{background:var(--accent-solid);border-color:var(--accent-solid);color:#fff}
 .chip span{font-size:11px;opacity:.7;font-weight:700}
+.chip--scope{background:var(--surface-2);font-weight:700}
+.filters__sep{flex:none;align-self:center;width:1px;height:22px;background:var(--border);margin:0 2px}
 
 /* ---------- cards ---------- */
 .cards{display:grid;gap:var(--sp-3);grid-template-columns:1fr}
@@ -356,6 +358,8 @@ svg{display:block}
 .signal--ok{background:var(--ok-soft);color:var(--ok)}
 .signal--no{background:var(--warn-soft);color:var(--warn)}
 .signal--soft{background:var(--bg);color:var(--muted);font-weight:500}
+.signal--new{background:var(--ok-soft);color:var(--ok);text-transform:uppercase;letter-spacing:.07em;font-size:10px;padding-inline:8px}
+.signal--new::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;flex:none}
 .card__foot{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);border-top:1px solid var(--border);padding-top:var(--sp-3);margin-top:auto;flex-wrap:wrap}
 .deadline{display:inline-flex;flex-direction:column;gap:1px;min-width:0;flex:1 1 auto}
 .deadline__main{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-xs);font-weight:650;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -379,28 +383,6 @@ svg{display:block}
 .card--blocked .card__title{color:var(--text-2)}
 .card--blocked .card__lead strong{color:var(--muted)}
 .card--blocked .mono{filter:grayscale(.4);opacity:.85}
-
-/* ---------- blocked disclosure ---------- */
-.blocked{margin-top:var(--sp-6);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}
-.blocked summary{
-  display:flex;align-items:center;gap:10px;padding:var(--sp-4);cursor:pointer;list-style:none;
-  font-size:var(--fs-sm);font-weight:650;min-height:52px;
-}
-.blocked summary::-webkit-details-marker{display:none}
-.blocked summary svg{width:17px;height:17px;color:var(--muted);flex:none;transition:transform .2s ease}
-.blocked[open] summary svg.chev{transform:rotate(180deg)}
-.blocked summary .pill{margin-left:auto;flex:none}
-.blocked__list{display:grid;gap:0;border-top:1px solid var(--border)}
-.blocked:not([open]) .blocked__list{display:none}
-.blocked__row{display:flex;gap:10px;padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--border);min-width:0}
-.blocked__row:last-child{border-bottom:0}
-.blocked__main{min-width:0;flex:1}
-.blocked__org{font-size:11px;color:var(--faint);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.blocked__title{font-size:var(--fs-sm);font-weight:600;line-height:1.35;overflow-wrap:anywhere;
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.blocked__why{font-size:11px;color:var(--warn);margin-top:2px;overflow-wrap:anywhere;
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.blocked__date{font-size:11px;color:var(--faint);flex:none;text-align:right;white-space:nowrap}
 
 /* ---------- saved ---------- */
 .saved-list{display:grid;gap:var(--sp-3)}
@@ -910,7 +892,8 @@ h1,h2,h3{text-wrap:balance}
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var LS = {
     profile: 'govpulse.profile_id', dob: 'govpulse.dob', draft: 'govpulse.draft',
-    payload: 'govpulse.profile', saved: 'govpulse.saved', remind: 'govpulse.reminders', theme: 'govpulse.theme'
+    payload: 'govpulse.profile', saved: 'govpulse.saved', remind: 'govpulse.reminders', theme: 'govpulse.theme',
+    lastVisit: 'govpulse.last_visit', newJobs: 'govpulse.new_jobs', viewed: 'govpulse.viewed'
   };
 
   var ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -923,7 +906,6 @@ h1,h2,h3{text-wrap:balance}
   var ICON_CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
   var ICON_REFRESH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>';
   var ICON_SEARCH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
-  var ICON_CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
   var ICON_DEVICE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>';
   var ICON_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.2-7-11a7 7 0 0 1 14 0c0 5.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
 
@@ -984,9 +966,10 @@ h1,h2,h3{text-wrap:balance}
 
   var S = {
     view: 'matches', step: 0, profile: null, jobs: [], blocked: [], saved: loadSaved(),
-    notify: loadNotify(), query: '', filter: 'All', sort: 'best', loading: false, error: null,
+    notify: loadNotify(), query: '', filter: 'All', sort: 'best', scope: 'eligible', loading: false, error: null,
     scanning: false, editing: false, returnTo: 'matches', detail: null, needsResave: false,
-    loadedAt: null, draftNote: false, flash: null
+    loadedAt: null, draftNote: false, flash: null,
+    newIds: loadIdMap('govpulse.new_jobs'), prevVisit: 0
   };
 
   function esc(v) {
@@ -1010,6 +993,17 @@ h1,h2,h3{text-wrap:balance}
   function loadNotify() { return readStore(LS.remind) === '1'; }
   function persistSaved() { store(LS.saved, JSON.stringify(S.saved)); }
   function persistNotify() { store(LS.remind, S.notify ? '1' : '0'); }
+  function loadIdMap(key) {
+    try {
+      var raw = JSON.parse(readStore(key) || '{}');
+      return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    } catch (e) { return {}; }
+  }
+  function saveIdMap(key, map) { store(key, JSON.stringify(map)); }
+  function jobTime(j) {
+    var t = Date.parse(String((j && (j.discovered_at || j.posted_at)) || ''));
+    return isNaN(t) ? 0 : t;
+  }
 
   function getRadio(name) {
     var el = $('input[name="' + name + '"]:checked');
@@ -1165,6 +1159,55 @@ h1,h2,h3{text-wrap:balance}
     document.body.appendChild(node);
   }
   function allJobs() { return S.jobs.concat(S.blocked); }
+  function scopeJobs() { return S.scope === 'blocked' ? S.blocked : S.jobs; }
+  function isNewJob(j) { return !!(S.newIds && S.newIds[String(j.id)]); }
+  /* Keep a persistent set of notices first seen since the previous visit and
+     not opened yet. It survives reloads, so a badge cannot vanish merely
+     because the page was refreshed. */
+  function refreshNewJobs() {
+    var jobs = allJobs();
+    var current = {};
+    jobs.forEach(function (j) { current[String(j.id)] = 1; });
+    var viewed = loadIdMap(LS.viewed);
+    var next = loadIdMap(LS.newJobs);
+    if (S.prevVisit) {
+      jobs.forEach(function (j) {
+        var id = String(j.id);
+        if (!viewed[id] && jobTime(j) > S.prevVisit) next[id] = 1;
+      });
+    }
+    Object.keys(next).forEach(function (id) {
+      if (!current[id] || viewed[id]) delete next[id];
+    });
+    Object.keys(viewed).forEach(function (id) { if (!current[id]) delete viewed[id]; });
+    S.newIds = next;
+    saveIdMap(LS.newJobs, next);
+    saveIdMap(LS.viewed, viewed);
+    store(LS.lastVisit, String(Date.now()));
+  }
+  function markViewed(id) {
+    var key = String(id);
+    var viewed = loadIdMap(LS.viewed);
+    viewed[key] = new Date().toISOString();
+    saveIdMap(LS.viewed, viewed);
+    if (S.newIds && S.newIds[key]) {
+      delete S.newIds[key];
+      saveIdMap(LS.newJobs, S.newIds);
+    }
+    $$('.card').forEach(function (card) {
+      if (card.dataset.card !== key) return;
+      var tag = card.querySelector('.signal--new');
+      if (tag) tag.remove();
+    });
+    updateNewCount();
+  }
+  function updateNewCount() {
+    var el = $('#head-new');
+    if (!el) return;
+    var n = scopeJobs().filter(isNewJob).length;
+    el.textContent = ' \u00b7 ' + n + ' new';
+    el.hidden = !n;
+  }
   function byId(id) {
     var list = allJobs();
     for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) return list[i];
@@ -1193,10 +1236,6 @@ h1,h2,h3{text-wrap:balance}
       if (db < 0) db = 9000 - db;
       return da - db;
     });
-  }
-  function eligibleCount() { return S.jobs.length; }
-  function closingSoon(days) {
-    return S.jobs.filter(function (j) { var d = daysLeft(j.last_date); return d !== null && d >= 0 && d <= (days || 7); }).length;
   }
 
   /* ---------- API ---------- */
@@ -1240,6 +1279,7 @@ h1,h2,h3{text-wrap:balance}
     S.blocked = Array.isArray(data.blocked) ? data.blocked : [];
     S.loadedAt = new Date();
     S.error = null;
+    refreshNewJobs();
   }
   async function restoreProfile(profileId) {
     var src = cachedPayload() || S.profile;
@@ -1661,11 +1701,18 @@ h1,h2,h3{text-wrap:balance}
     var note = j.verification_note ? ' title="' + esc(j.verification_note) + '"' : '';
     return '<span class="signal ' + meta.cls + '"' + note + '><span>' + esc(meta.label) + '</span></span>';
   }
+  function newTagHtml(j) {
+    if (!isNewJob(j)) return '';
+    return '<span class="signal signal--new" title="New since your last visit"><span>New</span></span>';
+  }
   function cardHtml(j) {
     var d = deadlineBits(j.last_date);
-    var link = safeUrl(j.apply_url || j.official_url);
+    var blocked = j.eligible === false || !!j.blocked_by;
+    var link = safeUrl(blocked ? (j.official_url || j.apply_url) : (j.apply_url || j.official_url));
+    var actionLabel = blocked ? 'Notice' : 'Apply';
+    var actionTitle = blocked ? 'Read the official notice for ' : 'Apply for ';
     var vac = String(j.total_vacancies || '').match(/\d+/) ? String(j.total_vacancies).replace(/[^\d]/g, '') : '';
-    return '<article class="card" data-card="' + esc(j.id) + '">' +
+    return '<article class="card' + (blocked ? ' card--blocked' : '') + '" data-card="' + esc(j.id) + '">' +
       '<div class="card__top">' + monogram(j.organization, j.logo_url, j.logo_domain) +
         '<div class="card__org"><p class="card__orgname">' + esc(j.organization) + '</p>' +
         '<p class="card__orgmeta">' + esc(j.org_type || 'Government') + (j.role_level ? ' \u00b7 ' + esc(j.role_level) : '') + '</p></div>' +
@@ -1674,13 +1721,13 @@ h1,h2,h3{text-wrap:balance}
       '<h3 class="card__title">' + esc(j.post_title) + '</h3>' +
       (vac ? '<div class="card__lead"><strong>' + esc(vac) + '</strong><span>' + (vac === '1' ? 'post' : 'posts') + '</span></div>' : '') +
       '<p class="card__pay">' + esc(short(j.salary_or_pay_level || 'Pay as stated in the notice', 70)) + '</p>' +
-      '<div class="card__signal">' + trustHtml(j) + signalHtml(j) + '</div>' +
+      '<div class="card__signal">' + newTagHtml(j) + trustHtml(j) + signalHtml(j) + '</div>' +
       '<div class="card__foot">' +
         '<span class="deadline ' + d.cls + '"><span class="deadline__main">' + ICON_CLOCK + esc(d.main) + '</span>' +
         '<span class="deadline__date">' + esc(d.date) + '</span></span>' +
         '<div class="card__actions">' +
           '<button type="button" class="btn btn--ghost btn--sm" data-act="detail" data-id="' + esc(j.id) + '">Details</button>' +
-          (link ? '<a class="btn btn--primary btn--sm" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer" aria-label="Apply for ' + esc(j.post_title) + ' on the official notice (opens in a new tab)">Apply' + ICON_EXT + '</a>' : '') +
+          (link ? '<a class="btn btn--primary btn--sm" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer" aria-label="' + actionTitle + esc(j.post_title) + ' on the official notice (opens in a new tab)">' + actionLabel + ICON_EXT + '</a>' : '') +
         '</div>' +
       '</div>' +
     '</article>';
@@ -1736,8 +1783,9 @@ h1,h2,h3{text-wrap:balance}
 
   /* ---------- matches ---------- */
   function filterCounts() {
-    var map = { All: S.jobs.length };
-    S.jobs.forEach(function (j) {
+    var list = scopeJobs();
+    var map = { All: list.length };
+    list.forEach(function (j) {
       var k = j.org_type || 'Other';
       map[k] = (map[k] || 0) + 1;
     });
@@ -1745,7 +1793,7 @@ h1,h2,h3{text-wrap:balance}
   }
   function matchesFiltered() {
     var q = S.query.trim().toLowerCase();
-    var list = S.jobs.filter(function (j) {
+    var list = scopeJobs().filter(function (j) {
       if (S.filter !== 'All' && (j.org_type || 'Other') !== S.filter) return false;
       if (!q) return true;
       var hay = [j.organization, j.post_title, j.qualification, j.org_type, j.role_level,
@@ -1753,6 +1801,11 @@ h1,h2,h3{text-wrap:balance}
       return hay.indexOf(q) !== -1;
     });
     list.sort(function (a, b) {
+      if (S.sort === 'newest') {
+        var ta = jobTime(a), tb = jobTime(b);
+        if (ta !== tb) return tb - ta;
+        return Number(b.id || 0) - Number(a.id || 0);
+      }
       if (S.sort === 'closing') {
         var da = daysLeft(a.last_date), db = daysLeft(b.last_date);
         if (da === null) da = 9999; if (db === null) db = 9999;
@@ -1764,11 +1817,24 @@ h1,h2,h3{text-wrap:balance}
     return list;
   }
   function matchesHead() {
-    var soon = closingSoon(7);
+    var list = scopeJobs();
+    var soon = list.filter(function (j) { var d = daysLeft(j.last_date); return d !== null && d >= 0 && d <= 7; }).length;
+    var fresh = list.filter(isNewJob).length;
+    var blocked = S.scope === 'blocked';
+    var newSeg = '<span id="head-new"' + (fresh ? '' : ' hidden') + '> \u00b7 ' + fresh + ' new</span>';
+    var eyebrow = blocked
+      ? 'Not eligible \u00b7 ' + list.length + (list.length === 1 ? ' notice' : ' notices') + newSeg
+      : 'Matches \u00b7 ' + S.jobs.length + ' eligible' + newSeg + ' \u00b7 ' + soon + ' closing this week';
+    var title = blocked
+      ? 'Every notice you cannot apply for, with the reason'
+      : 'Everything you qualify for, and everything you saved, one tab apart';
+    var lede = blocked
+      ? 'These notices are ruled out by your current details. Open any card to read the full notice and the exact rule that blocks you.'
+      : 'Your onboarding details decide this shelf. Notices first seen since your last visit are marked green until you open them; save one and it moves to Saved with its last date counted down.';
     return '<header class="screen-head screen-head--compact-mobile">' +
-      '<p class="eyebrow">Matches \u00b7 ' + S.jobs.length + ' eligible \u00b7 ' + soon + ' closing this week</p>' +
-      '<h1 tabindex="-1">Everything you qualify for, and everything you saved, one tab apart</h1>' +
-      '<p class="lede">Your onboarding details decide this shelf. Save a notice and it moves to Saved with its last date counted down, so nothing closes on you unnoticed.</p>' +
+      '<p class="eyebrow">' + eyebrow + '</p>' +
+      '<h1 tabindex="-1">' + esc(title) + '</h1>' +
+      '<p class="lede">' + esc(lede) + '</p>' +
       '</header>';
   }
   function filtersHtml() {
@@ -1780,7 +1846,10 @@ h1,h2,h3{text-wrap:balance}
       return '<button type="button" class="chip' + (S.filter === k ? ' is-on' : '') + '" data-filter="' + esc(k) + '" aria-pressed="' + (S.filter === k) + '">' +
         esc(k === 'All' ? 'All sectors' : k) + ' <span>' + counts[k] + '</span></button>';
     }).join('');
-    return '<div class="filters" role="group" aria-label="Filter by sector">' + chips + '</div>';
+    var scopes = '<button type="button" class="chip chip--scope' + (S.scope === 'eligible' ? ' is-on' : '') + '" data-scope="eligible" aria-pressed="' + (S.scope === 'eligible') + '">Eligible <span>' + S.jobs.length + '</span></button>' +
+      '<button type="button" class="chip chip--scope' + (S.scope === 'blocked' ? ' is-on' : '') + '" data-scope="blocked" aria-pressed="' + (S.scope === 'blocked') + '">Not eligible <span>' + S.blocked.length + '</span></button>' +
+      '<span class="filters__sep" aria-hidden="true"></span>';
+    return '<div class="filters" role="group" aria-label="Filter notices">' + scopes + chips + '</div>';
   }
   function searchPlaceholder() {
     return window.matchMedia('(max-width:479px)').matches ? 'Search notices' : 'Search post, organisation or qualification';
@@ -1799,26 +1868,13 @@ h1,h2,h3{text-wrap:balance}
         '<div class="segmented" role="group" aria-label="Sort notices">' +
           '<button type="button" data-sort="best" class="' + (S.sort === 'best' ? 'is-on' : '') + '" aria-pressed="' + (S.sort === 'best') + '">Best match</button>' +
           '<button type="button" data-sort="closing" class="' + (S.sort === 'closing' ? 'is-on' : '') + '" aria-pressed="' + (S.sort === 'closing') + '">Closing soon</button>' +
+          '<button type="button" data-sort="newest" class="' + (S.sort === 'newest' ? 'is-on' : '') + '" aria-pressed="' + (S.sort === 'newest') + '">Newest</button>' +
         '</div>' +
       '</div>' +
       '<div id="matches-filters">' + filtersHtml() + '</div>' +
-      '<div id="matches-list" aria-live="polite"></div>' +
-      blockedSection();
+      '<div id="matches-list" aria-live="polite"></div>';
     renderMatchesList();
     mountFlash();
-  }
-  function blockedSection() {
-    if (!S.blocked.length) return '';
-    return '<details class="blocked"><summary>' + ICON_LOCK +
-      '<span>Notices you are not eligible for</span><span class="pill">' + S.blocked.length + '</span>' + ICON_CHEV + '</summary>' +
-      '<div class="blocked__list">' + S.blocked.map(function (j) {
-        var d = deadlineBits(j.last_date);
-        return '<div class="blocked__row"><div class="blocked__main">' +
-          '<p class="blocked__org">' + esc(j.organization) + '</p>' +
-          '<p class="blocked__title">' + esc(short(j.post_title, 90)) + '</p>' +
-          '<p class="blocked__why">' + esc(short(j.blocked_by || 'Does not meet the stated rules', 90)) + '</p>' +
-          '</div><span class="blocked__date">' + esc(d.date) + '</span></div>';
-      }).join('') + '</div></details>';
   }
   function renderMatchesList() {
     var host = $('#matches-list');
@@ -1830,25 +1886,37 @@ h1,h2,h3{text-wrap:balance}
         '</div>';
       return;
     }
-    if (S.loading && !S.jobs.length) {
+    var all = scopeJobs();
+    if (S.loading && !all.length) {
       host.innerHTML = '<div class="cards">' + skeletonCards(4) + '</div>';
       return;
     }
     var list = matchesFiltered();
     if (!list.length) {
-      if (!S.jobs.length) {
-        host.innerHTML = emptyState({
-          icon: ICON_SEARCH,
-          title: 'No eligible notices open today',
-          text: 'Every notice we hold is ruled out by your current details, or the feeds have not been scanned yet. Widen the sectors you follow, or scan the latest notices.',
-          actions: '<button type="button" class="btn btn--primary btn--sm" data-act="scan">Scan latest notices</button>' +
-            '<button type="button" class="btn btn--ghost btn--sm" data-act="widen">Include every sector</button>'
-        });
+      if (!all.length) {
+        if (S.scope === 'blocked') {
+          host.innerHTML = emptyState({
+            icon: ICON_LOCK,
+            title: 'No notices are ruled out',
+            text: 'Every open notice currently matches your profile. When a notice asks for a different age, qualification, branch, experience level or sector, it will appear here with the reason.',
+            actions: '<button type="button" class="btn btn--ghost btn--sm" data-act="show-eligible">Back to eligible notices</button>'
+          });
+        } else {
+          host.innerHTML = emptyState({
+            icon: ICON_SEARCH,
+            title: 'No eligible notices open today',
+            text: 'Every notice we hold is ruled out by your current details, or the feeds have not been scanned yet. Widen the sectors you follow, or scan the latest notices.',
+            actions: '<button type="button" class="btn btn--primary btn--sm" data-act="scan">Scan latest notices</button>' +
+              '<button type="button" class="btn btn--ghost btn--sm" data-act="widen">Include every sector</button>'
+          });
+        }
       } else {
         host.innerHTML = emptyState({
           icon: ICON_SEARCH,
           title: S.query ? 'No notice matches \u201c' + short(S.query, 40) + '\u201d' : 'Nothing in this sector yet',
-          text: 'Try a shorter search, or choose a different sector. Your saved notices are untouched.',
+          text: S.scope === 'blocked'
+            ? 'Try a shorter search, or choose a different sector. Only notices you are not eligible for are shown here.'
+            : 'Try a shorter search, or choose a different sector. Your saved notices are untouched.',
           actions: '<button type="button" class="btn btn--ghost btn--sm" data-act="clear-filters">Show all notices</button>'
         });
       }
@@ -1865,8 +1933,12 @@ h1,h2,h3{text-wrap:balance}
   }
   function sheetHtml(j) {
     var d = deadlineBits(j.last_date);
-    var link = safeUrl(j.apply_url || j.official_url);
+    var blocked = j.eligible === false || !!j.blocked_by;
+    var link = safeUrl(blocked ? (j.official_url || j.apply_url) : (j.apply_url || j.official_url));
     var notice = safeUrl(j.official_url);
+    var actionLabel = blocked ? 'Read official notice' : 'Apply on official site';
+    var actionTitle = blocked ? 'Read the official notice for ' : 'Apply for ';
+    var added = parseDate(j.discovered_at);
     var exp = j.min_experience_years == null ? '' : (Number(j.min_experience_years) <= 0 ? 'No experience needed' : j.min_experience_years + '+ years');
     var facts = [
       factRow('Pay', j.salary_or_pay_level || 'As stated in the notice'),
@@ -1874,6 +1946,7 @@ h1,h2,h3{text-wrap:balance}
       factRow('Qualification', j.qualification || 'See the notice'),
       factRow('Age limit', j.age_limit || 'As stated in the notice'),
       factRow('Last date', fmtDate(parseDate(j.last_date))),
+      factRow('Added', added ? fmtDate(added) : ''),
       factRow('Experience', exp),
       factRow('Advertisement', j.advt_number || 'Not numbered'),
       factRow('Branches', (j.domains || []).join(' \u00b7 ') || 'See the notice')
@@ -1910,13 +1983,14 @@ h1,h2,h3{text-wrap:balance}
         '<p class="sheet__source">Dates and rules come from the published notice. Always confirm on the official notification before you pay a fee or apply.</p>' +
       '</div>' +
       '<div class="sheet__foot">' + saveBtn(j, true) +
-        (link ? '<a class="btn btn--primary" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer" aria-label="Apply for ' + esc(j.post_title) + ' (opens the official notice in a new tab)">Apply on official site' + ICON_EXT + '</a>' : '') +
+        (link ? '<a class="btn btn--primary" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer" aria-label="' + actionTitle + esc(j.post_title) + ' (opens the official notice in a new tab)">' + actionLabel + ICON_EXT + '</a>' : '') +
         (notice && notice !== link ? '<a class="btn btn--ghost" href="' + esc(notice) + '" target="_blank" rel="noopener noreferrer">Notice</a>' : '') +
       '</div>';
   }
   function openDetail(id) {
     var j = findJob(id);
     if (!j) return;
+    markViewed(id);
     S.detail = String(id);
     var dlg = $('#sheet');
     $('#sheet-inner').innerHTML = sheetHtml(j);
@@ -2174,7 +2248,8 @@ h1,h2,h3{text-wrap:balance}
       case 'retry': loadMatches({ force: true }); break;
       case 'edit': showOnboarding(true); break;
       case 'widen': widenSectors(); break;
-      case 'clear-filters': S.query = ''; S.filter = 'All'; renderMatches(); break;
+      case 'clear-filters': S.query = ''; S.filter = 'All'; S.scope = 'eligible'; renderMatches(); break;
+      case 'show-eligible': S.scope = 'eligible'; renderMatches(); break;
       case 'scan': scanJobs(); break;
       case 'theme': toggleTheme(); break;
       case 'toggle-remind': toggleReminders(); break;
@@ -2193,6 +2268,17 @@ h1,h2,h3{text-wrap:balance}
   document.addEventListener('click', function (e) {
     var tab = e.target.closest('[data-tab]');
     if (tab) { e.preventDefault(); go(tab.dataset.tab); return; }
+    var scope = e.target.closest('[data-scope]');
+    if (scope) {
+      if (scope.dataset.scope !== S.scope) {
+        S.scope = scope.dataset.scope;
+        S.query = '';
+        renderMatches();
+      }
+      return;
+    }
+    var card = e.target.closest('[data-card]');
+    if (card) markViewed(card.dataset.card);
     var act = e.target.closest('[data-act]');
     if (act) { handleAct(act.dataset.act, act.dataset); return; }
     var filt = e.target.closest('[data-filter]');
@@ -2280,6 +2366,7 @@ h1,h2,h3{text-wrap:balance}
   async function boot() {
     wireDialog();
     setDobBounds();
+    S.prevVisit = Number(readStore(LS.lastVisit)) || 0;
     window.addEventListener('resize', syncSearchHint);
     var pid = readStore(LS.profile);
     var payload = cachedPayload();

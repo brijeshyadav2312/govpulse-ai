@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
+import os
 import re
 import sqlite3
 import uuid
@@ -176,15 +178,73 @@ def _load_json(value: object, default):
         return default
 
 
+class _LibsqlCursor:
+    """Wrap a libsql cursor so rows support dict/key access like sqlite3.Row."""
+
+    def __init__(self, cursor) -> None:
+        self._cursor = cursor
+
+    def _to_row(self, row):
+        if row is None:
+            return None
+        cols = [d[0] for d in (self._cursor.description or ())]
+        return dict(zip(cols, row))
+
+    def fetchone(self):
+        return self._to_row(self._cursor.fetchone())
+
+    def fetchall(self) -> list[dict]:
+        rows = self._cursor.fetchall()
+        cols = [d[0] for d in (self._cursor.description or ())]
+        return [dict(zip(cols, r)) for r in rows]
+
+
+class _LibsqlConn:
+    """Context-managed wrapper around a libsql Connection."""
+
+    def __init__(self, conn) -> None:
+        self._conn = conn
+
+    def execute(self, sql: str, params=()):
+        return _LibsqlCursor(self._conn.execute(sql, params))
+
+    def executescript(self, script: str) -> None:
+        self._conn.executescript(script)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, _exc, _tb) -> None:
+        try:
+            if exc_type is None:
+                self._conn.commit()
+            else:
+                self._conn.rollback()
+        finally:
+            self._conn.close()
+
+
 class JobRepository:
-    """Manages SQLite storage, URL caching, and exact + fuzzy deduplication."""
+    """Manages SQLite/Turso storage, URL caching, and exact + fuzzy deduplication."""
 
     def __init__(self, db_path: str | Path = "data/jobs.db") -> None:
         self.db_path = Path(db_path)
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self.turso_url = (
+            ""
+            if os.getenv("PYTEST_CURRENT_TEST")
+            else os.getenv("TURSO_DATABASE_URL", "").strip()
+        )
+        self.turso_token = os.getenv("TURSO_AUTH_TOKEN", "").strip()
+        if not self.turso_url:
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_schema()
 
-    def _connect(self) -> sqlite3.Connection:
+    def _connect(self):
+        if self.turso_url:
+            import libsql
+
+            raw = libsql.connect(self.turso_url, auth_token=self.turso_token)
+            return _LibsqlConn(raw)
         conn = sqlite3.connect(self.db_path, timeout=10.0)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA busy_timeout = 10000")
@@ -192,7 +252,8 @@ class JobRepository:
 
     def _init_schema(self) -> None:
         with self._connect() as conn:
-            conn.execute("PRAGMA journal_mode = WAL")
+            if not self.turso_url:
+                conn.execute("PRAGMA journal_mode = WAL")
             conn.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS jobs (

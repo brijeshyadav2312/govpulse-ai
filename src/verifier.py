@@ -85,6 +85,7 @@ def is_valid_domain(domain: str) -> bool:
 ORG_PRIMARY_DOMAINS: dict[str, str] = {
     "bank of baroda": "bankofbaroda.in",
     "bharat electronics": "bel-india.in",
+    "bharat heavy electricals": "bhel.com",
     "indian oil": "iocl.com",
     "hindustan urvarak": "hurl.net.in",
     "india post payments bank": "ippbonline.com",
@@ -96,7 +97,37 @@ ORG_PRIMARY_DOMAINS: dict[str, str] = {
     "mishra dhatu nigam": "midhani-india.in",
     "bhabha atomic research centre": "barc.gov.in",
     "punjab & sind bank": "punjabandsindbank.co.in",
+    "nlc india": "nlcindia.in",
+    "steel authority of india": "sail.co.in",
+    "ntpc": "ntpc.co.in",
+    "oil and natural gas": "ongcindia.com",
+    "power grid": "powergrid.in",
+    "coal india": "coalindia.in",
+    "central coalfields": "centralcoalfields.in",
+    "hindustan aeronautics": "hal-india.co.in",
+    "gail": "gailonline.com",
+    "sjvn": "sjvn.nic.in",
+    "drdo": "drdo.gov.in",
+    "defence research and development": "drdo.gov.in",
+    "csir": "csir.res.in",
+    "uttar pradesh police": "uppbpb.gov.in",
+    "bihar public service": "bpsc.bihar.gov.in",
+    "employees’ state insurance": "esic.gov.in",
+    "employees' state insurance": "esic.gov.in",
+    "small industries development bank": "sidbi.in",
+    "export-import bank": "eximbankindia.in",
+    "nabard": "nabard.org",
+    "rashtriya chemicals": "rcfltd.com",
+    "delhi subordinate services": "dsssb.delhi.gov.in",
 }
+
+_PORTAL_SUBDOMAIN_PREFIXES = (
+    "careers.",
+    "recruitment.",
+    "apply.",
+    "hrms.",
+    "bankappsweb.",
+)
 
 
 def resolve_logo_domain(
@@ -113,6 +144,10 @@ def resolve_logo_domain(
             continue
         if any(bad in host for bad in UNTRUSTED_HOSTS):
             continue
+        for prefix in _PORTAL_SUBDOMAIN_PREFIXES:
+            if host.startswith(prefix) and host.count(".") >= 2:
+                host = host[len(prefix) :]
+                break
         return host
     return ""
 
@@ -143,8 +178,8 @@ def _logo_candidates(domain: str) -> list[str]:
     """Public favicon services, in preference order."""
     return [
         f"https://www.google.com/s2/favicons?domain={domain}&sz=128",
-        f"https://unavatar.io/{domain}?fallback=false",
         f"https://icon.horse/icon/{domain}",
+        f"https://unavatar.io/{domain}?fallback=false",
     ]
 
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { monogramMeta, safeUrl } from '../utils/format';
 import { logoCacheKey, readStore, removeStore, writeStore } from '../utils/storage';
 
-const LOGO_TIMEOUT_MS = 5000;
+const LOGO_TIMEOUT_MS = 9000;
 
 interface OrgLogoProps {
   organization?: string | null;

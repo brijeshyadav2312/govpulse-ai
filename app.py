@@ -64,9 +64,9 @@ _LOGO_IMAGE_CACHE: dict[str, tuple[float, str, bytes]] = {}
 _LOGO_IMAGE_LOCK = threading.Lock()
 _LOGO_IMAGE_MISS_AT: dict[str, float] = {}
 _LOGO_IMAGE_TTL = float(os.getenv("LOGO_IMAGE_TTL_SECONDS", str(7 * 24 * 60 * 60)))
-_LOGO_IMAGE_MISS_TTL = float(os.getenv("LOGO_IMAGE_MISS_TTL_SECONDS", "600"))
+_LOGO_IMAGE_MISS_TTL = float(os.getenv("LOGO_IMAGE_MISS_TTL_SECONDS", "120"))
 _LOGO_IMAGE_MAX_BYTES = 512 * 1024
-_LOGO_FETCH_TIMEOUT = float(os.getenv("LOGO_FETCH_TIMEOUT_SECONDS", "4"))
+_LOGO_FETCH_TIMEOUT = float(os.getenv("LOGO_FETCH_TIMEOUT_SECONDS", "2.5"))
 _LOGO_FETCH_HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "

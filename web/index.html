@@ -1382,6 +1382,7 @@ h1,h2,h3{text-wrap:balance}
       experience_years: Number(src.experience_years || 0),
       has_gate_score: Boolean(src.has_gate_score),
       interests: Array.isArray(src.interests) && src.interests.length ? src.interests : ['PSU', 'Central Gov', 'Bank/Regulator'],
+      preferred_states: Array.isArray(src.preferred_states) && src.preferred_states.length ? src.preferred_states : ['All India'],
       include_competitive_exams: src.include_competitive_exams !== false
     };
     try {
@@ -2434,7 +2435,7 @@ h1,h2,h3{text-wrap:balance}
   }
   async function widenSectors() {
     if (!S.profile) return;
-    var payload = Object.assign({}, cachedPayload() || {}, {
+    var payload = Object.assign({}, S.profile, cachedPayload() || {}, {
       profile_id: S.profile.profile_id, interests: ALL_SECTORS.slice()
     });
     try {

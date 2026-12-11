@@ -36,6 +36,7 @@ export interface JobOpening {
   requires_gate?: boolean;
   last_date?: string;
   discovered_at?: string;
+  posted_at?: string | null;
   advt_number?: string;
   summary?: string;
   domains?: string[];

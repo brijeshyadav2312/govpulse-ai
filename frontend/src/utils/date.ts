@@ -86,3 +86,17 @@ export function jobTime(j: JobOpening): number {
   const t = Date.parse(iso);
   return Number.isNaN(t) ? 0 : t;
 }
+
+export function releaseTime(j: JobOpening): number {
+  if (j.posted_at) {
+    const raw = String(j.posted_at).trim().replace(' ', 'T');
+    const iso = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)
+      ? raw
+      : /^\d{4}-\d{2}-\d{2}$/.test(raw)
+        ? `${raw}T00:00:00`
+        : `${raw}Z`;
+    const t = Date.parse(iso);
+    if (!Number.isNaN(t)) return t;
+  }
+  return jobTime(j);
+}

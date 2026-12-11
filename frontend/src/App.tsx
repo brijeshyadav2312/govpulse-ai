@@ -24,7 +24,7 @@ import { ALL_SECTORS } from './constants/taxonomy';
 import { useEventStream } from './hooks/useEventStream';
 import { useTheme } from './hooks/useTheme';
 import type { JobOpening, TabId, ToastState, UserProfile } from './types/job';
-import { daysLeft, dobFromAge, jobTime } from './utils/date';
+import { daysLeft, dobFromAge, releaseTime } from './utils/date';
 import { LS, loadJson, readStore, removeStore, saveJson, writeStore } from './utils/storage';
 
 type SavedMap = Record<string, JobOpening>;
@@ -64,7 +64,6 @@ export default function App() {
   const [scanning, setScanning] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
 
-  const prevVisitRef = useRef<number>(Number(readStore(LS.lastVisit)) || 0);
   const flashTimerRef = useRef<number | null>(null);
   const scanTimerRef = useRef<number | null>(null);
   const mainViewRef = useRef<HTMLElement | null>(null);
@@ -138,31 +137,34 @@ export default function App() {
   const syncNewJobs = useCallback((eligible: JobOpening[], ruledOut: JobOpening[]) => {
     const combined = eligible.concat(ruledOut);
     const current: Record<string, 1> = {};
-    combined.forEach((j) => {
-      current[String(j.id)] = 1;
-    });
-    const viewed = loadJson<Record<string, string>>(LS.viewed, {});
-    const next = loadJson<Record<string, number>>(LS.newJobs, {});
+    const fresh: Record<string, 1> = {};
     const now = Date.now();
+    const todayKey = new Date(now).toDateString();
     const freshCutoff = now - 24 * 60 * 60 * 1000;
-    if (prevVisitRef.current) {
-      combined.forEach((j) => {
-        const id = String(j.id);
-        const jt = jobTime(j);
-        if (!viewed[id] && jt > prevVisitRef.current && jt >= freshCutoff) {
+    const recentOverlapCutoff = now - 6 * 60 * 60 * 1000;
+    const viewed = loadJson<Record<string, string>>(LS.viewed, {});
+    const next: Record<string, number> = {};
+
+    combined.forEach((j) => {
+      const id = String(j.id);
+      current[id] = 1;
+      const rt = releaseTime(j);
+      if (rt <= 0 || rt < freshCutoff) return;
+      const sameDay = new Date(rt).toDateString() === todayKey;
+      if (sameDay || rt >= recentOverlapCutoff) {
+        fresh[id] = 1;
+        if (!viewed[id]) {
           next[id] = 1;
         }
-      });
-    }
-    Object.keys(next).forEach((id) => {
-      if (!current[id] || viewed[id]) delete next[id];
+      }
     });
+
     Object.keys(viewed).forEach((id) => {
       if (!current[id]) delete viewed[id];
     });
     saveJson(LS.newJobs, next);
     saveJson(LS.viewed, viewed);
-    writeStore(LS.lastVisit, String(Date.now()));
+    writeStore(LS.lastVisit, String(now));
     setNewIds(next);
   }, []);
 

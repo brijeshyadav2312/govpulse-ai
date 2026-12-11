@@ -17,6 +17,22 @@ from src.rss_fetcher import RawFeedItem
 logger = logging.getLogger(__name__)
 
 
+def _item_body(item: RawFeedItem) -> str:
+    """Pick the richest usable text for an item.
+
+    Some portals (notably SarkariResult) return a bot wall instead of the
+    article. Fall back to the feed summary rather than feeding Gemini a
+    50-character dead page and losing the notice.
+    """
+    page = (item.page_text or "").strip()
+    summary = (item.summary or "").strip()
+    if len(page) >= 200:
+        return page if not summary or summary in page else f"{summary}\n{page}"
+    if summary:
+        return summary
+    return page
+
+
 class GeminiJobEngine:
     """Uses the Gemini Interactions API with key rotation and structured extraction."""
 
@@ -120,7 +136,7 @@ class GeminiJobEngine:
         ref_date = (today or date.today()).isoformat()
         sections = []
         for idx, item in enumerate(items, 1):
-            body = item.page_text or item.summary
+            body = _item_body(item)
             sections.append(
                 f"--- ITEM {idx} ---\n"
                 f"Title: {item.title}\n"

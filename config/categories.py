@@ -34,6 +34,16 @@ DEFAULT_RSS_FEEDS: list[dict[str, str]] = [
         "name": "20Govt",
         "url": "https://www.20govt.com/feed/",
     },
+    # Topic-specific label feeds keep high-value categories (police/defence,
+    # state jobs) visible even after they roll off the site-wide front page.
+    {
+        "name": "IndGovtJobs Police",
+        "url": "https://www.indgovtjobs.in/feeds/posts/default/-/Police%20Jobs?alt=rss",
+    },
+    {
+        "name": "IndGovtJobs Uttar Pradesh",
+        "url": "https://www.indgovtjobs.in/feeds/posts/default/-/Uttar%20Pradesh%20Jobs?alt=rss",
+    },
 ]
 
 

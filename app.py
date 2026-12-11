@@ -45,6 +45,11 @@ _REPO_LOCK = threading.Lock()
 _DISCOVER_LOCK = threading.Lock()
 _LAST_DISCOVER_AT = 0.0
 _DISCOVER_COOLDOWN = float(os.getenv("DISCOVER_COOLDOWN_SECONDS", "300"))
+# Feeds overlap (a post appears in both the site-wide and label feeds), and a
+# single oversized Gemini call silently drops items. Process a deeper queue in
+# small chunks so one bad/blocked source cannot starve the rest.
+_DISCOVER_MAX_ITEMS = max(1, int(os.getenv("DISCOVER_MAX_ITEMS", "20")))
+_DISCOVER_CHUNK_SIZE = max(1, int(os.getenv("DISCOVER_CHUNK_SIZE", "5")))
 
 _LOGO_MISS_LOCK = threading.Lock()
 _LOGO_MISS_AT: dict[str, float] = {}
@@ -393,24 +398,34 @@ def _require_discover_token(request: Request) -> None:
         raise HTTPException(status_code=401, detail="Discovery requires a valid token.")
 
 
+def _dedupe_unseen(items):
+    """Collapse duplicate URLs before spending a Gemini slot on the same post."""
+    seen: set[str] = set()
+    unique = []
+    for item in items:
+        if item.link in seen:
+            continue
+        seen.add(item.link)
+        unique.append(item)
+    return unique
+
+
 def _run_discovery() -> dict:
     """Fetch unseen RSS items, extract structured eligibility, verify, and store."""
     _claim_discovery_slot()
     repo = get_repo()
     try:
         raw_items = fetch_rss_items(DEFAULT_RSS_FEEDS, max_per_feed=15)
-        unseen = [item for item in raw_items if not repo.is_url_seen(item.link)]
+        unseen = _dedupe_unseen(
+            item for item in raw_items if not repo.is_url_seen(item.link)
+        )
         if not unseen:
             return {"message": "No new RSS items found.", "inserted": 0}
 
-        batch_items = unseen[:10]
+        batch_items = unseen[:_DISCOVER_MAX_ITEMS]
         enriched = enrich_with_page_text(batch_items)
 
         engine = GeminiJobEngine()
-        batch = engine.extract_from_scraped_items(enriched)
-        verifications = verify_batch_concurrently(
-            [(job.official_url, job.apply_url) for job in batch.jobs]
-        )
         counts = {
             "inserted": 0,
             "updated_extension": 0,
@@ -418,20 +433,44 @@ def _run_discovery() -> dict:
             "duplicate_fuzzy": 0,
             "expired": 0,
         }
-        for job, verification in zip(batch.jobs, verifications):
-            result = repo.upsert_job(
-                job,
-                source_track="rss",
-                trust_level=verification.trust_level,
-                verification_note=verification.note,
-            )
-            counts[result] += 1
-        for item in batch_items:
-            repo.mark_url_seen(item.link)
+        processed = 0
+        extracted = 0
+        failed_chunks = 0
+        for offset in range(0, len(enriched), _DISCOVER_CHUNK_SIZE):
+            chunk = enriched[offset : offset + _DISCOVER_CHUNK_SIZE]
+            try:
+                batch = engine.extract_from_scraped_items(chunk)
+                verifications = verify_batch_concurrently(
+                    [(job.official_url, job.apply_url) for job in batch.jobs]
+                )
+            except Exception:
+                # Leave this chunk unseen so the next run retries it instead of
+                # permanently dropping notices when Gemini is rate limited.
+                failed_chunks += 1
+                logger.exception(
+                    "Discovery chunk failed; leaving %d items unseen", len(chunk)
+                )
+                continue
+            extracted += len(batch.jobs)
+            for job, verification in zip(batch.jobs, verifications):
+                result = repo.upsert_job(
+                    job,
+                    source_track="rss",
+                    trust_level=verification.trust_level,
+                    verification_note=verification.note,
+                )
+                counts[result] += 1
+            for item in chunk:
+                repo.mark_url_seen(item.link)
+            processed += len(chunk)
 
         return {
-            "message": f"Processed {len(batch_items)} items across {len(DEFAULT_RSS_FEEDS)} feeds.",
-            "extracted": len(batch.jobs),
+            "message": (
+                f"Processed {processed} of {len(batch_items)} items across "
+                f"{len(DEFAULT_RSS_FEEDS)} feeds."
+            ),
+            "extracted": extracted,
+            "failed_chunks": failed_chunks,
             **counts,
         }
     except HTTPException:

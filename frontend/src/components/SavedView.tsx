@@ -127,7 +127,7 @@ export function SavedView({
                 </div>
                 <div className="srow__body">
                   <p className="srow__org">{j.organization}</p>
-                  <h3 className="srow__title">{j.post_title}</h3>
+                  <h2 className="srow__title">{j.post_title}</h2>
                   <p className="srow__meta">{metaParts.join(' \u00b7 ')}</p>
                 </div>
                 <div className="srow__actions">

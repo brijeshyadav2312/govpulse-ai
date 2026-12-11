@@ -23,7 +23,6 @@ export function OrgLogo({ organization, logoUrl, logoDomain }: OrgLogoProps) {
       const pinnedRaw = readStore(logoCacheKey(host));
       const pinned = pinnedRaw ? safeUrl(pinnedRaw) : '';
       if (pinned) urls.push(pinned);
-      urls.push(`https://${host}/favicon.ico`);
       urls.push(`https://icon.horse/icon/${encodeURIComponent(host)}`);
       urls.push(`https://unavatar.io/${encodeURIComponent(host)}?fallback=false`);
     }

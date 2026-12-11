@@ -429,3 +429,37 @@ def test_btech_after_diploma_lateral_entry_support() -> None:
     el_lat, bl_lat = explain_jobs_for_profile(lateral_btech, [diploma_only_job], today=date(2026, 12, 11))
     assert el_reg == [] and len(bl_reg) == 1
     assert len(el_lat) == 1 and bl_lat == []
+
+
+def test_third_party_urls_are_rejected_and_drive_promoted(tmp_path) -> None:
+    repo = JobRepository(str(tmp_path / "urls.db"))
+    aggregator_only = JobOpening(
+        organization="Test Org",
+        org_type="Central Gov",
+        post_title="Assistant",
+        qualification="Any Graduate",
+        last_date="2026-12-31",
+        official_url="https://www.freejobalert.com/articles/test-123",
+        apply_url="https://www.indgovtjobs.in/2026/12/test.html",
+        min_age=18,
+        max_age_general=30,
+        min_experience_years=0.0,
+        eligible_degrees=["AnyGraduate"],
+        eligible_branches=["All"],
+        requires_gate=False,
+        is_competitive_exam=False,
+    )
+    assert repo.upsert_job(aggregator_only, source_track="rss", today=date(2026, 12, 11)) == "skipped_third_party"
+
+    drive_plus_official = aggregator_only.model_copy(
+        update={
+            "organization": "WBPSC",
+            "official_url": "https://drive.google.com/file/d/abc/view",
+            "apply_url": "https://psc.wb.gov.in/index.jsp",
+        }
+    )
+    assert repo.upsert_job(drive_plus_official, source_track="rss", today=date(2026, 12, 11)) == "inserted"
+    active = repo.get_all_active_jobs()
+    assert len(active) == 1
+    assert active[0]["official_url"] == "https://psc.wb.gov.in/index.jsp"
+    assert active[0]["apply_url"] == "https://psc.wb.gov.in/index.jsp"

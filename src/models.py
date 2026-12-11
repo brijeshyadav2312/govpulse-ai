@@ -5,7 +5,42 @@ from typing import Literal, get_args
 
 from pydantic import BaseModel, Field, field_validator
 
-from config.states import ALL_INDIA, normalize_state
+from config.states import ALL_INDIA, STATE_OPTIONS, normalize_state
+
+VALID_DEGREES: frozenset[str] = frozenset(
+    {
+        "10th",
+        "12th",
+        "ITI",
+        "Diploma",
+        "BTech",
+        "AnyGraduate",
+        "MBA",
+        "MTech",
+        "MCA",
+        "MSc",
+        "LLB",
+        "MBBS",
+        "CA",
+    }
+)
+
+VALID_STREAMS: frozenset[str] = frozenset(
+    {
+        "All",
+        "IT_CS",
+        "ECE",
+        "Electrical",
+        "Mechanical",
+        "Chemical",
+        "Civil",
+        "HR",
+        "Finance",
+        "Legal",
+        "Medical",
+        "Veterinary",
+    }
+)
 
 
 OrgType = Literal[
@@ -305,6 +340,15 @@ class UserProfile(BaseModel):
     )
     include_competitive_exams: bool = True
 
+    @field_validator("stream", mode="before")
+    @classmethod
+    def _normalise_stream(cls, value: object) -> str:
+        # Older profiles stored values such as "None" or "Arts_Commerce".
+        # Treat anything outside the taxonomy as "All branches" so a legacy
+        # row can still be loaded and edited instead of failing validation.
+        text = str(value or "").strip()
+        return text if text in VALID_STREAMS else "All"
+
     @field_validator("preferred_states", mode="before")
     @classmethod
     def _normalise_preferred_states(cls, value: object) -> list[str]:
@@ -316,11 +360,14 @@ class UserProfile(BaseModel):
             parts = list(value)
         else:
             return [ALL_INDIA]
+        known = set(STATE_OPTIONS)
         seen: set[str] = set()
         states: list[str] = []
         for part in parts:
             state = normalize_state(part)
-            if state and state not in seen:
+            # Drop unknown/legacy values (e.g. "ALL_INDIA") instead of passing
+            # them through, which used to hide every state-specific notice.
+            if state in known and state not in seen:
                 seen.add(state)
                 states.append(state)
         return states or [ALL_INDIA]

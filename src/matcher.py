@@ -7,6 +7,7 @@ from datetime import date
 
 from src.db import parse_deadline
 from src.models import UserProfile
+from src.verifier import sanitize_official_urls
 
 from config.states import ALL_INDIA, normalize_state
 
@@ -22,6 +23,38 @@ CATEGORY_RELAXATION: dict[str, int] = {
 GRADUATE_OR_HIGHER: frozenset[str] = frozenset(
     {"BTech", "AnyGraduate", "MBA", "MTech", "MCA", "MSc", "LLB", "MBBS", "CA"}
 )
+
+
+def _as_int(value: object, default: int | None = None) -> int | None:
+    """Coerce a possibly-corrupt DB value to int without ever raising."""
+    try:
+        if isinstance(value, bool):
+            return default
+        return int(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return default
+
+
+def _as_float(value: object, default: float = 0.0) -> float:
+    try:
+        if isinstance(value, bool):
+            return default
+        return float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return default
+
+
+def _json_list(value: object, default: list[str]) -> list[str]:
+    """Parse a JSON list column, falling back to ``default`` when corrupt."""
+    if isinstance(value, list):
+        return [str(v) for v in value] or list(default)
+    try:
+        loaded = json.loads(str(value)) if value is not None else default
+    except (TypeError, ValueError):
+        return list(default)
+    if not isinstance(loaded, list) or not loaded:
+        return list(default)
+    return [str(v) for v in loaded]
 
 
 def _degree_matches(
@@ -125,23 +158,23 @@ def _blocking_reason(profile: UserProfile, row: dict) -> str:
     if bool(row.get("requires_gate")) and not profile.has_gate_score:
         return "GATE score required"
 
-    min_age = row.get("min_age") or 18
+    min_age = _as_int(row.get("min_age"), 18) or 18
     if profile.age < min_age:
         return f"Minimum age {min_age}, you are {profile.age}"
-    max_age = row.get("max_age_general")
+    max_age = _as_int(row.get("max_age_general"))
     relaxation = CATEGORY_RELAXATION.get(profile.category, 0)
     if max_age is not None and profile.age > (max_age + relaxation):
         return f"Age limit {max_age + relaxation} for {profile.category}, you are {profile.age}"
 
-    min_exp = float(row.get("min_experience_years") or 0.0)
+    min_exp = _as_float(row.get("min_experience_years"))
     if profile.experience_years < min_exp:
         return f"Needs {min_exp:g} yrs experience, you have {profile.experience_years:g}"
 
-    job_degrees = json.loads(row.get("eligible_degrees_json") or '["AnyGraduate"]')
+    job_degrees = _json_list(row.get("eligible_degrees_json"), ["AnyGraduate"])
     if not _degree_matches(profile.degree, job_degrees, is_comp, profile.has_diploma):
         return "Asks for " + " / ".join(job_degrees)
 
-    job_branches = json.loads(row.get("eligible_branches_json") or '["All"]')
+    job_branches = _json_list(row.get("eligible_branches_json"), ["All"])
     stream_ok, _ = _stream_matches(profile.stream, job_branches, is_comp, profile.degree)
     if not stream_ok:
         return "Branch limited to " + " / ".join(job_branches or ["other disciplines"])
@@ -163,6 +196,12 @@ def match_jobs_for_profile(
     matched: list[dict] = []
 
     for row in jobs:
+        raw_off = row.get("official_url", "")
+        raw_app = row.get("apply_url", "")
+        off, app = sanitize_official_urls(raw_off, raw_app)
+        if (raw_off or raw_app) and not off:
+            continue
+
         deadline = parse_deadline(row.get("last_date", ""))
         if deadline is not None and deadline < ref_date:
             continue
@@ -174,23 +213,23 @@ def match_jobs_for_profile(
         if bool(row.get("requires_gate")) and not profile.has_gate_score:
             continue
 
-        min_age = row.get("min_age") or 18
-        max_age = row.get("max_age_general")
+        min_age = _as_int(row.get("min_age"), 18) or 18
+        max_age = _as_int(row.get("max_age_general"))
         if profile.age < min_age:
             continue
         if max_age is not None and profile.age > (max_age + relaxation):
             continue
 
-        min_exp = float(row.get("min_experience_years") or 0.0)
+        min_exp = _as_float(row.get("min_experience_years"))
         if profile.experience_years < min_exp:
             continue
 
-        job_degrees = json.loads(row.get("eligible_degrees_json") or '["AnyGraduate"]')
+        job_degrees = _json_list(row.get("eligible_degrees_json"), ["AnyGraduate"])
         if not _degree_matches(profile.degree, job_degrees, is_comp, profile.has_diploma):
             continue
 
-        job_branches = json.loads(row.get("eligible_branches_json") or '["All"]')
-        job_domains = json.loads(row.get("domains_json") or "[]")
+        job_branches = _json_list(row.get("eligible_branches_json"), ["All"])
+        job_domains = _json_list(row.get("domains_json"), [])
         stream_ok, exact_branch = _stream_matches(profile.stream, job_branches, is_comp, profile.degree)
         if not stream_ok:
             continue
@@ -245,6 +284,8 @@ def match_jobs_for_profile(
             reasons.append("Closing soon")
 
         enriched = dict(row)
+        enriched["official_url"] = off
+        enriched["apply_url"] = app
         enriched["domains"] = job_domains
         enriched["eligible_degrees"] = job_degrees
         enriched["eligible_branches"] = job_branches
@@ -254,7 +295,7 @@ def match_jobs_for_profile(
         enriched["unknowns"] = unknowns
         matched.append(enriched)
 
-    matched.sort(key=lambda x: (-x["match_score"], x.get("last_date", "9999-99-99")))
+    matched.sort(key=lambda x: (-x["match_score"], str(x.get("last_date") or "9999-99-99")))
     return matched
 
 
@@ -272,6 +313,12 @@ def explain_jobs_for_profile(
     blocked: list[dict] = []
 
     for row in jobs:
+        raw_off = row.get("official_url", "")
+        raw_app = row.get("apply_url", "")
+        off, app = sanitize_official_urls(raw_off, raw_app)
+        if (raw_off or raw_app) and not off:
+            continue
+
         deadline = parse_deadline(row.get("last_date", ""))
         if deadline is not None and deadline < ref_date:
             continue
@@ -283,15 +330,17 @@ def explain_jobs_for_profile(
             continue
 
         job = dict(row)
+        job["official_url"] = off
+        job["apply_url"] = app
         job["eligible"] = False
         job["match_score"] = 0
         job["match_reasons"] = []
         job["needs_review"] = False
         job["unknowns"] = []
         job["blocked_by"] = _blocking_reason(profile, row)
-        job["domains"] = json.loads(row.get("domains_json") or "[]")
+        job["domains"] = _json_list(row.get("domains_json"), [])
         blocked.append(job)
 
-    eligible.sort(key=lambda x: (-x["match_score"], x.get("last_date", "9999-99-99")))
-    blocked.sort(key=lambda x: x.get("last_date", "9999-99-99"))
+    eligible.sort(key=lambda x: (-x["match_score"], str(x.get("last_date") or "9999-99-99")))
+    blocked.sort(key=lambda x: str(x.get("last_date") or "9999-99-99"))
     return eligible, blocked

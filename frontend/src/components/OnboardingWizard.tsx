@@ -11,9 +11,10 @@ import {
   streamOptions,
 } from '../constants/taxonomy';
 import type { OnboardingDraft, UserProfile } from '../types/job';
-import { ageFromDob, dobBounds, dobFromAge } from '../utils/date';
+import { ageFromDob, dobFromAge } from '../utils/date';
 import { LS, loadJson, readStore, saveJson } from '../utils/storage';
 import { BrandMark } from './BrandMark';
+import { DobField } from './DobField';
 import { OptionChipGroup, ToggleLine } from './FormControls';
 import { IconAlert, IconCheck, IconClose, IconInfo, IconSearch } from './Icons';
 import { ThemeToggle } from './ThemeToggle';
@@ -109,7 +110,6 @@ export function OnboardingWizard({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [stateQuery, setStateQuery] = useState('');
   const titleRef = useRef<HTMLHeadingElement | null>(null);
-  const bounds = useMemo(() => dobBounds(), []);
 
   useEffect(() => {
     if (!editing) {
@@ -344,41 +344,23 @@ export function OnboardingWizard({
                 <p className="step__hint">
                   Used to check upper age limits and government age relaxation rules.
                 </p>
-                <div className="field">
-                  <label className="field__label" htmlFor="f-dob">
-                    Date of birth
-                  </label>
-                  <input
-                    id="f-dob"
-                    className="input"
-                    type="date"
-                    min={bounds.min}
-                    max={bounds.max}
-                    aria-invalid={Boolean(errors.dob)}
-                    value={draft.dob}
-                    onChange={(e) => {
-                      setErrors((er) => ({ ...er, dob: '' }));
-                      setDraft((d) => ({ ...d, dob: e.target.value }));
-                    }}
-                  />
-                  {errors.dob && (
-                    <p className="field__error">
-                      <IconAlert />
-                      <span>{errors.dob}</span>
-                    </p>
-                  )}
-                  <div className={`age-readout${computedAge === null ? ' age-readout--muted' : ''}`}>
-                    <IconInfo />
-                    <span>
-                      {computedAge !== null
-                        ? `Age today: ${computedAge} years${
-                            relaxYears
-                              ? ` (+${relaxYears} yr ${draft.category} relaxation applied automatically)`
-                              : ' (standard General / UR age limit)'
-                          }`
-                        : 'Select your date of birth to calculate eligibility age.'}
-                    </span>
-                  </div>
+                <DobField
+                  value={draft.dob}
+                  error={errors.dob}
+                  onChange={(iso) => setDraft((d) => ({ ...d, dob: iso }))}
+                  onClearError={() => setErrors((er) => ({ ...er, dob: '' }))}
+                />
+                <div className={`age-readout${computedAge === null ? ' age-readout--muted' : ''}`}>
+                  <IconInfo />
+                  <span>
+                    {computedAge !== null
+                      ? `Age today: ${computedAge} years${
+                          relaxYears
+                            ? ` (+${relaxYears} yr ${draft.category} relaxation applied automatically)`
+                            : ' (standard General / UR age limit)'
+                        }`
+                      : 'Select your date of birth to calculate eligibility age.'}
+                  </span>
                 </div>
 
                 <OptionChipGroup

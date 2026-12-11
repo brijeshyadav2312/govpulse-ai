@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { RELAX } from '../constants/taxonomy';
 import type { JobOpening, UserProfile } from '../types/job';
 import { deadlineBits, fmtDate, parseDate } from '../utils/date';
@@ -43,26 +43,58 @@ export function DetailSheet({
 }: DetailSheetProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement | null>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const dlg = dialogRef.current;
     if (!dlg) return;
     if (job) {
-      if (dlg.showModal) {
-        if (!dlg.open) dlg.showModal();
-      } else {
-        dlg.setAttribute('open', '');
+      if (!dlg.open) {
+        openerRef.current =
+          document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        if (dlg.showModal) {
+          dlg.showModal();
+        } else {
+          dlg.setAttribute('open', '');
+        }
       }
       document.body.classList.add('sheet-open');
       titleRef.current?.focus({ preventScroll: true });
     } else {
       if (dlg.open) dlg.close();
       document.body.classList.remove('sheet-open');
+      const opener = openerRef.current;
+      openerRef.current = null;
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
     }
     return () => {
       document.body.classList.remove('sheet-open');
     };
   }, [job]);
+
+  const trapFocus = (e: KeyboardEvent<HTMLDialogElement>) => {
+    if (e.key !== 'Tab') return;
+    const dlg = dialogRef.current;
+    if (!dlg) return;
+    const focusables = Array.from(
+      dlg.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (!dlg.contains(document.activeElement)) {
+      e.preventDefault();
+      first.focus();
+    } else if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
 
   const d = job ? deadlineBits(job.last_date) : null;
   const blocked = job ? job.eligible === false || Boolean(job.blocked_by) : false;
@@ -119,7 +151,9 @@ export function DetailSheet({
       className="sheet"
       id="sheet"
       aria-labelledby="sheet-title"
+      aria-modal="true"
       onClose={onClose}
+      onKeyDown={trapFocus}
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}

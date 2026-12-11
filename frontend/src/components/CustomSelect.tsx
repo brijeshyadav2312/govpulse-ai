@@ -59,7 +59,7 @@ export function CustomSelect<T extends string>({
         id={id}
         type="button"
         className="cselect__btn"
-        aria-label={ariaLabel}
+        aria-label={selected?.label ? `${ariaLabel}: ${selected.label}` : ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}

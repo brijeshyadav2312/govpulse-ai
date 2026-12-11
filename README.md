@@ -76,6 +76,14 @@ shortlist, saved notices with deadline countdowns, and profile editing.
 .venv\Scripts\python.exe -m pytest -q
 ```
 
+End-to-end UI tests (Playwright, desktop + mobile, includes axe accessibility scans):
+
+```powershell
+npm install
+npm run e2e:install   # first run only: downloads Chromium
+npm run e2e
+```
+
 ## Deploy on Render (Free Tier)
 
 1. On [render.com](https://render.com/), create a **Blueprint** or **Web Service**

@@ -65,7 +65,7 @@ export function JobCard({
         />
       </div>
 
-      <h3 className="card__title">{job.post_title}</h3>
+      <h2 className="card__title">{job.post_title}</h2>
 
       {vac && (
         <div className="card__lead">

@@ -15,6 +15,7 @@ from rapidfuzz import fuzz
 
 from config.states import ALL_INDIA, infer_state
 from src.models import JobOpening, UserProfile
+from src.verifier import sanitize_official_urls
 
 UpsertStatus = Literal[
     "inserted",
@@ -22,6 +23,7 @@ UpsertStatus = Literal[
     "duplicate_exact",
     "duplicate_fuzzy",
     "expired",
+    "skipped_third_party",
 ]
 
 _TRUST_RANK = {"UNVERIFIED": 0, "PARTIAL": 1, "VERIFIED": 2}
@@ -165,6 +167,13 @@ def parse_deadline(date_str: str) -> date | None:
 
 def _normalise_bool(value: bool) -> int:
     return 1 if value else 0
+
+
+def _load_json(value: object, default):
+    try:
+        return json.loads(value) if value else default
+    except (TypeError, ValueError):
+        return default
 
 
 class JobRepository:
@@ -311,6 +320,18 @@ class JobRepository:
                         (inferred, row["id"]),
                     )
 
+            # Quarantine notices whose only links are aggregators/social/drive:
+            # they can never be shown or matched, and used to inflate stats.
+            for row in conn.execute(
+                "SELECT id, official_url, apply_url, status FROM jobs"
+            ).fetchall():
+                off, _app = sanitize_official_urls(row["official_url"], row["apply_url"])
+                if not off and row["status"] != "rejected_third_party":
+                    conn.execute(
+                        "UPDATE jobs SET status = 'rejected_third_party' WHERE id = ?",
+                        (row["id"],),
+                    )
+
     def is_url_seen(self, url: str) -> bool:
         with self._connect() as conn:
             row = conn.execute("SELECT 1 FROM seen_urls WHERE url = ?", (url,)).fetchone()
@@ -395,6 +416,12 @@ class JobRepository:
         parsed_deadline = parse_deadline(job.last_date)
         if parsed_deadline is not None and parsed_deadline < ref_date:
             return "expired"
+
+        off, app = sanitize_official_urls(job.official_url, job.apply_url)
+        if not off:
+            return "skipped_third_party"
+        if off != job.official_url or app != job.apply_url:
+            job = job.model_copy(update={"official_url": off, "apply_url": app})
 
         if job.state == ALL_INDIA and job.org_type == "State Gov":
             inferred = infer_state(
@@ -515,7 +542,7 @@ class JobRepository:
             return stats
 
     def get_all_active_jobs(self, today: date | None = None) -> list[dict]:
-        """Return all non-expired jobs from the database for personalized matching."""
+        """Return all non-expired, matchable jobs from the database."""
         ref_date = today or date.today()
         with self._connect() as conn:
             rows = conn.execute("SELECT * FROM jobs ORDER BY id DESC").fetchall()
@@ -524,6 +551,13 @@ class JobRepository:
             d = dict(r)
             parsed = parse_deadline(d.get("last_date", ""))
             if parsed is not None and parsed < ref_date:
+                continue
+            # Rows whose only links are aggregators/social/drive can never be
+            # shown or matched, so they must not inflate active counts either.
+            off, _app = sanitize_official_urls(
+                d.get("official_url", ""), d.get("apply_url", "")
+            )
+            if not off:
                 continue
             d["date_unknown"] = parsed is None
             active.append(d)
@@ -594,8 +628,8 @@ class JobRepository:
             experience_years=row["experience_years"],
             has_gate_score=bool(row["has_gate_score"]),
             has_diploma=bool(row["has_diploma"]) if "has_diploma" in row.keys() else False,
-            interests=json.loads(row["interests_json"]),
-            preferred_states=json.loads(row["preferred_states_json"] or '["All India"]'),
+            interests=_load_json(row["interests_json"], []),
+            preferred_states=_load_json(row["preferred_states_json"], ["All India"]),
             include_competitive_exams=bool(row["include_competitive_exams"]),
         )
 

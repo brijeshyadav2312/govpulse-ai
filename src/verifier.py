@@ -53,7 +53,69 @@ UNTRUSTED_HOSTS: tuple[str, ...] = (
     "indgovtjobs.in",
     "freejobalert.com",
     "sarkariresult.com",
+    "sarkarinaukriblog.com",
+    "20govt.com",
+    "rojgarresult.com",
+    "fastjobsearchers.com",
+    "jagranjosh.com",
+    "adda247.com",
+    "testbook.com",
+    "careerpower.in",
+    "bankersadda.com",
+    "byjus.com",
+    "vedantu.com",
+    "jobapply.in",
+    "workers.dev",
+    "t.me",
+    "telegram.me",
+    "whatsapp.com",
+    "youtube.com",
+    "youtu.be",
+    "facebook.com",
+    "instagram.com",
+    "twitter.com",
+    "x.com",
 )
+
+
+def is_third_party_url(url: str) -> bool:
+    """Return True if URL is empty, invalid, or points to an aggregator/social/drive host."""
+    raw = str(url or "").strip()
+    if not raw:
+        return True
+    try:
+        parsed = urlparse(raw)
+    except Exception:
+        return True
+    if parsed.scheme not in ("http", "https"):
+        return True
+    host = (parsed.netloc or "").lower().split(":")[0].removeprefix("www.")
+    if not host:
+        return True
+    return any(host == bad or host.endswith("." + bad) for bad in UNTRUSTED_HOSTS)
+
+
+def sanitize_official_urls(official_url: str, apply_url: str = "") -> tuple[str, str]:
+    """Ensure only non-aggregator, official/direct URLs are kept.
+
+    Returns ``("", "")`` when neither URL is an official/direct destination.
+    When the notice URL is on a trusted official domain but the apply URL is
+    not, the notice URL wins: users should never be sent to a third-party
+    application portal from a verified government notice.
+    """
+    off = str(official_url or "").strip()
+    app = str(apply_url or "").strip()
+    off_bad = is_third_party_url(off)
+    app_bad = is_third_party_url(app)
+    if off_bad and app_bad:
+        return "", ""
+    if off_bad and not app_bad:
+        return app, app
+    if app_bad or not app:
+        return off, off
+    if is_trusted_official_domain(off) and not is_trusted_official_domain(app):
+        return off, off
+    return off, app
 
 _DOMAIN_RE = re.compile(
     r"^(?=.{1,253}$)(?!-)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$",
@@ -71,7 +133,7 @@ class VerificationResult:
 
 def _extract_host(url: str) -> str:
     try:
-        host = urlparse(url.strip()).netloc.lower().split(":")[0]
+        host = urlparse(str(url or "").strip()).netloc.lower().split(":")[0]
         return host.removeprefix("www.")
     except Exception:
         return ""
@@ -134,7 +196,7 @@ def resolve_logo_domain(
     organization: str, official_url: str, apply_url: str = ""
 ) -> str:
     """Resolve the best official domain for an organization's logo."""
-    org_lower = organization.lower()
+    org_lower = str(organization or "").lower()
     for key, dom in ORG_PRIMARY_DOMAINS.items():
         if key in org_lower:
             return dom

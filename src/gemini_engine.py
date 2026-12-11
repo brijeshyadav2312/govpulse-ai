@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from config.categories import SearchTrack
 from src.models import JobDiscoveryBatch, JobOpening
 from src.rss_fetcher import RawFeedItem
+from src.verifier import sanitize_official_urls
 
 logger = logging.getLogger(__name__)
 
@@ -91,9 +92,19 @@ class GeminiJobEngine:
         jobs: list[JobOpening] = []
         for index, raw in enumerate(raw_jobs):
             try:
-                jobs.append(JobOpening.model_validate(raw))
+                job = JobOpening.model_validate(raw)
             except ValidationError as exc:
                 logger.warning("Skipping malformed job %s from Gemini: %s", index, exc.errors()[:2])
+                continue
+            off, app = sanitize_official_urls(job.official_url, job.apply_url)
+            if not off:
+                logger.warning(
+                    "Dropping job %s (%s) with only third-party URLs",
+                    index,
+                    job.organization,
+                )
+                continue
+            jobs.append(job.model_copy(update={"official_url": off, "apply_url": app}))
         return JobDiscoveryBatch(jobs=jobs)
 
     def discover_track(self, track: SearchTrack, today: date | None = None) -> JobDiscoveryBatch:
@@ -154,7 +165,7 @@ class GeminiJobEngine:
             + "\n".join(sections)
             + "\nRules:\n"
             "1. Only include active job/exam recruitment notifications (skip admit cards, results, syllabus, or expired jobs).\n"
-            "2. CRITICAL LINK RULE: Look at `OUTBOUND OFFICIAL LINKS:` in each item. Always set `official_url` to the original official notification PDF or official organization website URL (never the aggregator/RSS URL if an official outbound link is present). Set `apply_url` to the official Apply Online URL if present.\n"
+            "2. CRITICAL LINK RULE: Look at `OUTBOUND OFFICIAL LINKS:` in each item. Always set `official_url` to the original official notification PDF or official organization website URL, and `apply_url` to the official Apply Online URL if present. NEVER output third-party aggregator/blog/Drive URLs (such as freejobalert.com, indgovtjobs.in, sarkariresult.com, 20govt.com, drive.google.com). If no official organization/government/PSU URL is available, omit that job.\n"
             "3. Extract ALL details accurately: total_vacancies, qualification, age_limit, min_age, max_age_general, min_experience_years, eligible_degrees, eligible_branches (use 'All' ONLY if open to any stream; do not mix 'All' with specific branches), requires_gate, is_competitive_exam, salary_or_pay_level, application_fee, selection_process, advt_number, state, last_date, and a detailed 2-3 sentence summary.\n"
             "4. STATE RULE: Set `state` to the specific Indian state/UT only for state-government, state PSU or state-authority notices. Use the organization, title, article and the source label as evidence. For central government, PSU, bank, railway, defence and all-India notices, set `state` to 'All India'. Never infer a state from the aggregator's location alone.\n"
             "5. Return only JSON matching the provided schema."

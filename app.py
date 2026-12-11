@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import mimetypes
 import os
 import secrets
 import threading
@@ -22,7 +23,7 @@ from config.categories import DEFAULT_RSS_FEEDS
 from src.db import JobRepository
 from src.gemini_engine import GeminiJobEngine
 from src.matcher import explain_jobs_for_profile
-from src.models import JobOpening, UserProfile
+from src.models import JobOpening, UserProfile, VALID_DEGREES
 from src.rss_fetcher import enrich_with_page_text, fetch_rss_items
 from src.verifier import (
     discover_direct_logo,
@@ -35,6 +36,11 @@ from src.verifier import (
 
 load_dotenv()
 logger = logging.getLogger(__name__)
+
+# The Windows mimetypes registry does not know woff2, so StaticFiles would
+# serve fonts as application/octet-stream and browsers could drop the preload.
+mimetypes.add_type("font/woff2", ".woff2")
+mimetypes.add_type("font/woff", ".woff")
 
 DB_PATH = os.getenv("JOBSEARCH_DB_PATH", "data/jobs.db")
 WEB_DIR = Path(__file__).parent / "web"
@@ -64,7 +70,7 @@ _LOGO_IMAGE_CACHE: dict[str, tuple[float, str, bytes]] = {}
 _LOGO_IMAGE_LOCK = threading.Lock()
 _LOGO_IMAGE_MISS_AT: dict[str, float] = {}
 _LOGO_IMAGE_TTL = float(os.getenv("LOGO_IMAGE_TTL_SECONDS", str(7 * 24 * 60 * 60)))
-_LOGO_IMAGE_MISS_TTL = float(os.getenv("LOGO_IMAGE_MISS_TTL_SECONDS", "120"))
+_LOGO_IMAGE_MISS_TTL = float(os.getenv("LOGO_IMAGE_MISS_TTL_SECONDS", str(6 * 60 * 60)))
 _LOGO_IMAGE_MAX_BYTES = 512 * 1024
 _LOGO_FETCH_TIMEOUT = float(os.getenv("LOGO_FETCH_TIMEOUT_SECONDS", "2.5"))
 _LOGO_FETCH_HEADERS = {
@@ -257,6 +263,15 @@ def serve_home() -> FileResponse:
     return FileResponse(UI_DIR / "index.html")
 
 
+@app.get("/robots.txt", include_in_schema=False)
+def serve_robots() -> Response:
+    return Response(
+        "User-agent: *\nAllow: /\n",
+        media_type="text/plain",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
 @app.get("/favicon.ico", include_in_schema=False)
 def serve_favicon() -> FileResponse:
     return FileResponse(
@@ -296,6 +311,14 @@ def api_stats() -> dict:
 
 @app.post("/api/profile", response_model=UserProfile)
 def api_save_profile(profile: UserProfile) -> UserProfile:
+    if profile.degree not in VALID_DEGREES:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"Unsupported degree '{profile.degree}'. "
+                f"Choose one of: {', '.join(sorted(VALID_DEGREES))}."
+            ),
+        )
     repo = get_repo()
     return repo.save_profile(profile)
 

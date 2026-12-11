@@ -7,7 +7,7 @@ import {
 } from '../constants/taxonomy';
 import type { UserProfile } from '../types/job';
 import { fmtDate, parseDate } from '../utils/date';
-import { short } from '../utils/format';
+import { initials, short } from '../utils/format';
 import { LS, readStore } from '../utils/storage';
 import { IconDevice, IconPencil } from './Icons';
 import { ProfileAvatar, type AvatarId } from './ProfileAvatar';
@@ -138,7 +138,7 @@ export function ProfileView({
           <button
             type="button"
             className="avatar-btn"
-            aria-label="Change profile picture"
+            aria-label={`Change profile picture: ${initials(profile.name)}`}
             onClick={onOpenAvatarPicker}
           >
             <ProfileAvatar name={profile.name} avatarId={avatarId} size="xl" />

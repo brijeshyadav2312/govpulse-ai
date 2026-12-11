@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import type { JobOpening, ScopeId, SortId } from '../types/job';
 import { daysLeft, jobTime } from '../utils/date';
 import { matchesRow, short } from '../utils/format';
+import { CustomSelect } from './CustomSelect';
 import { EmptyState } from './EmptyState';
-import { IconAlert, IconLock, IconSearch } from './Icons';
+import { IconAlert, IconLock, IconSearch, IconSort } from './Icons';
 import { JobCard } from './JobCard';
 import { ScreenHeader } from './ScreenHeader';
 
@@ -175,25 +176,18 @@ export function MatchesView({
           />
         </div>
 
-        <div className="segmented" role="group" aria-label="Sort notices">
-          {(
-            [
-              ['best', 'Best match'],
-              ['closing', 'Closing soon'],
-              ['newest', 'Newest'],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={sort === id ? 'is-on' : undefined}
-              aria-pressed={sort === id}
-              onClick={() => setSort(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <CustomSelect
+          id="feed-sort"
+          ariaLabel="Sort notices"
+          value={sort}
+          prefixIcon={<IconSort />}
+          options={[
+            { value: 'best', label: 'Best match' },
+            { value: 'closing', label: 'Closing soon' },
+            { value: 'newest', label: 'Newest' },
+          ]}
+          onChange={setSort}
+        />
       </div>
 
       <div id="matches-filters">

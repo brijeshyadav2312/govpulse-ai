@@ -9,6 +9,11 @@ import {
 import { DetailSheet } from './components/DetailSheet';
 import { MatchesView } from './components/MatchesView';
 import { OnboardingWizard } from './components/OnboardingWizard';
+import {
+  AVATAR_PRESETS,
+  AvatarPickerModal,
+  type AvatarId,
+} from './components/ProfileAvatar';
 import { ProfileView } from './components/ProfileView';
 import { SavedView } from './components/SavedView';
 import { SidebarRail } from './components/SidebarRail';
@@ -51,6 +56,11 @@ export default function App() {
     loadJson<Record<string, number>>(LS.newJobs, {}),
   );
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
+  const [avatarId, setAvatarId] = useState<AvatarId>(() => {
+    const stored = readStore(LS.avatar);
+    return AVATAR_PRESETS.some((p) => p.id === stored) ? (stored as AvatarId) : 'initials';
+  });
   const [scanning, setScanning] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
 
@@ -605,6 +615,7 @@ export default function App() {
                 {tab === 'profile' && (
                   <ProfileView
                     profile={profile}
+                    avatarId={avatarId}
                     matchedCount={jobs.length}
                     blockedCount={blocked.length}
                     savedCount={Object.keys(saved).length}
@@ -613,6 +624,7 @@ export default function App() {
                     notifyPermission={notifyPermission()}
                     scanning={scanning}
                     onEditProfile={() => setOnboardingMode('edit')}
+                    onOpenAvatarPicker={() => setAvatarPickerOpen(true)}
                     onToggleNotify={handleToggleNotify}
                     onScan={handleScan}
                     onRefreshShortlist={() => void loadMatches(profile, { force: true })}
@@ -636,6 +648,18 @@ export default function App() {
         userCategory={profile?.category}
         onClose={() => setDetailId(null)}
         onToggleSave={handleToggleSave}
+      />
+
+      <AvatarPickerModal
+        open={avatarPickerOpen}
+        name={profile?.name}
+        currentAvatar={avatarId}
+        onClose={() => setAvatarPickerOpen(false)}
+        onSave={(nextAvatar) => {
+          setAvatarId(nextAvatar);
+          writeStore(LS.avatar, nextAvatar);
+          showToast('Profile picture updated.');
+        }}
       />
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />

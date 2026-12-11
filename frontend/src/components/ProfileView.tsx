@@ -7,12 +7,14 @@ import {
 } from '../constants/taxonomy';
 import type { UserProfile } from '../types/job';
 import { fmtDate, parseDate } from '../utils/date';
-import { initials, short } from '../utils/format';
+import { short } from '../utils/format';
 import { LS, readStore } from '../utils/storage';
-import { IconDevice } from './Icons';
+import { IconDevice, IconPencil } from './Icons';
+import { ProfileAvatar, type AvatarId } from './ProfileAvatar';
 
 interface ProfileViewProps {
   profile: UserProfile;
+  avatarId: AvatarId;
   matchedCount: number;
   blockedCount: number;
   savedCount: number;
@@ -21,6 +23,7 @@ interface ProfileViewProps {
   notifyPermission: NotificationPermission | 'unsupported';
   scanning: boolean;
   onEditProfile: () => void;
+  onOpenAvatarPicker: () => void;
   onToggleNotify: () => void;
   onScan: () => void;
   onRefreshShortlist: () => void;
@@ -28,6 +31,7 @@ interface ProfileViewProps {
 
 export function ProfileView({
   profile,
+  avatarId,
   matchedCount,
   blockedCount,
   savedCount,
@@ -36,6 +40,7 @@ export function ProfileView({
   notifyPermission,
   scanning,
   onEditProfile,
+  onOpenAvatarPicker,
   onToggleNotify,
   onScan,
   onRefreshShortlist,
@@ -115,23 +120,77 @@ export function ProfileView({
     notifyStatus = 'On in Saved. Allow notifications to receive system alerts.';
   }
 
+  const totalActive = matchedCount + blockedCount;
+  const coveragePct = totalActive > 0 ? Math.round((matchedCount / totalActive) * 100) : 0;
+  const stateSummary =
+    profile.preferred_states && profile.preferred_states.length
+      ? profile.preferred_states.includes('All India')
+        ? 'All India'
+        : profile.preferred_states.length <= 2
+          ? profile.preferred_states.join(', ')
+          : `${profile.preferred_states.length} states`
+      : 'All India';
+
   return (
     <>
-      <header className="profile-head">
-        <span className="avatar avatar--xl" aria-hidden="true">
-          {initials(profile.name)}
-        </span>
-        <div className="profile-head__text">
-          <h1 tabIndex={-1}>{profile.name || 'Your profile'}</h1>
-          <p>
-            Age {profile.age ?? '\u2014'} ·{' '}
-            {profile.category === 'OBC' ? 'OBC-NCL' : profile.category || 'General'} ·{' '}
-            {short(degreeLabel, 34)}
-          </p>
+      <header className="profile-banner">
+        <div className="profile-banner__top">
+          <button
+            type="button"
+            className="avatar-btn"
+            aria-label="Change profile picture"
+            onClick={onOpenAvatarPicker}
+          >
+            <ProfileAvatar name={profile.name} avatarId={avatarId} size="xl" />
+            <span className="avatar-btn__edit" aria-hidden="true">
+              <IconPencil />
+            </span>
+          </button>
+          <div className="profile-head__text">
+            <h1 tabIndex={-1}>{profile.name || 'Your profile'}</h1>
+            <p>
+              Age {profile.age ?? '\u2014'} ·{' '}
+              {profile.category === 'OBC' ? 'OBC-NCL' : profile.category || 'General'} ·{' '}
+              {short(degreeLabel, 34)}
+            </p>
+          </div>
+          <button type="button" className="btn btn--ghost" onClick={onEditProfile}>
+            Edit profile
+          </button>
         </div>
-        <button type="button" className="btn btn--ghost" onClick={onEditProfile}>
-          Edit profile
-        </button>
+
+        <div className="profile-banner__pills">
+          <span className="pill">{stateSummary}</span>
+          <span className="pill">{exp ? exp.l : `${profile.experience_years} yrs exp`}</span>
+          {(profile.degree === 'BTech' || profile.degree === 'MTech') && (
+            <span className="pill">
+              {profile.has_gate_score ? 'GATE score on record' : 'No GATE score'}
+            </span>
+          )}
+          {profile.has_diploma && <span className="pill">Diploma (lateral entry)</span>}
+          <span className="pill">
+            {profile.include_competitive_exams ? 'Competitive exams on' : 'Direct recruitment only'}
+          </span>
+        </div>
+
+        <div className="coverage">
+          <div className="coverage__head">
+            <span>Match coverage</span>
+            <strong>
+              {matchedCount} of {totalActive} active notices ({coveragePct}%)
+            </strong>
+          </div>
+          <div
+            className="coverage__bar"
+            role="progressbar"
+            aria-valuenow={coveragePct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Match coverage"
+          >
+            <span style={{ width: `${coveragePct}%` }} />
+          </div>
+        </div>
       </header>
 
       <section className="pcard">

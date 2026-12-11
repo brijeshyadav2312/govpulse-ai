@@ -15,7 +15,7 @@ import { ageFromDob, dobBounds, dobFromAge } from '../utils/date';
 import { LS, loadJson, readStore, saveJson } from '../utils/storage';
 import { BrandMark } from './BrandMark';
 import { OptionChipGroup, ToggleLine } from './FormControls';
-import { IconAlert, IconCheck, IconInfo } from './Icons';
+import { IconAlert, IconCheck, IconClose, IconInfo, IconSearch } from './Icons';
 import { ThemeToggle } from './ThemeToggle';
 
 interface OnboardingWizardProps {
@@ -107,6 +107,7 @@ export function OnboardingWizard({
     editing ? WIZARD_STEPS.length - 1 : step,
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [stateQuery, setStateQuery] = useState('');
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const bounds = useMemo(() => dobBounds(), []);
 
@@ -120,6 +121,13 @@ export function OnboardingWizard({
   const showGate = draft.degree === 'BTech' || draft.degree === 'MTech';
   const computedAge = useMemo(() => ageFromDob(draft.dob), [draft.dob]);
   const relaxYears = RELAX[draft.category] || 0;
+  const filteredStates = useMemo(() => {
+    const q = stateQuery.trim().toLowerCase();
+    if (!q) return STATES;
+    return STATES.filter(
+      (st) => st.l.toLowerCase().includes(q) || st.v.toLowerCase().includes(q),
+    );
+  }, [stateQuery]);
 
   const validateStep = (s: number): Record<string, string> => {
     const next: Record<string, string> = {};
@@ -510,17 +518,66 @@ export function OnboardingWizard({
                   Central &amp; PSU jobs show everywhere. Choose states for state-government
                   openings, or pick All India.
                 </p>
-                <OptionChipGroup
-                  legendId="state-legend"
-                  label="States / Union Territories (multi-select)"
-                  name="preferred_states"
-                  mode="checkbox"
-                  options={STATES}
-                  selected={draft.preferred_states}
-                  scrollable
-                  error={errors.states}
-                  onChange={toggleState}
-                />
+
+                <div className="field">
+                  <div className="search state-search">
+                    <IconSearch />
+                    <label className="sr-only" htmlFor="state-search">
+                      Search states or union territories
+                    </label>
+                    <input
+                      id="state-search"
+                      type="text"
+                      placeholder="Search state or union territory"
+                      autoComplete="off"
+                      value={stateQuery}
+                      onChange={(e) => setStateQuery(e.target.value)}
+                    />
+                    {stateQuery && (
+                      <button
+                        type="button"
+                        className="state-search__clear"
+                        aria-label="Clear state search"
+                        onClick={() => setStateQuery('')}
+                      >
+                        <IconClose />
+                      </button>
+                    )}
+                  </div>
+                  <p className="state-selected-hint">
+                    Selected:{' '}
+                    <strong>
+                      {draft.preferred_states.includes('All India')
+                        ? 'All India'
+                        : `${draft.preferred_states.length} (${draft.preferred_states.join(', ')})`}
+                    </strong>
+                  </p>
+                </div>
+
+                {filteredStates.length > 0 ? (
+                  <OptionChipGroup
+                    legendId="state-legend"
+                    label="States / Union Territories (multi-select)"
+                    name="preferred_states"
+                    mode="checkbox"
+                    options={filteredStates}
+                    selected={draft.preferred_states}
+                    scrollable
+                    error={errors.states}
+                    onChange={toggleState}
+                  />
+                ) : (
+                  <div className="state-empty">
+                    <p>No state or union territory matches &ldquo;{stateQuery.trim()}&rdquo;.</p>
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      onClick={() => setStateQuery('')}
+                    >
+                      Show all states
+                    </button>
+                  </div>
+                )}
               </section>
             )}
 

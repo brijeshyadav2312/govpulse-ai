@@ -9,6 +9,7 @@ export const LS = {
   viewed: 'govpulse.viewed',
   newJobs: 'govpulse.newJobs',
   lastVisit: 'govpulse.lastVisit',
+  avatar: 'govpulse.avatar',
 } as const;
 
 const memoryStore: Record<string, string> = {};

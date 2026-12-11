@@ -1,0 +1,6 @@
+# The Vite build copies the template's line endings into frontend/dist.
+# Force LF for the generated text files so a build on Windows produces exactly
+# the same bytes as the committed artifact (checked by CI).
+frontend/index.html text eol=lf
+frontend/dist/index.html text eol=lf
+frontend/dist/assets/** text eol=lf

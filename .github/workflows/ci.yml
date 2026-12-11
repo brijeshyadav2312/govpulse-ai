@@ -36,6 +36,13 @@ jobs:
       - name: Build frontend
         run: npm run build
 
+      - name: Verify committed frontend build is current
+        run: |
+          if ! git diff --exit-code -- frontend/dist; then
+            echo "::error::frontend/dist is out of date. Run 'npm run build' and commit the result."
+            exit 1
+          fi
+
   e2e:
     runs-on: ubuntu-latest
     needs: test

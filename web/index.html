@@ -1852,9 +1852,19 @@ h1,h2,h3{text-wrap:balance}
       j.salary_or_pay_level, j.total_vacancies, j.blocked_by
     ].join(' ').toLowerCase();
   }
+  function matchesQuery(hay, q) {
+    if (!q) return true;
+    if (hay.indexOf(q) !== -1) return true;
+    /* Token fallback: a card titled "UP Police Constable (Civil Police &
+       Special Security Force) Recruitment 2026-27" must still match the exact
+       phrase people search for, despite the parenthetical and extra words. */
+    var tokens = q.split(/[^a-z0-9]+/).filter(function (t) { return t.length >= 2; });
+    if (!tokens.length) return false;
+    return tokens.every(function (t) { return hay.indexOf(t) !== -1; });
+  }
   function matchesRow(j, q, sector) {
     if (sector && sector !== 'All' && (j.org_type || 'Other') !== sector) return false;
-    return !q || jobHaystack(j).indexOf(q) !== -1;
+    return matchesQuery(jobHaystack(j), q);
   }
   function setScope(next) {
     if (next === S.scope) return;

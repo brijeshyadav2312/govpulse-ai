@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { RELAX } from '../constants/taxonomy';
 import type { JobOpening, UserProfile } from '../types/job';
 import { deadlineBits, fmtDate, parseDate } from '../utils/date';
@@ -44,11 +44,44 @@ export function DetailSheet({
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const openerRef = useRef<HTMLElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const [renderedJob, setRenderedJob] = useState<JobOpening | null>(job);
+  const [isOpenAnim, setIsOpenAnim] = useState(false);
+
+  const finishClose = useCallback(() => {
+    const dlg = dialogRef.current;
+    if (dlg && dlg.open) dlg.close();
+    document.body.classList.remove('sheet-open');
+    setRenderedJob(null);
+    const opener = openerRef.current;
+    openerRef.current = null;
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
+    onClose();
+  }, [onClose]);
+
+  const requestClose = useCallback(() => {
+    if (closeTimerRef.current !== null) return;
+    setIsOpenAnim(false);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      finishClose();
+      return;
+    }
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      finishClose();
+    }, 220);
+  }, [finishClose]);
 
   useEffect(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
     const dlg = dialogRef.current;
     if (!dlg) return;
     if (job) {
+      setRenderedJob(job);
       if (!dlg.open) {
         openerRef.current =
           document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -59,10 +92,15 @@ export function DetailSheet({
         }
       }
       document.body.classList.add('sheet-open');
-      titleRef.current?.focus({ preventScroll: true });
-    } else {
+      requestAnimationFrame(() => {
+        setIsOpenAnim(true);
+        titleRef.current?.focus({ preventScroll: true });
+      });
+    } else if (renderedJob) {
+      setIsOpenAnim(false);
       if (dlg.open) dlg.close();
       document.body.classList.remove('sheet-open');
+      setRenderedJob(null);
       const opener = openerRef.current;
       openerRef.current = null;
       if (opener?.isConnected) opener.focus({ preventScroll: true });
@@ -148,14 +186,17 @@ export function DetailSheet({
   return (
     <dialog
       ref={dialogRef}
-      className="sheet"
+      className={`sheet${isOpenAnim ? ' is-open' : ''}`}
       id="sheet"
       aria-labelledby="sheet-title"
       aria-modal="true"
-      onClose={onClose}
+      onCancel={(e) => {
+        e.preventDefault();
+        requestClose();
+      }}
       onKeyDown={trapFocus}
       onClick={(e) => {
-        if (e.target === dialogRef.current) onClose();
+        if (e.target === dialogRef.current) requestClose();
       }}
     >
       {job && d && (
@@ -178,7 +219,7 @@ export function DetailSheet({
               type="button"
               className="icon-btn"
               aria-label="Close the notice details"
-              onClick={onClose}
+              onClick={requestClose}
             >
               <IconClose />
             </button>

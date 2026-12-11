@@ -238,7 +238,7 @@ export function AvatarPickerModal({
   return (
     <dialog
       ref={dialogRef}
-      className="sheet avatar-sheet"
+      className={`sheet avatar-sheet${open ? ' is-open' : ''}`}
       aria-labelledby="avatar-sheet-title"
       onClose={onClose}
       onClick={(e) => {

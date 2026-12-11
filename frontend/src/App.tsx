@@ -143,10 +143,13 @@ export default function App() {
     });
     const viewed = loadJson<Record<string, string>>(LS.viewed, {});
     const next = loadJson<Record<string, number>>(LS.newJobs, {});
+    const now = Date.now();
+    const freshCutoff = now - 24 * 60 * 60 * 1000;
     if (prevVisitRef.current) {
       combined.forEach((j) => {
         const id = String(j.id);
-        if (!viewed[id] && jobTime(j) > prevVisitRef.current) {
+        const jt = jobTime(j);
+        if (!viewed[id] && jt > prevVisitRef.current && jt >= freshCutoff) {
           next[id] = 1;
         }
       });
@@ -318,13 +321,10 @@ export default function App() {
     };
   }, [loadMatches]);
 
-  // Real-time SSE updates
+  // Real-time SSE updates (silent refresh on automatic background updates)
   useEventStream({
-    onJobsUpdated: (inserted) => {
+    onJobsUpdated: () => {
       if (profile) void loadMatches(profile, { force: true, quiet: true });
-      if (inserted > 0) {
-        showToast(`${inserted} new job opening${inserted === 1 ? '' : 's'} added live.`);
-      }
     },
     onScanComplete: (inserted) => {
       if (profile) void loadMatches(profile, { force: true, quiet: true });

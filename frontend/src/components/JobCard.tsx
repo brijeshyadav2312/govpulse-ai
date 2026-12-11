@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { JobOpening } from '../types/job';
 import { deadlineBits } from '../utils/date';
 import { formatReason, safeUrl, short } from '../utils/format';
@@ -34,9 +35,54 @@ export function JobCard({
   const cleanReason = reason ? formatReason(reason) : '';
   const unknown = (job.unknowns || [])[0];
   const idStr = String(job.id);
+  const cardRef = useRef<HTMLElement | null>(null);
+
+  // Clear "New" only after the card stays visible in the viewport for 3 seconds.
+  useEffect(() => {
+    if (!isNew) return;
+    const el = cardRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+
+    let timer: number | null = null;
+    let inView = false;
+
+    const clearTimer = () => {
+      if (timer !== null) {
+        window.clearTimeout(timer);
+        timer = null;
+      }
+    };
+
+    const armIfVisible = () => {
+      clearTimer();
+      if (inView && document.visibilityState === 'visible') {
+        timer = window.setTimeout(() => {
+          onMarkViewed(idStr);
+        }, 3000);
+      }
+    };
+
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        inView = Boolean(entry && entry.isIntersecting && entry.intersectionRatio >= 0.45);
+        armIfVisible();
+      },
+      { threshold: [0.45] },
+    );
+    obs.observe(el);
+    document.addEventListener('visibilitychange', armIfVisible);
+
+    return () => {
+      clearTimer();
+      obs.disconnect();
+      document.removeEventListener('visibilitychange', armIfVisible);
+    };
+  }, [isNew, idStr, onMarkViewed]);
 
   return (
     <article
+      ref={cardRef}
       className={`card${blocked ? ' card--blocked' : ''}`}
       data-card={idStr}
       onClick={() => onMarkViewed(idStr)}

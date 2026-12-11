@@ -121,7 +121,7 @@ def _blocking_reason(profile: UserProfile, row: dict) -> str:
     """Name the first rule that keeps this notice out of the user's shortlist."""
     is_comp = bool(row.get("is_competitive_exam"))
     if is_comp and not profile.include_competitive_exams:
-        return "Competitive exam — not included in your alerts"
+        return "Competitive exam (excluded by settings)"
     if bool(row.get("requires_gate")) and not profile.has_gate_score:
         return "GATE score required"
 
@@ -224,10 +224,10 @@ def match_jobs_for_profile(
             eff_max = max_age + relaxation
             reasons.append(f"Age {profile.age} <= {eff_max}")
         else:
-            unknowns.append("Maximum age is not stated — verify it on the official notice")
+            unknowns.append("Verify max age on notice")
 
         if row.get("date_unknown"):
-            unknowns.append("Application deadline is not stated — verify it on the official notice")
+            unknowns.append("Verify deadline on notice")
 
         if row.get("org_type") in profile.interests:
             score += 10

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import type { JobOpening } from '../types/job';
+import { RELAX } from '../constants/taxonomy';
+import type { JobOpening, UserProfile } from '../types/job';
 import { deadlineBits, fmtDate, parseDate } from '../utils/date';
 import { formatReason, safeUrl } from '../utils/format';
 import { IconCheck, IconClose, IconExternal, IconLock } from './Icons';
@@ -10,11 +11,36 @@ import { TrustBadge } from './TrustBadge';
 interface DetailSheetProps {
   job: JobOpening | null;
   isSaved: boolean;
+  userCategory?: UserProfile['category'];
   onClose: () => void;
   onToggleSave: (job: JobOpening) => void;
 }
 
-export function DetailSheet({ job, isSaved, onClose, onToggleSave }: DetailSheetProps) {
+interface FactItem {
+  label: string;
+  value: string;
+  wide?: boolean;
+}
+
+function formatFee(raw?: string): string {
+  const s = String(raw || '').trim();
+  if (!s || /^not specified$/i.test(s)) return 'As per official notification';
+  return s;
+}
+
+function formatSelection(raw?: string): string {
+  const s = String(raw || '').trim();
+  if (!s || /^not specified$/i.test(s)) return 'As per official notification';
+  return s;
+}
+
+export function DetailSheet({
+  job,
+  isSaved,
+  userCategory,
+  onClose,
+  onToggleSave,
+}: DetailSheetProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement | null>(null);
 
@@ -52,22 +78,39 @@ export function DetailSheet({ job, isSaved, onClose, onToggleSave }: DetailSheet
       ? Number(job.min_experience_years) <= 0
         ? 'No experience needed'
         : `${job.min_experience_years}+ years`
-      : '';
+      : 'See the notice';
+
+  const relax = userCategory ? RELAX[userCategory] || 0 : 0;
+  const ageText = (() => {
+    if (!job) return '';
+    const base = job.age_limit || 'As stated in the notice';
+    if (job.max_age_general != null && relax > 0 && userCategory) {
+      if (!new RegExp(`\\b${userCategory}\\b`, 'i').test(base)) {
+        const catLabel = userCategory === 'OBC' ? 'OBC-NCL' : userCategory;
+        return `${base} (${catLabel}: up to ${job.max_age_general + relax} yrs)`;
+      }
+    }
+    return base;
+  })();
+
   const reasons = (job?.match_reasons || []).filter((r) => r !== 'Closing soon');
   const checks = job?.unknowns || [];
 
-  const factRows: Array<[string, string]> = job
+  const factRows: FactItem[] = job
     ? [
-        ['Pay', job.salary_or_pay_level || 'As stated in the notice'],
-        ['Vacancies', job.total_vacancies || 'Not stated'],
-        ['Qualification', job.qualification || 'See the notice'],
-        ['Age limit', job.age_limit || 'As stated in the notice'],
-        ['Last date', fmtDate(parseDate(job.last_date))],
-        ['Added', added ? fmtDate(added) : ''],
-        ['Experience', exp],
-        ['Advertisement', job.advt_number || 'Not numbered'],
-        ['Branches', (job.domains || []).join(' \u00b7 ') || 'See the notice'],
-      ].filter((row): row is [string, string] => Boolean(row[1]))
+        { label: 'Location', value: job.state || 'All India' },
+        { label: 'Vacancies', value: job.total_vacancies || 'Not stated' },
+        { label: 'Pay', value: job.salary_or_pay_level || 'As stated in the notice' },
+        { label: 'Experience', value: exp },
+        { label: 'Age limit', value: ageText },
+        { label: 'Last date', value: fmtDate(parseDate(job.last_date)) },
+        { label: 'Advertisement', value: job.advt_number || 'Not numbered' },
+        { label: 'Added', value: added ? fmtDate(added) : 'Recently' },
+        { label: 'Qualification', value: job.qualification || 'See the notice', wide: true },
+        { label: 'Application fee', value: formatFee(job.application_fee), wide: true },
+        { label: 'Selection process', value: formatSelection(job.selection_process), wide: true },
+        { label: 'Branches', value: (job.domains || []).join(' \u00b7 ') || 'See the notice', wide: true },
+      ]
     : [];
 
   return (
@@ -113,19 +156,24 @@ export function DetailSheet({ job, isSaved, onClose, onToggleSave }: DetailSheet
             </h2>
             <div className="sheet__pills">
               <span className="pill">{job.org_type || 'Government'}</span>
+              <span className="pill">{job.state || 'All India'}</span>
               {job.role_level && <span className="pill">{job.role_level}</span>}
               <span className="pill">
                 {job.is_competitive_exam ? 'Competitive exam' : 'Direct recruitment'}
               </span>
+              {Boolean(job.requires_gate) && <span className="pill">GATE required</span>}
               <span className="pill">{d.main}</span>
               <TrustBadge trustLevel={job.trust_level} verificationNote={job.verification_note} />
             </div>
 
             <dl className="fact-grid">
-              {factRows.map(([label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
+              {factRows.map((item) => (
+                <div
+                  key={item.label}
+                  className={item.wide ? 'fact-grid__wide' : undefined}
+                >
+                  <dt>{item.label}</dt>
+                  <dd>{item.value}</dd>
                 </div>
               ))}
             </dl>
@@ -161,7 +209,7 @@ export function DetailSheet({ job, isSaved, onClose, onToggleSave }: DetailSheet
                     ))}
                     {checks.map((r) => (
                       <span key={r} className="verdict__tag verdict__tag--warn">
-                        {r}
+                        {formatReason(r)}
                       </span>
                     ))}
                   </div>
@@ -176,6 +224,12 @@ export function DetailSheet({ job, isSaved, onClose, onToggleSave }: DetailSheet
                 <h3 className="sheet__sub">About this notice</h3>
                 <p className="sheet__text">{job.summary}</p>
               </>
+            )}
+
+            {job.verification_note && (
+              <p className="sheet__verify">
+                <strong>Source check:</strong> {job.verification_note}
+              </p>
             )}
 
             <p className="sheet__source">

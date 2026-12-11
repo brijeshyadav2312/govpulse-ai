@@ -23,11 +23,17 @@ export interface JobOpening {
   organization: string;
   post_title: string;
   org_type?: string;
+  state?: string;
   role_level?: string;
   salary_or_pay_level?: string;
   total_vacancies?: string;
   qualification?: string;
   age_limit?: string;
+  min_age?: number | null;
+  max_age_general?: number | null;
+  application_fee?: string;
+  selection_process?: string;
+  requires_gate?: boolean;
   last_date?: string;
   discovered_at?: string;
   advt_number?: string;

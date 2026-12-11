@@ -41,7 +41,10 @@ export function formatReason(raw?: string | null): string {
     .replace(/^Matches (.+) stream$/i, '$1 branch')
     .replace(/^Open to freshers & experienced$/i, 'Freshers & experienced')
     .replace(/^Age (\d+) <= (\d+)$/i, 'Age $1 (Max $2)')
-    .replace(/^Fits ([\d.]+) yr exp$/i, '$1+ yrs experience');
+    .replace(/^Fits ([\d.]+) yr exp$/i, '$1+ yrs experience')
+    .replace(/^Maximum age is not stated.*$/i, 'Verify max age on notice')
+    .replace(/^Application deadline is not stated.*$/i, 'Verify deadline on notice')
+    .replace(/\s+[—–-]\s+/g, ', ');
   if (/^(PSU|Central Gov|State Gov|Semi-Gov|Autonomous|Bank\/Regulator)$/.test(s)) {
     s = `${s} sector`;
   }

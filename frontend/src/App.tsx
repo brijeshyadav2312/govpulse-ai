@@ -375,6 +375,7 @@ export default function App() {
             post_title: job.post_title || 'Notice',
             last_date: job.last_date || '',
             org_type: job.org_type || '',
+            state: job.state || 'All India',
             savedAt: new Date().toISOString(),
             official_url: job.official_url || '',
             apply_url: job.apply_url || '',
@@ -383,6 +384,11 @@ export default function App() {
             total_vacancies: job.total_vacancies || '',
             qualification: job.qualification || '',
             age_limit: job.age_limit || '',
+            min_age: job.min_age ?? null,
+            max_age_general: job.max_age_general ?? null,
+            application_fee: job.application_fee || '',
+            selection_process: job.selection_process || '',
+            requires_gate: Boolean(job.requires_gate),
             advt_number: job.advt_number || '',
             summary: job.summary || '',
             domains: job.domains || [],
@@ -627,6 +633,7 @@ export default function App() {
       <DetailSheet
         job={detailJob}
         isSaved={detailJob ? Boolean(saved[String(detailJob.id)]) : false}
+        userCategory={profile?.category}
         onClose={() => setDetailId(null)}
         onToggleSave={handleToggleSave}
       />

@@ -48,6 +48,7 @@ function buildInitialDraft(existingProfile: UserProfile | null, editing: boolean
       stream: existingProfile.stream || 'All',
       experience_years: expStr,
       has_gate_score: Boolean(existingProfile.has_gate_score),
+      has_diploma: Boolean(existingProfile.has_diploma),
       interests:
         Array.isArray(existingProfile.interests) && existingProfile.interests.length
           ? existingProfile.interests
@@ -70,6 +71,7 @@ function buildInitialDraft(existingProfile: UserProfile | null, editing: boolean
     stream: savedDraft?.stream || '',
     experience_years: savedDraft?.experience_years || '0',
     has_gate_score: Boolean(savedDraft?.has_gate_score),
+    has_diploma: Boolean(savedDraft?.has_diploma),
     interests:
       Array.isArray(savedDraft?.interests) && savedDraft.interests.length
         ? savedDraft.interests
@@ -188,6 +190,7 @@ export function OnboardingWizard({
       stream: streams.length ? draft.stream : 'All',
       experience_years: Number(draft.experience_years || 0),
       has_gate_score: showGate ? draft.has_gate_score : false,
+      has_diploma: showGate ? draft.has_diploma : false,
       interests: draft.interests.length ? draft.interests : ALL_SECTORS.slice(),
       preferred_states: draft.preferred_states.length ? draft.preferred_states : ['All India'],
       include_competitive_exams: draft.include_competitive_exams,
@@ -435,14 +438,24 @@ export function OnboardingWizard({
                 )}
 
                 {showGate && (
-                  <ToggleLine
-                    checked={draft.has_gate_score}
-                    title="I have a valid GATE score"
-                    subtitle="Unlocks PSU & Scientist posts that require GATE"
-                    onChange={(checked) =>
-                      setDraft((d) => ({ ...d, has_gate_score: checked }))
-                    }
-                  />
+                  <>
+                    <ToggleLine
+                      checked={draft.has_gate_score}
+                      title="I have a valid GATE score"
+                      subtitle="Unlocks PSU & Scientist posts that require GATE"
+                      onChange={(checked) =>
+                        setDraft((d) => ({ ...d, has_gate_score: checked }))
+                      }
+                    />
+                    <ToggleLine
+                      checked={draft.has_diploma}
+                      title="I also hold a Diploma (lateral entry)"
+                      subtitle="Unlocks Diploma-level Junior Engineer & PSU Technician posts"
+                      onChange={(checked) =>
+                        setDraft((d) => ({ ...d, has_diploma: checked }))
+                      }
+                    />
+                  </>
                 )}
               </section>
             )}

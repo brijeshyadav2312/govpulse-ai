@@ -239,6 +239,7 @@ class JobRepository:
                     stream TEXT NOT NULL,
                     experience_years REAL NOT NULL,
                     has_gate_score INTEGER NOT NULL DEFAULT 0,
+                    has_diploma INTEGER NOT NULL DEFAULT 0,
                     interests_json TEXT NOT NULL,
                     include_competitive_exams INTEGER NOT NULL DEFAULT 1,
                     preferred_states_json TEXT NOT NULL DEFAULT '["All India"]',
@@ -282,6 +283,11 @@ class JobRepository:
                 conn.execute(
                     "ALTER TABLE user_profiles ADD COLUMN preferred_states_json "
                     "TEXT NOT NULL DEFAULT '[\"All India\"]'"
+                )
+            if "has_diploma" not in profile_cols:
+                conn.execute(
+                    "ALTER TABLE user_profiles ADD COLUMN has_diploma "
+                    "INTEGER NOT NULL DEFAULT 0"
                 )
 
             # Existing state-government rows predate the state column. Fill only
@@ -536,9 +542,9 @@ class JobRepository:
                 """
                 INSERT INTO user_profiles (
                     profile_id, name, age, category, degree, stream,
-                    experience_years, has_gate_score, interests_json,
+                    experience_years, has_gate_score, has_diploma, interests_json,
                     preferred_states_json, include_competitive_exams, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(profile_id) DO UPDATE SET
                     name = excluded.name,
                     age = excluded.age,
@@ -547,6 +553,7 @@ class JobRepository:
                     stream = excluded.stream,
                     experience_years = excluded.experience_years,
                     has_gate_score = excluded.has_gate_score,
+                    has_diploma = excluded.has_diploma,
                     interests_json = excluded.interests_json,
                     preferred_states_json = excluded.preferred_states_json,
                     include_competitive_exams = excluded.include_competitive_exams,
@@ -561,6 +568,7 @@ class JobRepository:
                     profile.stream,
                     profile.experience_years,
                     int(profile.has_gate_score),
+                    int(profile.has_diploma),
                     json.dumps(profile.interests),
                     json.dumps(profile.preferred_states),
                     int(profile.include_competitive_exams),
@@ -585,6 +593,7 @@ class JobRepository:
             stream=row["stream"],
             experience_years=row["experience_years"],
             has_gate_score=bool(row["has_gate_score"]),
+            has_diploma=bool(row["has_diploma"]) if "has_diploma" in row.keys() else False,
             interests=json.loads(row["interests_json"]),
             preferred_states=json.loads(row["preferred_states_json"] or '["All India"]'),
             include_competitive_exams=bool(row["include_competitive_exams"]),

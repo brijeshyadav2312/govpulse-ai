@@ -12,6 +12,7 @@ export interface UserProfile {
   stream: string;
   experience_years: number;
   has_gate_score: boolean;
+  has_diploma?: boolean;
   interests: string[];
   preferred_states: string[];
   include_competitive_exams: boolean;
@@ -66,6 +67,7 @@ export interface OnboardingDraft {
   stream: string;
   experience_years: string;
   has_gate_score: boolean;
+  has_diploma: boolean;
   interests: string[];
   preferred_states: string[];
   include_competitive_exams: boolean;

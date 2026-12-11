@@ -292,6 +292,7 @@ class UserProfile(BaseModel):
     )
     experience_years: float = Field(default=0.0, ge=0.0, le=40.0)
     has_gate_score: bool = False
+    has_diploma: bool = False
     interests: list[str] = Field(
         default_factory=lambda: ["PSU", "Central Gov", "Bank/Regulator"]
     )

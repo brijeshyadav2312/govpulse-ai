@@ -74,6 +74,9 @@ export function ProfileView({
         : 'Not added \u00b7 GATE posts ruled out',
       false,
     ]);
+    if (profile.has_diploma) {
+      facts.push(['Diploma (lateral entry)', 'On record \u00b7 Diploma posts unlocked', false]);
+    }
   }
   facts.push([
     'Sectors followed',

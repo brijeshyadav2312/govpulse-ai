@@ -24,10 +24,17 @@ GRADUATE_OR_HIGHER: frozenset[str] = frozenset(
 )
 
 
-def _degree_matches(user_degree: str, job_degrees: list[str], is_competitive: bool) -> bool:
+def _degree_matches(
+    user_degree: str,
+    job_degrees: list[str],
+    is_competitive: bool,
+    has_diploma: bool = False,
+) -> bool:
     if not job_degrees or "All" in job_degrees:
         return True
     if user_degree in job_degrees:
+        return True
+    if has_diploma and user_degree in ("BTech", "MTech") and "Diploma" in job_degrees:
         return True
     if "AnyGraduate" in job_degrees and user_degree in GRADUATE_OR_HIGHER:
         return True
@@ -46,6 +53,7 @@ def _stream_matches(
     user_stream: str,
     job_branches: list[str],
     is_competitive: bool,
+    user_degree: str = "",
 ) -> tuple[bool, bool]:
     """Return (is_eligible, is_exact_branch_match).
 
@@ -55,6 +63,11 @@ def _stream_matches(
     if not job_branches or "All" in job_branches:
         return True, False
     if user_stream == "All":
+        # 10th, 12th, ITI, and Diploma candidates do not select an engineering
+        # branch in onboarding; notices that explicitly list those degrees
+        # remain open to them even when engineering/trade branches are also listed.
+        if user_degree in ("10th", "12th", "ITI", "Diploma"):
+            return True, False
         return False, False
 
     if user_stream in job_branches:
@@ -125,11 +138,11 @@ def _blocking_reason(profile: UserProfile, row: dict) -> str:
         return f"Needs {min_exp:g} yrs experience, you have {profile.experience_years:g}"
 
     job_degrees = json.loads(row.get("eligible_degrees_json") or '["AnyGraduate"]')
-    if not _degree_matches(profile.degree, job_degrees, is_comp):
+    if not _degree_matches(profile.degree, job_degrees, is_comp, profile.has_diploma):
         return "Asks for " + " / ".join(job_degrees)
 
     job_branches = json.loads(row.get("eligible_branches_json") or '["All"]')
-    stream_ok, _ = _stream_matches(profile.stream, job_branches, is_comp)
+    stream_ok, _ = _stream_matches(profile.stream, job_branches, is_comp, profile.degree)
     if not stream_ok:
         return "Branch limited to " + " / ".join(job_branches or ["other disciplines"])
 
@@ -173,12 +186,12 @@ def match_jobs_for_profile(
             continue
 
         job_degrees = json.loads(row.get("eligible_degrees_json") or '["AnyGraduate"]')
-        if not _degree_matches(profile.degree, job_degrees, is_comp):
+        if not _degree_matches(profile.degree, job_degrees, is_comp, profile.has_diploma):
             continue
 
         job_branches = json.loads(row.get("eligible_branches_json") or '["All"]')
         job_domains = json.loads(row.get("domains_json") or "[]")
-        stream_ok, exact_branch = _stream_matches(profile.stream, job_branches, is_comp)
+        stream_ok, exact_branch = _stream_matches(profile.stream, job_branches, is_comp, profile.degree)
         if not stream_ok:
             continue
 

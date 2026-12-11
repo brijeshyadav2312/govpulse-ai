@@ -358,3 +358,74 @@ def test_preferred_states_multiselect_and_all_india() -> None:
     assert len(blocked) == 1
     assert blocked[0]["id"] == "wb-1"
     assert "West Bengal" in blocked[0]["blocked_by"]
+
+
+def test_10th_12th_iti_match_multipost_and_trade_notices() -> None:
+    job = {
+        "id": "ccl-1",
+        "organization": "Central Coalfields Limited (CCL)",
+        "org_type": "PSU",
+        "state": "All India",
+        "post_title": "Fresher / Trade / Technician & Graduate Apprentice",
+        "qualification": "10th / 12th / ITI / Diploma / Graduate",
+        "min_age": 18,
+        "max_age_general": 27,
+        "min_experience_years": 0.0,
+        "eligible_degrees_json": '["10th", "12th", "ITI", "Diploma", "BTech"]',
+        "eligible_branches_json": '["Electrical", "Mechanical", "Civil"]',
+        "domains_json": '["Electrical", "Mechanical"]',
+        "requires_gate": False,
+        "is_competitive_exam": False,
+        "last_date": "2026-12-22",
+    }
+    for deg in ("10th", "12th", "ITI", "Diploma"):
+        prof = UserProfile(
+            name=f"Candidate {deg}",
+            age=20,
+            degree=deg,
+            stream="All",
+            interests=["PSU"],
+        )
+        eligible, blocked = explain_jobs_for_profile(prof, [job], today=date(2026, 12, 11))
+        assert len(eligible) == 1, (deg, blocked)
+        assert blocked == []
+
+
+def test_btech_after_diploma_lateral_entry_support() -> None:
+    diploma_only_job = {
+        "id": "je-dip-1",
+        "organization": "ALHW",
+        "org_type": "Central Gov",
+        "state": "All India",
+        "post_title": "Junior Engineer (Mechanical)",
+        "qualification": "Diploma in Mechanical Engineering",
+        "min_age": 18,
+        "max_age_general": 30,
+        "min_experience_years": 0.0,
+        "eligible_degrees_json": '["Diploma"]',
+        "eligible_branches_json": '["Mechanical"]',
+        "domains_json": '["Mechanical"]',
+        "requires_gate": False,
+        "is_competitive_exam": False,
+        "last_date": "2026-12-31",
+    }
+    regular_btech = UserProfile(
+        name="Regular BTech",
+        age=24,
+        degree="BTech",
+        stream="Mechanical",
+        has_diploma=False,
+        interests=["Central Gov"],
+    )
+    lateral_btech = UserProfile(
+        name="Diploma+BTech",
+        age=24,
+        degree="BTech",
+        stream="Mechanical",
+        has_diploma=True,
+        interests=["Central Gov"],
+    )
+    el_reg, bl_reg = explain_jobs_for_profile(regular_btech, [diploma_only_job], today=date(2026, 12, 11))
+    el_lat, bl_lat = explain_jobs_for_profile(lateral_btech, [diploma_only_job], today=date(2026, 12, 11))
+    assert el_reg == [] and len(bl_reg) == 1
+    assert len(el_lat) == 1 and bl_lat == []

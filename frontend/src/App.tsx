@@ -179,6 +179,7 @@ export default function App() {
         stream: src.stream || 'All',
         experience_years: Number(src.experience_years || 0),
         has_gate_score: Boolean(src.has_gate_score),
+        has_diploma: Boolean(src.has_diploma),
         interests:
           Array.isArray(src.interests) && src.interests.length
             ? src.interests

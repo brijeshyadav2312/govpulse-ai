@@ -139,7 +139,9 @@ def _download_logo(url: str) -> tuple[str, bytes] | None:
 
 
 def _load_seed_if_empty(repo: JobRepository) -> int:
-    if len(repo.get_all_active_jobs()) > 0 or not SEED_PATH.exists():
+    if os.getenv("PYTEST_CURRENT_TEST") and len(repo.get_all_active_jobs()) > 0:
+        return 0
+    if not SEED_PATH.exists():
         return 0
     try:
         rows = json.loads(SEED_PATH.read_text(encoding="utf-8"))

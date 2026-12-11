@@ -2297,6 +2297,7 @@ h1,h2,h3{text-wrap:balance}
       var s = SECTORS.filter(function (x) { return x.v === v; })[0];
       return s ? s.l : v;
     }).join(' \u00b7 ') || 'None', true]);
+    rows.push(['Preferred states', (p.preferred_states && p.preferred_states.length ? p.preferred_states : ['All India']).join(' \u00b7 '), true]);
     rows.push(['Competitive-exam posts', p.include_competitive_exams ? 'Included' : 'Direct recruitment only', false]);
     return rows;
   }
@@ -2391,23 +2392,29 @@ h1,h2,h3{text-wrap:balance}
       }
     });
   }
+  var scanSafetyTimer = null;
+  function finishScanUi(msg, isError) {
+    if (scanSafetyTimer) { clearTimeout(scanSafetyTimer); scanSafetyTimer = null; }
+    S.scanning = false;
+    syncScanButtons();
+    if (msg) toast(msg, isError ? 'error' : 'ok');
+  }
   async function scanJobs() {
     if (S.scanning) return;
     S.scanning = true;
     syncScanButtons();
-    toast('Scanning official feeds for new openings\u2026');
+    toast('Scanning feeds in background\u2026 New jobs will appear automatically.');
     try {
-      var res = await api('/api/discover', { method: 'POST' });
-      await loadMatches({ force: true });
-      var added = res && typeof res.inserted === 'number' ? res.inserted : 0;
-      toast(added > 0
-        ? 'Found ' + added + ' new job' + (added === 1 ? '' : 's') + '. Shortlist updated.'
-        : 'Feeds checked. Your shortlist is up to date.');
+      if (S.profile) loadMatches({ force: true, quiet: true });
+      await api('/api/discover?background=true', { method: 'POST' });
+      scanSafetyTimer = setTimeout(function () {
+        if (S.scanning) {
+          finishScanUi('Scan finished in background. Refreshing shortlist.');
+          if (S.profile) loadMatches({ force: true, quiet: true });
+        }
+      }, 45000);
     } catch (e) {
-      toast('Scan failed. ' + (e.message || 'Check that the server is running and try again.'), 'error');
-    } finally {
-      S.scanning = false;
-      syncScanButtons();
+      finishScanUi('Scan failed. ' + (e.message || 'Please try again shortly.'), true);
     }
   }
   async function refreshShortlist() {
@@ -2608,9 +2615,47 @@ h1,h2,h3{text-wrap:balance}
     showOnboarding(false);
   }
 
+  var eventSource = null;
+  function connectEventStream() {
+    if (eventSource || typeof window.EventSource === 'undefined') return;
+    try {
+      eventSource = new EventSource('/api/events');
+      eventSource.addEventListener('jobs_updated', function (ev) {
+        var payload = {};
+        try { payload = JSON.parse(ev.data || '{}'); } catch (e) {}
+        if (S.profile) loadMatches({ force: true, quiet: true });
+        var added = typeof payload.inserted === 'number' ? payload.inserted : 0;
+        if (added > 0) {
+          toast(added + ' new job opening' + (added === 1 ? '' : 's') + ' added live.');
+        }
+      });
+      eventSource.addEventListener('scan_complete', function (ev) {
+        var payload = {};
+        try { payload = JSON.parse(ev.data || '{}'); } catch (e) {}
+        if (S.profile) loadMatches({ force: true, quiet: true });
+        if (S.scanning) {
+          var added = typeof payload.inserted === 'number' ? payload.inserted : 0;
+          finishScanUi(
+            added > 0
+              ? 'Found ' + added + ' new job' + (added === 1 ? '' : 's') + '. Shortlist updated.'
+              : 'Feeds checked. Your shortlist is up to date.'
+          );
+        }
+      });
+      eventSource.addEventListener('scan_error', function () {
+        if (S.scanning) finishScanUi('Background scan failed. Try again shortly.', true);
+      });
+      eventSource.onerror = function () {
+        if (eventSource) { eventSource.close(); eventSource = null; }
+        setTimeout(connectEventStream, 5000);
+      };
+    } catch (e) { /* ignore SSE errors */ }
+  }
+
   boot().catch(function () {
     showOnboarding(false);
   });
+  connectEventStream();
 })();
 </script>
 </body>

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -14,7 +15,7 @@ from pathlib import Path
 import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from config.categories import DEFAULT_RSS_FEEDS
@@ -179,23 +180,53 @@ def _load_seed_if_empty(repo: JobRepository) -> int:
     return inserted
 
 
+_SSE_LOCK = threading.Lock()
+_SSE_SUBSCRIBERS: set[tuple[asyncio.AbstractEventLoop, asyncio.Queue[str]]] = set()
+
+
+def _broadcast_event(event_type: str, payload: dict) -> None:
+    """Push a Server-Sent Event to all connected browser clients."""
+    msg = f"event: {event_type}\ndata: {json.dumps(payload)}\n\n"
+    with _SSE_LOCK:
+        targets = list(_SSE_SUBSCRIBERS)
+    for loop, queue in targets:
+        try:
+            loop.call_soon_threadsafe(queue.put_nowait, msg)
+        except Exception:
+            pass
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Instant seed from seed_jobs.json on cold start, then background refresh if needed."""
+    """Instant seed from seed_jobs.json on cold start, plus periodic background scan."""
     repo = get_repo()
     _load_seed_if_empty(repo)
+    stop_event = threading.Event()
 
-    def _bg_discover() -> None:
+    def _bg_loop() -> None:
         try:
             if len(get_repo().get_all_active_jobs()) < 5 and (
                 os.getenv("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEYS")
             ):
-                _run_discovery()
+                _run_discovery(already_claimed=False)
         except Exception:
-            logger.exception("Background discovery failed")
+            logger.exception("Initial background discovery failed")
 
-    threading.Thread(target=_bg_discover, daemon=True).start()
+        interval = int(os.getenv("AUTO_SCAN_INTERVAL_SECONDS", "900"))
+        if interval <= 0 or os.getenv("PYTEST_CURRENT_TEST"):
+            return
+        while not stop_event.wait(interval):
+            try:
+                if os.getenv("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEYS"):
+                    _run_discovery(already_claimed=False)
+            except HTTPException:
+                pass
+            except Exception:
+                logger.exception("Periodic auto-scan failed")
+
+    threading.Thread(target=_bg_loop, daemon=True).start()
     yield
+    stop_event.set()
 
 
 app = FastAPI(title="GovPulse AI — Targeted Gov & PSU Job Search", lifespan=lifespan)
@@ -411,9 +442,10 @@ def _dedupe_unseen(items):
     return unique
 
 
-def _run_discovery() -> dict:
+def _run_discovery(already_claimed: bool = False) -> dict:
     """Fetch unseen RSS items, extract structured eligibility, verify, and store."""
-    _claim_discovery_slot()
+    if not already_claimed:
+        _claim_discovery_slot()
     repo = get_repo()
     try:
         raw_items = fetch_rss_items(DEFAULT_RSS_FEEDS, max_per_feed=15)
@@ -421,7 +453,9 @@ def _run_discovery() -> dict:
             item for item in raw_items if not repo.is_url_seen(item.link)
         )
         if not unseen:
-            return {"message": "No new RSS items found.", "inserted": 0}
+            res = {"message": "No new RSS items found.", "inserted": 0}
+            _broadcast_event("scan_complete", res)
+            return res
 
         batch_items = unseen[:_DISCOVER_MAX_ITEMS]
         enriched = enrich_with_page_text(batch_items)
@@ -465,7 +499,7 @@ def _run_discovery() -> dict:
                 repo.mark_url_seen(item.link)
             processed += len(chunk)
 
-        return {
+        result_payload = {
             "message": (
                 f"Processed {processed} of {len(batch_items)} items across "
                 f"{len(DEFAULT_RSS_FEEDS)} feeds."
@@ -474,20 +508,63 @@ def _run_discovery() -> dict:
             "failed_chunks": failed_chunks,
             **counts,
         }
+        _broadcast_event("scan_complete", result_payload)
+        if counts["inserted"] > 0 or counts["updated_extension"] > 0:
+            _broadcast_event("jobs_updated", result_payload)
+        return result_payload
     except HTTPException:
         raise
     except Exception as exc:
         logger.exception("Discovery failed")
         with _DISCOVER_LOCK:
             _LAST_DISCOVER_AT = 0.0
+        _broadcast_event("scan_error", {"detail": "Discovery failed. Try again shortly."})
         raise HTTPException(
             status_code=503,
             detail="Discovery is temporarily unavailable. Check the server logs and try again.",
         ) from exc
 
 
+@app.get("/api/events")
+async def api_events(request: Request) -> StreamingResponse:
+    """Server-Sent Events stream notifying connected tabs of new jobs in real time."""
+    loop = asyncio.get_running_loop()
+    queue: asyncio.Queue[str] = asyncio.Queue(maxsize=32)
+    entry = (loop, queue)
+    with _SSE_LOCK:
+        _SSE_SUBSCRIBERS.add(entry)
+
+    async def _gen():
+        try:
+            yield "event: connected\ndata: {\"ok\": true}\n\n"
+            while True:
+                if await request.is_disconnected():
+                    break
+                try:
+                    msg = await asyncio.wait_for(queue.get(), timeout=25.0)
+                    yield msg
+                except asyncio.TimeoutError:
+                    yield ": keepalive\n\n"
+        finally:
+            with _SSE_LOCK:
+                _SSE_SUBSCRIBERS.discard(entry)
+
+    return StreamingResponse(
+        _gen(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
 @app.post("/api/discover")
-def api_trigger_discover(request: Request) -> dict:
+def api_trigger_discover(request: Request, background: bool = False) -> dict:
     """Public discovery trigger (token-protected when DISCOVER_TOKEN is set)."""
     _require_discover_token(request)
+    if background:
+        _claim_discovery_slot()
+        threading.Thread(
+            target=lambda: _run_discovery(already_claimed=True),
+            daemon=True,
+        ).start()
+        return {"status": "started", "message": "Scanning feeds in background…"}
     return _run_discovery()

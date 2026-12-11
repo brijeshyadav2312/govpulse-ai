@@ -8,6 +8,8 @@ from datetime import date
 from src.db import parse_deadline
 from src.models import UserProfile
 
+from config.states import ALL_INDIA, normalize_state
+
 CATEGORY_RELAXATION: dict[str, int] = {
     "General": 0,
     "OBC": 3,
@@ -64,12 +66,36 @@ def _stream_matches(
     return False, False
 
 
+def _preferred_states(profile: UserProfile) -> set[str]:
+    states = {normalize_state(s) for s in (profile.preferred_states or [ALL_INDIA])}
+    return states or {ALL_INDIA}
+
+
+def _state_matches(profile: UserProfile, job_row: dict) -> bool:
+    """True when the notice is national or one of the user's chosen states."""
+    state = normalize_state(job_row.get("state"))
+    if state in ("", ALL_INDIA):
+        return True
+    preferred = _preferred_states(profile)
+    return ALL_INDIA in preferred or state in preferred
+
+
 def _interest_matches(profile: UserProfile, job_row: dict) -> bool:
+    if not _state_matches(profile, job_row):
+        return False
     if not profile.interests:
         return True
     interests = set(profile.interests)
     org_type = job_row.get("org_type", "")
+    state = normalize_state(job_row.get("state"))
     if org_type in interests:
+        return True
+    # Choosing a state is itself an interest in that state's government posts.
+    if (
+        org_type == "State Gov"
+        and state not in ("", ALL_INDIA)
+        and state in _preferred_states(profile)
+    ):
         return True
     if "Semi-Gov" in interests and org_type in ("Semi-Gov", "Autonomous"):
         return True
@@ -106,6 +132,9 @@ def _blocking_reason(profile: UserProfile, row: dict) -> str:
     stream_ok, _ = _stream_matches(profile.stream, job_branches, is_comp)
     if not stream_ok:
         return "Branch limited to " + " / ".join(job_branches or ["other disciplines"])
+
+    if not _state_matches(profile, row):
+        return f"State not in your selected states ({normalize_state(row.get('state'))})"
 
     if not _interest_matches(profile, row):
         return f"Outside the sectors you follow ({row.get('org_type') or 'this sector'})"
@@ -153,6 +182,9 @@ def match_jobs_for_profile(
         if not stream_ok:
             continue
 
+        if not _state_matches(profile, row):
+            continue
+
         if not _interest_matches(profile, row):
             continue
 
@@ -187,6 +219,12 @@ def match_jobs_for_profile(
         if row.get("org_type") in profile.interests:
             score += 10
             reasons.append(row["org_type"])
+
+        job_state = normalize_state(row.get("state"))
+        preferred = _preferred_states(profile)
+        if job_state not in ("", ALL_INDIA) and job_state in preferred:
+            score += 8
+            reasons.append(job_state)
 
         deadline = parse_deadline(row.get("last_date", ""))
         if deadline is not None and 0 <= (deadline - ref_date).days <= 7:

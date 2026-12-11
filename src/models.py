@@ -5,6 +5,8 @@ from typing import Literal, get_args
 
 from pydantic import BaseModel, Field, field_validator
 
+from config.states import ALL_INDIA, normalize_state
+
 
 OrgType = Literal[
     "Central Gov",
@@ -158,6 +160,13 @@ class JobOpening(BaseModel):
     org_type: OrgType = Field(
         description="Organization category: Central Gov, State Gov, PSU, Semi-Gov, Autonomous, Bank/Regulator."
     )
+    state: str = Field(
+        default=ALL_INDIA,
+        description=(
+            "Indian state or union territory for a state-government notice; "
+            "'All India' for central, PSU, bank and all-India recruitment."
+        ),
+    )
     post_title: str = Field(
         description="Exact post or exam title (e.g., 'Graduate Engineer Trainee (Electrical/Mechanical)', 'SSC CGL 2026', 'Senior Manager (HR)')."
     )
@@ -242,6 +251,11 @@ class JobOpening(BaseModel):
     def _normalise_org_type(cls, value: object) -> str:
         return _coerce_org_type(value)
 
+    @field_validator("state", mode="before")
+    @classmethod
+    def _normalise_state(cls, value: object) -> str:
+        return normalize_state(value)
+
     @field_validator("domains", mode="before")
     @classmethod
     def _normalise_domains(cls, value: object) -> list[str]:
@@ -281,4 +295,31 @@ class UserProfile(BaseModel):
     interests: list[str] = Field(
         default_factory=lambda: ["PSU", "Central Gov", "Bank/Regulator"]
     )
+    preferred_states: list[str] = Field(
+        default_factory=lambda: [ALL_INDIA],
+        description=(
+            "States/UTs the user will work in for state-government posts. "
+            "['All India'] means every state is acceptable."
+        ),
+    )
     include_competitive_exams: bool = True
+
+    @field_validator("preferred_states", mode="before")
+    @classmethod
+    def _normalise_preferred_states(cls, value: object) -> list[str]:
+        if value is None:
+            return [ALL_INDIA]
+        if isinstance(value, str):
+            parts: list[object] = [value]
+        elif isinstance(value, (list, tuple, set)):
+            parts = list(value)
+        else:
+            return [ALL_INDIA]
+        seen: set[str] = set()
+        states: list[str] = []
+        for part in parts:
+            state = normalize_state(part)
+            if state and state not in seen:
+                seen.add(state)
+                states.append(state)
+        return states or [ALL_INDIA]

@@ -532,7 +532,7 @@ svg{display:block}
 .wiz__card{background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow-2);padding:var(--sp-5);min-width:0}
 @media (min-width:640px){ .wiz__card{padding:var(--sp-6)} }
 .wiz__top{display:flex;flex-direction:column;gap:10px;margin-bottom:var(--sp-5)}
-.pips{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.pips{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
 .pips i{height:4px;border-radius:2px;background:var(--border);transition:background .2s ease}
 .pips i.is-done{background:var(--accent-solid)}
 .pips i.is-current{background:var(--accent-solid);opacity:.65}
@@ -553,6 +553,8 @@ svg{display:block}
 .field__error svg{width:14px;height:14px;flex:none;margin-top:1px}
 .chips{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:var(--sp-3)}
 @media (min-width:560px){ .chips{grid-template-columns:repeat(3,minmax(0,1fr))} }
+.chips--scroll{max-height:300px;overflow-y:auto;padding-right:4px;scrollbar-width:thin}
+.chips--scroll .chip-opt{min-height:42px;padding:9px 10px}
 .chip-opt{position:relative;display:flex;align-items:center;gap:8px;padding:11px 12px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);cursor:pointer;min-height:46px;transition:border-color .15s ease,background .15s ease}
 .chip-opt:hover{border-color:var(--faint)}
 .chip-opt input{position:absolute;opacity:0;width:1px;height:1px}
@@ -796,6 +798,7 @@ h1,h2,h3{text-wrap:balance}
           <li class="wizrail__item" data-rail="1"><button type="button" class="wizrail__btn" data-goto="1"><span class="wizrail__n">2</span><span><strong>Age &amp; category</strong><em>Relaxation that applies</em></span></button></li>
           <li class="wizrail__item" data-rail="2"><button type="button" class="wizrail__btn" data-goto="2"><span class="wizrail__n">3</span><span><strong>Qualification</strong><em>Degree and branch</em></span></button></li>
           <li class="wizrail__item" data-rail="3"><button type="button" class="wizrail__btn" data-goto="3"><span class="wizrail__n">4</span><span><strong>Experience &amp; alerts</strong><em>Sectors and exams</em></span></button></li>
+          <li class="wizrail__item" data-rail="4"><button type="button" class="wizrail__btn" data-goto="4"><span class="wizrail__n">5</span><span><strong>States</strong><em>Where you will work</em></span></button></li>
         </ol>
         <p class="onb__note">Saved on this device. You can update your profile anytime.</p>
       </div>
@@ -803,8 +806,8 @@ h1,h2,h3{text-wrap:balance}
 
     <form class="wiz__card" id="wizard-form" novalidate>
       <div class="wiz__top">
-        <div class="pips" aria-hidden="true"><i class="progress-mobile__bar"></i><i class="progress-mobile__bar"></i><i class="progress-mobile__bar"></i><i class="progress-mobile__bar"></i></div>
-        <p class="wiz__count"><span id="pm-label">Step 1 of 4</span> · <b id="pm-title">Your name</b></p>
+        <div class="pips" aria-hidden="true"><i class="progress-mobile__bar"></i><i class="progress-mobile__bar"></i><i class="progress-mobile__bar"></i><i class="progress-mobile__bar"></i><i class="progress-mobile__bar"></i></div>
+        <p class="wiz__count"><span id="pm-label">Step 1 of 5</span> · <b id="pm-title">Your name</b></p>
       </div>
 
       <section class="step" data-step="0">
@@ -878,6 +881,14 @@ h1,h2,h3{text-wrap:balance}
           <span class="box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
           <span class="toggle-line__body">Include competitive-exam posts<small>UPSC, SSC, state PSC and similar recruitment.</small></span>
         </label>
+      </section>
+
+      <section class="step" data-step="4" hidden>
+        <h2 class="step__title" tabindex="-1">Which states will you work in?</h2>
+        <p class="step__hint">State-government notices are matched to the states you pick. Central government, PSU and bank jobs stay visible everywhere.</p>
+        <div class="chips chips--scroll" id="state-chips" role="group" aria-label="States you will work in"></div>
+        <p class="field__hint" style="margin-top:8px">Pick as many as you like. <strong>All India</strong> shows state jobs from every state.</p>
+        <p class="field__error" id="err-states" hidden></p>
       </section>
 
       <div id="wizard-error" hidden></div>
@@ -995,10 +1006,50 @@ h1,h2,h3{text-wrap:balance}
     { v: 'Autonomous', l: 'Autonomous bodies', h: 'Institutes, research' },
     { v: 'Bank/Regulator', l: 'Bank / regulator', h: 'RBI, SBI, IBPS, NABARD' }
   ];
+  var STATES = [
+    { v: 'All India', l: 'All India', h: 'Every state and UT' },
+    { v: 'Andhra Pradesh', l: 'Andhra Pradesh' },
+    { v: 'Arunachal Pradesh', l: 'Arunachal Pradesh' },
+    { v: 'Assam', l: 'Assam' },
+    { v: 'Bihar', l: 'Bihar' },
+    { v: 'Chhattisgarh', l: 'Chhattisgarh' },
+    { v: 'Goa', l: 'Goa' },
+    { v: 'Gujarat', l: 'Gujarat' },
+    { v: 'Haryana', l: 'Haryana' },
+    { v: 'Himachal Pradesh', l: 'Himachal Pradesh' },
+    { v: 'Jharkhand', l: 'Jharkhand' },
+    { v: 'Karnataka', l: 'Karnataka' },
+    { v: 'Kerala', l: 'Kerala' },
+    { v: 'Madhya Pradesh', l: 'Madhya Pradesh' },
+    { v: 'Maharashtra', l: 'Maharashtra' },
+    { v: 'Manipur', l: 'Manipur' },
+    { v: 'Meghalaya', l: 'Meghalaya' },
+    { v: 'Mizoram', l: 'Mizoram' },
+    { v: 'Nagaland', l: 'Nagaland' },
+    { v: 'Odisha', l: 'Odisha' },
+    { v: 'Punjab', l: 'Punjab' },
+    { v: 'Rajasthan', l: 'Rajasthan' },
+    { v: 'Sikkim', l: 'Sikkim' },
+    { v: 'Tamil Nadu', l: 'Tamil Nadu' },
+    { v: 'Telangana', l: 'Telangana' },
+    { v: 'Tripura', l: 'Tripura' },
+    { v: 'Uttar Pradesh', l: 'Uttar Pradesh' },
+    { v: 'Uttarakhand', l: 'Uttarakhand' },
+    { v: 'West Bengal', l: 'West Bengal' },
+    { v: 'Andaman and Nicobar Islands', l: 'Andaman & Nicobar' },
+    { v: 'Chandigarh', l: 'Chandigarh' },
+    { v: 'Dadra and Nagar Haveli and Daman and Diu', l: 'Dadra & Nagar Haveli and Daman & Diu' },
+    { v: 'Delhi', l: 'Delhi' },
+    { v: 'Jammu and Kashmir', l: 'Jammu & Kashmir' },
+    { v: 'Ladakh', l: 'Ladakh' },
+    { v: 'Lakshadweep', l: 'Lakshadweep' },
+    { v: 'Puducherry', l: 'Puducherry' }
+  ];
+  var ALL_STATES = STATES.map(function (s) { return s.v; });
   var DEGREE_LABELS = {};
   DEGREES.forEach(function (d) { DEGREE_LABELS[d.v] = d.l; });
-  var CTA = ['Continue to category', 'Continue to qualification', 'Continue to experience', 'See my matches'];
-  var STEP_TITLES = ['Your name', 'Age & category', 'Qualification', 'Experience & alerts'];
+  var CTA = ['Continue to category', 'Continue to qualification', 'Continue to experience', 'Continue to states', 'See my matches'];
+  var STEP_TITLES = ['Your name', 'Age & category', 'Qualification', 'Experience & alerts', 'States'];
   var ALL_SECTORS = SECTORS.map(function (s) { return s.v; });
 
   var S = {
@@ -1379,7 +1430,7 @@ h1,h2,h3{text-wrap:balance}
     return matchesPromise;
   }
   /* ---------- onboarding ---------- */
-  var ERROR_HOSTS = { name: 'err-name', dob: 'err-dob', category: 'err-category', degree: 'err-degree', stream: 'err-stream', interests: 'err-interests' };
+  var ERROR_HOSTS = { name: 'err-name', dob: 'err-dob', category: 'err-category', degree: 'err-degree', stream: 'err-stream', interests: 'err-interests', states: 'err-states' };
   var ERROR_INPUTS = { name: '#f-name', dob: '#f-dob' };
   var onbBound = false;
 
@@ -1416,6 +1467,7 @@ h1,h2,h3{text-wrap:balance}
       experience: Number(getRadio('experience') || 0),
       gate: $('#f-gate').checked,
       interests: $$('input[name="interests"]:checked').map(function (i) { return i.value; }),
+      states: $$('input[name="states"]:checked').map(function (i) { return i.value; }),
       competitive: $('#f-competitive').checked
     };
   }
@@ -1425,6 +1477,7 @@ h1,h2,h3{text-wrap:balance}
       name: f.name, age: ageFromDob(f.dob), category: f.category, degree: f.degree,
       stream: f.stream || 'All', experience_years: Number(f.experience) || 0,
       has_gate_score: !!f.gate, interests: f.interests,
+      preferred_states: f.states && f.states.length ? f.states : ['All India'],
       include_competitive_exams: f.competitive !== false
     };
   }
@@ -1434,7 +1487,7 @@ h1,h2,h3{text-wrap:balance}
     if (!f.name || f.name.length < 2 || age === null || age < 16 || age > 65) return false;
     if (!f.category || !f.degree) return false;
     if (streamOptions(f.degree).length && !f.stream) return false;
-    return !!(f.interests && f.interests.length);
+    return !!(f.interests && f.interests.length) && !!(f.states && f.states.length);
   }
   function updateStreamChips() {
     var opts = streamOptions(getRadio('degree'));
@@ -1509,10 +1562,11 @@ h1,h2,h3{text-wrap:balance}
       if (streamOptions(f.degree).length && !f.stream) return { field: 'stream', msg: 'Choose your branch so the right posts reach you.', step: 2 };
     }
     if (step === 3 && f.interests.length === 0) return { field: 'interests', msg: 'Pick at least one sector, or all six to see everything.', step: 3 };
+    if (step === 4 && f.states.length === 0) return { field: 'states', msg: 'Choose at least one state, or All India to see every state.', step: 4 };
     return null;
   }
   function goToStep(i, focus) {
-    S.step = Math.max(0, Math.min(3, i));
+    S.step = Math.max(0, Math.min(4, i));
     $$('.step').forEach(function (el) {
       var on = Number(el.dataset.step) === S.step;
       el.hidden = !on;
@@ -1529,7 +1583,7 @@ h1,h2,h3{text-wrap:balance}
       bar.classList.toggle('is-done', idx < S.step);
       bar.classList.toggle('is-current', idx === S.step);
     });
-    $('#pm-label').textContent = 'Step ' + (S.step + 1) + ' of 4';
+    $('#pm-label').textContent = 'Step ' + (S.step + 1) + ' of 5';
     $('#pm-title').textContent = STEP_TITLES[S.step];
     $('#btn-next-label').textContent = CTA[S.step];
     $('#btn-back').hidden = S.step === 0;
@@ -1549,6 +1603,21 @@ h1,h2,h3{text-wrap:balance}
     } catch (e) { /* ignore */ }
   }
   function clearDraft() { unstore(LS.draft); }
+  function syncStateChips(changed) {
+    var boxes = $$('input[name="states"]');
+    if (!boxes.length) return;
+    var all = boxes.filter(function (b) { return b.value === 'All India'; })[0];
+    var others = boxes.filter(function (b) { return b.value !== 'All India'; });
+    if (changed && changed.checked) {
+      if (changed.value === 'All India') {
+        others.forEach(function (b) { b.checked = false; });
+      } else if (all) {
+        all.checked = false;
+      }
+    }
+    var any = boxes.some(function (b) { return b.checked; });
+    if (!any && all) all.checked = true;
+  }
   function fillForm(f) {
     f = f || {};
     $('#f-name').value = f.name || '';
@@ -1565,6 +1634,9 @@ h1,h2,h3{text-wrap:balance}
     $('#f-competitive').checked = f.competitive !== false;
     var picks = f.interests && f.interests.length ? f.interests : ALL_SECTORS.slice();
     checkboxChips($('#sector-chips'), 'interests', SECTORS, picks);
+    var statePicks = f.states && f.states.length ? f.states : ['All India'];
+    checkboxChips($('#state-chips'), 'states', STATES, statePicks);
+    syncStateChips(null);
     updateGate();
     updateAgeReadout();
   }
@@ -1572,7 +1644,8 @@ h1,h2,h3{text-wrap:balance}
     return {
       name: p.name, dob: readStore(LS.dob) || '', category: p.category, degree: p.degree,
       stream: p.stream, experience: p.experience_years, gate: p.has_gate_score,
-      interests: p.interests, competitive: p.include_competitive_exams
+      interests: p.interests, states: p.preferred_states || ['All India'],
+      competitive: p.include_competitive_exams
     };
   }
   function showWizardError(message, retry) {

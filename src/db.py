@@ -13,6 +13,7 @@ from typing import Literal
 
 from rapidfuzz import fuzz
 
+from config.states import ALL_INDIA, infer_state
 from src.models import JobOpening, UserProfile
 
 UpsertStatus = Literal[
@@ -190,6 +191,7 @@ class JobRepository:
                     canonical_key TEXT UNIQUE NOT NULL,
                     organization TEXT NOT NULL,
                     org_type TEXT NOT NULL,
+                    state TEXT NOT NULL DEFAULT 'All India',
                     post_title TEXT NOT NULL,
                     role_level TEXT NOT NULL,
                     domains_json TEXT NOT NULL,
@@ -239,6 +241,7 @@ class JobRepository:
                     has_gate_score INTEGER NOT NULL DEFAULT 0,
                     interests_json TEXT NOT NULL,
                     include_competitive_exams INTEGER NOT NULL DEFAULT 1,
+                    preferred_states_json TEXT NOT NULL DEFAULT '["All India"]',
                     updated_at TEXT NOT NULL
                 );
 
@@ -265,10 +268,42 @@ class JobRepository:
                 "eligible_branches_json": "TEXT NOT NULL DEFAULT '[\"All\"]'",
                 "requires_gate": "INTEGER NOT NULL DEFAULT 0",
                 "is_competitive_exam": "INTEGER NOT NULL DEFAULT 0",
+                "state": "TEXT NOT NULL DEFAULT 'All India'",
             }
             for col_name, col_def in migrations.items():
                 if col_name not in cols:
                     conn.execute(f"ALTER TABLE jobs ADD COLUMN {col_name} {col_def}")
+
+            profile_cols = {
+                r["name"]
+                for r in conn.execute("PRAGMA table_info(user_profiles)").fetchall()
+            }
+            if "preferred_states_json" not in profile_cols:
+                conn.execute(
+                    "ALTER TABLE user_profiles ADD COLUMN preferred_states_json "
+                    "TEXT NOT NULL DEFAULT '[\"All India\"]'"
+                )
+
+            # Existing state-government rows predate the state column. Fill only
+            # rows we can identify confidently; leave everything else as
+            # All India so no notice is hidden by a guessed preference.
+            for row in conn.execute(
+                "SELECT id, organization, post_title, official_url, state "
+                "FROM jobs WHERE org_type = 'State Gov'"
+            ).fetchall():
+                if row["state"] not in (None, "", ALL_INDIA):
+                    continue
+                inferred = infer_state(
+                    row["organization"],
+                    row["post_title"],
+                    row["official_url"],
+                    "State Gov",
+                )
+                if inferred != ALL_INDIA:
+                    conn.execute(
+                        "UPDATE jobs SET state = ? WHERE id = ?",
+                        (inferred, row["id"]),
+                    )
 
     def is_url_seen(self, url: str) -> bool:
         with self._connect() as conn:
@@ -296,6 +331,7 @@ class JobRepository:
         params: list[object] = [
             job.organization,
             job.org_type,
+            job.state,
             job.post_title,
             job.role_level,
             json.dumps(job.domains),
@@ -327,7 +363,7 @@ class JobRepository:
         conn.execute(
             f"""
             UPDATE jobs
-            SET organization = ?, org_type = ?, post_title = ?, role_level = ?,
+            SET organization = ?, org_type = ?, state = ?, post_title = ?, role_level = ?,
                 domains_json = ?, advt_number = ?, total_vacancies = ?, qualification = ?,
                 age_limit = ?, salary_or_pay_level = ?, application_fee = ?, selection_process = ?,
                 last_date = ?, official_url = ?, apply_url = ?, summary = ?,
@@ -353,6 +389,13 @@ class JobRepository:
         parsed_deadline = parse_deadline(job.last_date)
         if parsed_deadline is not None and parsed_deadline < ref_date:
             return "expired"
+
+        if job.state == ALL_INDIA and job.org_type == "State Gov":
+            inferred = infer_state(
+                job.organization, job.post_title, job.official_url, job.org_type
+            )
+            if inferred != ALL_INDIA:
+                job = job.model_copy(update={"state": inferred})
 
         canonical_key = compute_canonical_key(job)
         now = datetime.now(timezone.utc).isoformat()
@@ -412,19 +455,20 @@ class JobRepository:
             conn.execute(
                 """
                 INSERT INTO jobs (
-                    canonical_key, organization, org_type, post_title, role_level,
+                    canonical_key, organization, org_type, state, post_title, role_level,
                     domains_json, advt_number, total_vacancies, qualification,
                     age_limit, salary_or_pay_level, application_fee, selection_process,
                     last_date, official_url, apply_url, summary, source_track,
                     trust_level, verification_note, min_age, max_age_general,
                     min_experience_years, eligible_degrees_json, eligible_branches_json,
                     requires_gate, is_competitive_exam, status, discovered_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)
                 """,
                 (
                     canonical_key,
                     job.organization,
                     job.org_type,
+                    job.state,
                     job.post_title,
                     job.role_level,
                     json.dumps(job.domains),
@@ -493,8 +537,8 @@ class JobRepository:
                 INSERT INTO user_profiles (
                     profile_id, name, age, category, degree, stream,
                     experience_years, has_gate_score, interests_json,
-                    include_competitive_exams, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    preferred_states_json, include_competitive_exams, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(profile_id) DO UPDATE SET
                     name = excluded.name,
                     age = excluded.age,
@@ -504,6 +548,7 @@ class JobRepository:
                     experience_years = excluded.experience_years,
                     has_gate_score = excluded.has_gate_score,
                     interests_json = excluded.interests_json,
+                    preferred_states_json = excluded.preferred_states_json,
                     include_competitive_exams = excluded.include_competitive_exams,
                     updated_at = excluded.updated_at
                 """,
@@ -517,6 +562,7 @@ class JobRepository:
                     profile.experience_years,
                     int(profile.has_gate_score),
                     json.dumps(profile.interests),
+                    json.dumps(profile.preferred_states),
                     int(profile.include_competitive_exams),
                     now,
                 ),
@@ -540,6 +586,7 @@ class JobRepository:
             experience_years=row["experience_years"],
             has_gate_score=bool(row["has_gate_score"]),
             interests=json.loads(row["interests_json"]),
+            preferred_states=json.loads(row["preferred_states_json"] or '["All India"]'),
             include_competitive_exams=bool(row["include_competitive_exams"]),
         )
 

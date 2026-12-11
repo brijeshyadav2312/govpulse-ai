@@ -40,11 +40,54 @@ DEFAULT_RSS_FEEDS: list[dict[str, str]] = [
         "name": "IndGovtJobs Police",
         "url": "https://www.indgovtjobs.in/feeds/posts/default/-/Police%20Jobs?alt=rss",
     },
-    {
-        "name": "IndGovtJobs Uttar Pradesh",
-        "url": "https://www.indgovtjobs.in/feeds/posts/default/-/Uttar%20Pradesh%20Jobs?alt=rss",
-    },
 ]
+
+# One feed per state/UT that IndGovtJobs publishes. Each run samples a handful
+# of items per state; the shared queue then fills gaps the national feed misses.
+_STATE_FEED_NAMES: tuple[str, ...] = (
+    "Andhra Pradesh",
+    "Assam",
+    "Bihar",
+    "Chhattisgarh",
+    "Goa",
+    "Gujarat",
+    "Haryana",
+    "Himachal Pradesh",
+    "Jharkhand",
+    "Karnataka",
+    "Kerala",
+    "Madhya Pradesh",
+    "Maharashtra",
+    "Manipur",
+    "Meghalaya",
+    "Mizoram",
+    "Odisha",
+    "Punjab",
+    "Rajasthan",
+    "Sikkim",
+    "Tamil Nadu",
+    "Telangana",
+    "Tripura",
+    "Uttar Pradesh",
+    "Uttarakhand",
+    "West Bengal",
+    "Chandigarh",
+    "Delhi",
+    "Jammu and Kashmir",
+    "Ladakh",
+    "Puducherry",
+)
+
+DEFAULT_RSS_FEEDS.extend(
+    {
+        "name": f"IndGovtJobs {state}",
+        "url": "https://www.indgovtjobs.in/feeds/posts/default/-/"
+        + state.replace(" ", "%20")
+        + "%20Jobs?alt=rss",
+        "max_items": "6",
+    }
+    for state in _STATE_FEED_NAMES
+)
 
 
 # Comprehensive discovery tracks covering all user-requested fields, roles, orgs, and exams

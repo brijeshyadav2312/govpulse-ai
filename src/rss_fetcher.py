@@ -155,6 +155,10 @@ def _fetch_feed(
 ) -> list[RawFeedItem]:
     name = feed["name"]
     url = feed["url"]
+    try:
+        limit = max(1, min(max_per_feed, int(feed.get("max_items", max_per_feed))))
+    except (TypeError, ValueError):
+        limit = max_per_feed
     bucket: list[RawFeedItem] = []
     try:
         resp = httpx.get(
@@ -169,7 +173,7 @@ def _fetch_feed(
         return bucket
 
     for entry in parsed.entries:
-        if len(bucket) >= max_per_feed:
+        if len(bucket) >= limit:
             break
         link = getattr(entry, "link", "").strip()
         title = getattr(entry, "title", "").strip()
@@ -207,7 +211,7 @@ def fetch_rss_items(
     if not feeds:
         return []
 
-    with ThreadPoolExecutor(max_workers=min(5, len(feeds))) as pool:
+    with ThreadPoolExecutor(max_workers=min(10, len(feeds))) as pool:
         per_feed_buckets = list(
             pool.map(lambda feed: _fetch_feed(feed, max_per_feed, cutoff), feeds)
         )

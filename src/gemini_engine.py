@@ -109,7 +109,9 @@ class GeminiJobEngine:
             "official PSU career URLs) and provide the exact official_url.\n"
             "3. Extract accurate vacancies, qualification, age_limit, salary_or_pay_level, "
             "advt_number, min_age, max_age_general, min_experience_years, eligible_degrees, "
-            "eligible_branches, requires_gate, is_competitive_exam, and last_date (YYYY-MM-DD when known).\n"
+            "eligible_branches, requires_gate, is_competitive_exam, state, and last_date "
+            "(YYYY-MM-DD when known). Set state to the Indian state/UT for a state-government "
+            "post, otherwise 'All India'.\n"
             "4. Return up to 8 highest-value active notifications.\n"
             "5. Return only JSON matching the provided schema."
         )
@@ -140,6 +142,7 @@ class GeminiJobEngine:
             sections.append(
                 f"--- ITEM {idx} ---\n"
                 f"Title: {item.title}\n"
+                f"Source: {item.source_name}\n"
                 f"Source URL: {item.link}\n"
                 f"Published: {item.published}\n"
                 f"Content: {body}\n"
@@ -152,8 +155,9 @@ class GeminiJobEngine:
             + "\nRules:\n"
             "1. Only include active job/exam recruitment notifications (skip admit cards, results, syllabus, or expired jobs).\n"
             "2. CRITICAL LINK RULE: Look at `OUTBOUND OFFICIAL LINKS:` in each item. Always set `official_url` to the original official notification PDF or official organization website URL (never the aggregator/RSS URL if an official outbound link is present). Set `apply_url` to the official Apply Online URL if present.\n"
-            "3. Extract ALL details accurately: total_vacancies, qualification, age_limit, min_age, max_age_general, min_experience_years, eligible_degrees, eligible_branches (use 'All' ONLY if open to any stream; do not mix 'All' with specific branches), requires_gate, is_competitive_exam, salary_or_pay_level, application_fee, selection_process, advt_number, last_date, and a detailed 2-3 sentence summary.\n"
-            "4. Return only JSON matching the provided schema."
+            "3. Extract ALL details accurately: total_vacancies, qualification, age_limit, min_age, max_age_general, min_experience_years, eligible_degrees, eligible_branches (use 'All' ONLY if open to any stream; do not mix 'All' with specific branches), requires_gate, is_competitive_exam, salary_or_pay_level, application_fee, selection_process, advt_number, state, last_date, and a detailed 2-3 sentence summary.\n"
+            "4. STATE RULE: Set `state` to the specific Indian state/UT only for state-government, state PSU or state-authority notices. Use the organization, title, article and the source label as evidence. For central government, PSU, bank, railway, defence and all-India notices, set `state` to 'All India'. Never infer a state from the aggregator's location alone.\n"
+            "5. Return only JSON matching the provided schema."
         )
 
         interaction = self._create(

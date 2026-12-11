@@ -143,6 +143,7 @@ def _load_seed_if_empty(repo: JobRepository) -> int:
             job = JobOpening(
                 organization=row["organization"],
                 org_type=row["org_type"],
+                state=row.get("state", "All India"),
                 post_title=row["post_title"],
                 role_level=row["role_level"],
                 domains=json.loads(row.get("domains_json") or "[]"),

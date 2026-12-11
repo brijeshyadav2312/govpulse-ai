@@ -288,3 +288,73 @@ def test_any_graduate_does_not_match_specialized_branch() -> None:
     assert eligible == []
     assert len(blocked) == 1
     assert "branch" in blocked[0]["blocked_by"].lower()
+
+
+def test_preferred_states_multiselect_and_all_india() -> None:
+    jobs = [
+        {
+            "id": "up-1",
+            "organization": "UPPRPB",
+            "org_type": "State Gov",
+            "state": "Uttar Pradesh",
+            "post_title": "UP Police Constable",
+            "qualification": "12th",
+            "min_age": 18,
+            "max_age_general": 25,
+            "min_experience_years": 0.0,
+            "eligible_degrees_json": '["12th"]',
+            "eligible_branches_json": '["All"]',
+            "domains_json": '["Police/Defence"]',
+            "requires_gate": False,
+            "is_competitive_exam": True,
+            "last_date": "2026-12-31",
+        },
+        {
+            "id": "wb-1",
+            "organization": "CMOH Purulia",
+            "org_type": "State Gov",
+            "state": "West Bengal",
+            "post_title": "Medical Officer",
+            "qualification": "12th",
+            "min_age": 18,
+            "max_age_general": 30,
+            "min_experience_years": 0.0,
+            "eligible_degrees_json": '["12th"]',
+            "eligible_branches_json": '["All"]',
+            "domains_json": '["Other"]',
+            "requires_gate": False,
+            "is_competitive_exam": False,
+            "last_date": "2026-12-31",
+        },
+        {
+            "id": "psu-1",
+            "organization": "IOCL",
+            "org_type": "PSU",
+            "state": "All India",
+            "post_title": "Apprentice",
+            "qualification": "12th",
+            "min_age": 18,
+            "max_age_general": 25,
+            "min_experience_years": 0.0,
+            "eligible_degrees_json": '["12th"]',
+            "eligible_branches_json": '["All"]',
+            "domains_json": '["Other"]',
+            "requires_gate": False,
+            "is_competitive_exam": False,
+            "last_date": "2026-12-31",
+        },
+    ]
+    prof = UserProfile(
+        name="MultiState",
+        age=21,
+        degree="12th",
+        stream="All",
+        interests=["PSU", "State Gov"],
+        preferred_states=["Uttar Pradesh", "Delhi"],
+        include_competitive_exams=True,
+    )
+    eligible, blocked = explain_jobs_for_profile(prof, jobs, today=date(2026, 12, 11))
+    assert {j["id"] for j in eligible} == {"up-1", "psu-1"}
+    assert len(blocked) == 1
+    assert blocked[0]["id"] == "wb-1"
+    assert "West Bengal" in blocked[0]["blocked_by"]

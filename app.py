@@ -38,6 +38,8 @@ logger = logging.getLogger(__name__)
 
 DB_PATH = os.getenv("JOBSEARCH_DB_PATH", "data/jobs.db")
 WEB_DIR = Path(__file__).parent / "web"
+DIST_DIR = Path(__file__).parent / "frontend" / "dist"
+UI_DIR = DIST_DIR if (DIST_DIR / "index.html").exists() else WEB_DIR
 SEED_PATH = Path(__file__).parent / "data" / "seed_jobs.json"
 
 _REPO_CACHE: dict[str, JobRepository] = {}
@@ -230,7 +232,13 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="GovPulse AI — Targeted Gov & PSU Job Search", lifespan=lifespan)
-app.mount("/fonts", StaticFiles(directory=WEB_DIR / "fonts"), name="fonts")
+if (DIST_DIR / "assets").exists():
+    app.mount("/assets", StaticFiles(directory=DIST_DIR / "assets"), name="assets")
+app.mount(
+    "/fonts",
+    StaticFiles(directory=UI_DIR / "fonts" if (UI_DIR / "fonts").exists() else WEB_DIR / "fonts"),
+    name="fonts",
+)
 
 
 def get_repo() -> JobRepository:
@@ -246,13 +254,13 @@ def get_repo() -> JobRepository:
 @app.get("/")
 @app.head("/")
 def serve_home() -> FileResponse:
-    return FileResponse(WEB_DIR / "index.html")
+    return FileResponse(UI_DIR / "index.html")
 
 
 @app.get("/favicon.ico", include_in_schema=False)
 def serve_favicon() -> FileResponse:
     return FileResponse(
-        WEB_DIR / "favicon.ico",
+        UI_DIR / "favicon.ico",
         media_type="image/x-icon",
         headers={"Cache-Control": "public, max-age=86400"},
     )
@@ -261,7 +269,7 @@ def serve_favicon() -> FileResponse:
 @app.get("/govpulse-logo.png", include_in_schema=False)
 def serve_brand_logo() -> FileResponse:
     return FileResponse(
-        WEB_DIR / "govpulse-logo.png",
+        UI_DIR / "govpulse-logo.png",
         media_type="image/png",
         headers={"Cache-Control": "public, max-age=86400"},
     )
@@ -270,7 +278,7 @@ def serve_brand_logo() -> FileResponse:
 @app.get("/apple-touch-icon.png", include_in_schema=False)
 def serve_apple_icon() -> FileResponse:
     return FileResponse(
-        WEB_DIR / "apple-touch-icon.png",
+        UI_DIR / "apple-touch-icon.png",
         media_type="image/png",
         headers={"Cache-Control": "public, max-age=86400"},
     )

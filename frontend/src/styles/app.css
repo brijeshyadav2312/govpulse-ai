@@ -315,7 +315,7 @@ svg{display:block}
   .cselect__btn{padding:0 10px;gap:5px;font-size:var(--fs-xs)}
   .cselect__prefix{display:none}
 }
-.filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .filters::-webkit-scrollbar{display:none}
 .chip{
   display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border-strong);background:var(--surface);

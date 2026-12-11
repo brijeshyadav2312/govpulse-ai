@@ -306,3 +306,20 @@ def infer_state(
 def is_state_specific(value: object) -> bool:
     state = normalize_state(value)
     return state not in ("", ALL_INDIA)
+
+
+def infer_state_body(
+    organization: str = "",
+    post_title: str = "",
+    url: str = "",
+) -> str:
+    """Return a state name only for state-domain URLs or known state-owned bodies."""
+    text = f"{organization} {post_title}".casefold()
+    url_l = (url or "").casefold()
+    for fragment, state in _DOMAIN_HINTS:
+        if fragment in url_l:
+            return state
+    for fragment, state in _STATE_BODY_HINTS:
+        if fragment in text:
+            return state
+    return ALL_INDIA

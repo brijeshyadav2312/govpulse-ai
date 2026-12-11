@@ -16,7 +16,12 @@ from typing import Literal
 from rapidfuzz import fuzz
 
 from config.states import ALL_INDIA, infer_state
-from src.models import JobOpening, UserProfile
+from src.models import (
+    JobOpening,
+    UserProfile,
+    reconcile_eligible_degrees,
+    reconcile_job_state,
+)
 from src.verifier import sanitize_official_urls
 
 UpsertStatus = Literal[
@@ -379,6 +384,27 @@ class JobRepository:
                     conn.execute(
                         "UPDATE jobs SET state = ? WHERE id = ?",
                         (inferred, row["id"]),
+                    )
+
+            # Reconcile degree tags and state scope for existing rows so Master's/PG
+            # posts never show as 'AnyGraduate' and national bodies stay 'All India'.
+            for row in conn.execute(
+                "SELECT id, org_type, state, organization, post_title, official_url, "
+                "qualification, eligible_degrees_json FROM jobs"
+            ).fetchall():
+                cur_degs = _load_json(row["eligible_degrees_json"], ["AnyGraduate"])
+                new_degs = reconcile_eligible_degrees(row["qualification"], cur_degs)
+                new_state = reconcile_job_state(
+                    row["org_type"],
+                    row["state"] or ALL_INDIA,
+                    row["organization"],
+                    row["post_title"],
+                    row["official_url"],
+                )
+                if new_degs != cur_degs or new_state != (row["state"] or ALL_INDIA):
+                    conn.execute(
+                        "UPDATE jobs SET eligible_degrees_json = ?, state = ? WHERE id = ?",
+                        (json.dumps(new_degs), new_state, row["id"]),
                     )
 
             # Quarantine notices whose only links are aggregators/social/drive:

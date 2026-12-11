@@ -463,3 +463,104 @@ def test_third_party_urls_are_rejected_and_drive_promoted(tmp_path) -> None:
     assert len(active) == 1
     assert active[0]["official_url"] == "https://psc.wb.gov.in/index.jsp"
     assert active[0]["apply_url"] == "https://psc.wb.gov.in/index.jsp"
+
+
+def test_reconcile_degrees_and_state_scope() -> None:
+    import json
+    from src.models import reconcile_eligible_degrees, reconcile_job_state
+
+    # PG / Master's / Professional-only notices must not accept AnyGraduate/BTech
+    assert reconcile_eligible_degrees(
+        "Master's Degree with NET/SET/PhD as per norms", ["AnyGraduate"]
+    ) == ["MTech", "MSc", "MBA", "MCA"]
+    assert reconcile_eligible_degrees(
+        "Post Graduate Degree with NET/PhD in relevant discipline", ["AnyGraduate"]
+    ) == ["MTech", "MSc", "MBA", "MCA"]
+    assert reconcile_eligible_degrees(
+        "Master\u2019s Degree (55%) + B.Ed.", ["AnyGraduate", "MCA", "MSc"]
+    ) == ["MCA", "MSc"]
+    assert reconcile_eligible_degrees(
+        "CA/ICWA/MBA (Finance)", ["AnyGraduate", "MBA", "CA"]
+    ) == ["MBA", "CA"]
+
+    # Notices explicitly allowing Graduate / Degree + PG keep AnyGraduate
+    assert reconcile_eligible_degrees(
+        "Graduate / Post Graduate in relevant discipline", ["AnyGraduate", "MSc"]
+    ) == ["AnyGraduate", "MSc"]
+    assert reconcile_eligible_degrees(
+        "Degree/PG in GIS / Remote Sensing", ["AnyGraduate", "MSc"]
+    ) == ["AnyGraduate", "MSc"]
+
+    # National Central Gov / PSU / Autonomous bodies stay All India; state bodies keep state
+    assert reconcile_job_state("Central Gov", "Himachal Pradesh", "AIIMS Bilaspur") == "All India"
+    assert reconcile_job_state("PSU", "Himachal Pradesh", "SJVN Limited") == "All India"
+    assert reconcile_job_state(
+        "PSU", "All India", "Madhya Pradesh Road Development Corporation"
+    ) == "Madhya Pradesh"
+    assert reconcile_job_state(
+        "State Gov", "Uttar Pradesh", "Khwaja Moinuddin Chishti Language University"
+    ) == "Uttar Pradesh"
+
+    # End-to-end: BTech + Uttar Pradesh user is blocked from Master's-only post,
+    # while Central Gov AIIMS Bilaspur stays eligible.
+    prof = UserProfile(
+        name="Brijesh",
+        age=28,
+        category="OBC",
+        degree="BTech",
+        stream="IT_CS",
+        interests=["Central Gov", "State Gov", "PSU"],
+        preferred_states=["Uttar Pradesh"],
+    )
+    masters_job = JobOpening(
+        organization="Khwaja Moinuddin Chishti Language University, Lucknow",
+        org_type="State Gov",
+        state="Uttar Pradesh",
+        post_title="Assistant Professor",
+        qualification="Master's Degree with NET/SET/PhD as per norms",
+        last_date="2027-01-01",
+        official_url="https://kmclu.ac.in/notice",
+        min_age=21,
+        max_age_general=None,
+        min_experience_years=0.0,
+        eligible_degrees=["AnyGraduate"],
+        eligible_branches=["All"],
+        requires_gate=False,
+        is_competitive_exam=False,
+    )
+    aiims_job = JobOpening(
+        organization="AIIMS Bilaspur",
+        org_type="Central Gov",
+        state="Himachal Pradesh",
+        post_title="IT Officer",
+        qualification="B.E./B.Tech in Computer Science",
+        last_date="2027-01-01",
+        official_url="https://aiimsbilaspur.edu.in/notice",
+        min_age=18,
+        max_age_general=35,
+        min_experience_years=0.0,
+        eligible_degrees=["BTech"],
+        eligible_branches=["IT_CS"],
+        requires_gate=False,
+        is_competitive_exam=False,
+    )
+    rows = [
+        {
+            **masters_job.model_dump(),
+            "id": 1,
+            "eligible_degrees_json": json.dumps(masters_job.eligible_degrees),
+            "eligible_branches_json": json.dumps(masters_job.eligible_branches),
+            "domains_json": json.dumps(masters_job.domains),
+        },
+        {
+            **aiims_job.model_dump(),
+            "id": 2,
+            "eligible_degrees_json": json.dumps(aiims_job.eligible_degrees),
+            "eligible_branches_json": json.dumps(aiims_job.eligible_branches),
+            "domains_json": json.dumps(aiims_job.domains),
+        },
+    ]
+    el, bl = explain_jobs_for_profile(prof, rows, today=date(2026, 12, 11))
+    assert [j["id"] for j in el] == [2]
+    assert [j["id"] for j in bl] == [1]
+    assert "MTech" in bl[0]["blocked_by"]

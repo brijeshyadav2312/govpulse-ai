@@ -3,9 +3,9 @@
 import re
 from typing import Literal, get_args
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
-from config.states import ALL_INDIA, STATE_OPTIONS, normalize_state
+from config.states import ALL_INDIA, STATE_OPTIONS, infer_state, infer_state_body, normalize_state
 
 VALID_DEGREES: frozenset[str] = frozenset(
     {
@@ -300,6 +300,90 @@ class JobOpening(BaseModel):
     @classmethod
     def _strip_text(cls, value: object) -> str:
         return re.sub(r"\s+", " ", str(value or "")).strip()
+
+    @model_validator(mode="after")
+    def _reconcile_eligibility_fields(self) -> "JobOpening":
+        self.eligible_degrees = reconcile_eligible_degrees(
+            self.qualification, self.eligible_degrees
+        )
+        self.state = reconcile_job_state(
+            self.org_type,
+            self.state,
+            self.organization,
+            self.post_title,
+            self.official_url,
+        )
+        return self
+
+
+_PG_STRIP_RE = re.compile(
+    r"\b(?:post[\s-]*graduat(?:e|ion)(?:\s+degree)?|master(?:['’]s|s)?\s+degree|pg\s+degree|law\s+degree|medical\s+degree)\b",
+    re.IGNORECASE,
+)
+_BACHELOR_OR_LOWER_RE = re.compile(
+    r"\b(?:any\s+graduate|graduat(?:e|ion)|bachelor(?:['’]s|s)?|degree|b\.?tech|b\.?e\.?|b\.?sc|b\.?com|b\.?a\.?|diploma|iti|10th|12th|matric|intermediate)\b",
+    re.IGNORECASE,
+)
+_PG_SIGNAL_RE = re.compile(
+    r"\b(?:master(?:['’]s|s)?|post[\s-]*graduat(?:e|ion)|pg|ph\.?d|m\.?tech|mtech|m\.?e\.?|m\.?sc|msc|mba|pgdm|mca|ll\.?b|llb|mbbs|md|ms|ca|icwa|cma)\b",
+    re.IGNORECASE,
+)
+
+
+def reconcile_eligible_degrees(
+    qualification: str, eligible_degrees: list[str]
+) -> list[str]:
+    """Strip false 'AnyGraduate'/'BTech' tags when qualification requires PG/professional."""
+    degrees = [str(d) for d in (eligible_degrees or []) if str(d)]
+    q = str(qualification or "").strip()
+    if not q:
+        return degrees or ["AnyGraduate"]
+
+    stripped = _PG_STRIP_RE.sub(" ", q)
+    accepts_bachelor = bool(_BACHELOR_OR_LOWER_RE.search(stripped))
+    has_pg_signal = bool(_PG_SIGNAL_RE.search(q))
+    if not (has_pg_signal and not accepts_bachelor):
+        return degrees or ["AnyGraduate"]
+
+    filtered = [d for d in degrees if d not in ("AnyGraduate", "BTech")]
+    if filtered:
+        return filtered
+
+    inferred: list[str] = []
+    if re.search(r"\b(?:m\.?tech|mtech|m\.?e\.?)\b", q, re.IGNORECASE):
+        inferred.append("MTech")
+    if re.search(r"\b(?:m\.?sc|msc)\b", q, re.IGNORECASE):
+        inferred.append("MSc")
+    if re.search(r"\b(?:mba|pgdm)\b", q, re.IGNORECASE):
+        inferred.append("MBA")
+    if re.search(r"\bmca\b", q, re.IGNORECASE):
+        inferred.append("MCA")
+    if re.search(r"\b(?:mbbs|md|ms)\b", q, re.IGNORECASE):
+        inferred.append("MBBS")
+    if re.search(r"\b(?:ll\.?b|llb)\b", q, re.IGNORECASE):
+        inferred.append("LLB")
+    if re.search(r"\b(?:ca|icwa|cma)\b", q, re.IGNORECASE):
+        inferred.append("CA")
+    return inferred or ["MTech", "MSc", "MBA", "MCA"]
+
+
+def reconcile_job_state(
+    org_type: str,
+    state: str,
+    organization: str = "",
+    post_title: str = "",
+    official_url: str = "",
+) -> str:
+    """Keep state scopes for State Gov and state-owned bodies; national bodies stay All India."""
+    norm = normalize_state(state)
+    if org_type == "State Gov":
+        if norm not in ("", ALL_INDIA):
+            return norm
+        return infer_state(organization, post_title, official_url, org_type)
+    body_state = infer_state_body(organization, post_title, official_url)
+    if body_state != ALL_INDIA:
+        return body_state
+    return ALL_INDIA
 
 
 class JobDiscoveryBatch(BaseModel):

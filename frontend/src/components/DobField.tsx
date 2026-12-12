@@ -96,9 +96,6 @@ export function DobField({ value, error, onChange, onClearError }: DobFieldProps
           value={text}
           onChange={(e) => handleType(e.target.value)}
         />
-        <span className="dob__cal-icon" aria-hidden="true">
-          <IconCalendar />
-        </span>
         <input
           className="dob__native"
           type="date"
@@ -113,6 +110,9 @@ export function DobField({ value, error, onChange, onClearError }: DobFieldProps
             onClearError?.();
           }}
         />
+        <span className="dob__cal-icon" aria-hidden="true">
+          <IconCalendar />
+        </span>
       </div>
       <p className="dob__hint">Type the date as DD/MM/YYYY or tap the calendar icon.</p>
       {shownError && (

@@ -137,7 +137,6 @@ export default function App() {
   const syncNewJobs = useCallback((eligible: JobOpening[], ruledOut: JobOpening[]) => {
     const combined = eligible.concat(ruledOut);
     const current: Record<string, 1> = {};
-    const fresh: Record<string, 1> = {};
     const now = Date.now();
     const todayKey = new Date(now).toDateString();
     const freshCutoff = now - 24 * 60 * 60 * 1000;
@@ -151,11 +150,8 @@ export default function App() {
       const rt = releaseTime(j);
       if (rt <= 0 || rt < freshCutoff) return;
       const sameDay = new Date(rt).toDateString() === todayKey;
-      if (sameDay || rt >= recentOverlapCutoff) {
-        fresh[id] = 1;
-        if (!viewed[id]) {
-          next[id] = 1;
-        }
+      if ((sameDay || rt >= recentOverlapCutoff) && !viewed[id]) {
+        next[id] = 1;
       }
     });
 

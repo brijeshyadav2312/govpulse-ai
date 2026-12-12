@@ -35,6 +35,11 @@ UpsertStatus = Literal[
 
 _TRUST_RANK = {"UNVERIFIED": 0, "PARTIAL": 1, "VERIFIED": 2}
 
+
+def trust_rank(level: str) -> int:
+    """Public trust ordering, so callers can compare levels without internals."""
+    return _TRUST_RANK.get(str(level or ""), 0)
+
 # Tokens that do not identify a specific post. They are ignored when checking
 # whether two titles describe the same recruitment or two different exams.
 _TITLE_STOPWORDS: frozenset[str] = frozenset(
@@ -627,6 +632,16 @@ class JobRepository:
             seen_cnt = conn.execute("SELECT COUNT(*) AS cnt FROM seen_urls").fetchone()["cnt"]
             stats["seen_urls"] = seen_cnt
             return stats
+
+    def get_canonical_trust(self) -> dict[str, str]:
+        """Map stored canonical keys to their trust level for seed sync decisions."""
+        with self._connect() as conn:
+            rows = conn.execute("SELECT canonical_key, trust_level FROM jobs").fetchall()
+        return {
+            str(r["canonical_key"]): str(r["trust_level"] or "UNVERIFIED")
+            for r in rows
+            if r["canonical_key"]
+        }
 
     def get_all_active_jobs(self, today: date | None = None) -> list[dict]:
         """Return all non-expired, matchable jobs from the database."""

@@ -564,3 +564,20 @@ def test_reconcile_degrees_and_state_scope() -> None:
     assert [j["id"] for j in el] == [2]
     assert [j["id"] for j in bl] == [1]
     assert "MTech" in bl[0]["blocked_by"]
+
+
+def test_reconcile_job_state_canonicalises_unknown_values() -> None:
+    from src.models import reconcile_job_state
+
+    # A city or abbreviation in the state field is re-inferred instead of
+    # being kept as a value no user preference can ever match.
+    assert (
+        reconcile_job_state("State Gov", "Bangalore", "Karnataka Public Service Commission")
+        == "Karnataka"
+    )
+    assert (
+        reconcile_job_state("State Gov", "Prayagraj", "Allahabad High Court")
+        == "Uttar Pradesh"
+    )
+    assert reconcile_job_state("State Gov", "Atlantis", "Mystery Trust") == "All India"
+    assert reconcile_job_state("State Gov", "Uttar Pradesh", "Anything") == "Uttar Pradesh"

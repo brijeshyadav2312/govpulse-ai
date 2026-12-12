@@ -367,6 +367,11 @@ def reconcile_eligible_degrees(
     return inferred or ["MTech", "MSc", "MBA", "MCA"]
 
 
+_CANONICAL_STATES: frozenset[str] = frozenset(
+    normalize_state(name) for name in STATE_OPTIONS
+) | {ALL_INDIA}
+
+
 def reconcile_job_state(
     org_type: str,
     state: str,
@@ -377,8 +382,14 @@ def reconcile_job_state(
     """Keep state scopes for State Gov and state-owned bodies; national bodies stay All India."""
     norm = normalize_state(state)
     if org_type == "State Gov":
-        if norm not in ("", ALL_INDIA):
+        # A city or shorthand ("Bangalore", "UP") would never match a user's
+        # canonical preferred state, hiding the notice. Re-infer those.
+        if norm in _CANONICAL_STATES and norm != ALL_INDIA:
             return norm
+        # The state field itself may hold a city ("Prayagraj") or abbreviation.
+        from_state_field = infer_state(norm, "", "", org_type)
+        if from_state_field != ALL_INDIA:
+            return from_state_field
         return infer_state(organization, post_title, official_url, org_type)
     body_state = infer_state_body(organization, post_title, official_url)
     if body_state != ALL_INDIA:

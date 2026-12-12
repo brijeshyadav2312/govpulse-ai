@@ -97,10 +97,12 @@ npm run e2e
    `RENDER_APP_URL` = `https://your-app.onrender.com` so
    `.github/workflows/keep_fresh.yml` refreshes jobs every 6 hours.
 
-> **Storage note:** Render's free filesystem is ephemeral, so the SQLite database is
-> rebuilt from `data/seed_jobs.json` (plus a fresh discovery run) after each restart.
-> For durable history, point `JOBSEARCH_DB_PATH` at a persistent volume or an
-> external database.
+> **Storage note:** Render's free filesystem is ephemeral, so a local SQLite database
+> is rebuilt from `data/seed_jobs.json` (plus a fresh discovery run) after each
+> restart. For durable history, create a free [Turso](https://turso.tech) database
+> and set `TURSO_DATABASE_URL` (`libsql://…`) and `TURSO_AUTH_TOKEN` in Render's
+> environment; the app switches to Turso automatically when those are present.
+> Otherwise it keeps using `JOBSEARCH_DB_PATH` (a persistent volume also works).
 
 ## Notes on correctness
 

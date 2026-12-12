@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse, RedirectResponse, Response, Streamin
 from fastapi.staticfiles import StaticFiles
 
 from config.categories import DEFAULT_RSS_FEEDS
-from src.db import JobRepository
+from src.db import JobRepository, compute_canonical_key, trust_rank
 from src.gemini_engine import GeminiJobEngine
 from src.matcher import explain_jobs_for_profile
 from src.models import JobOpening, UserProfile, VALID_DEGREES
@@ -149,6 +149,10 @@ def _load_seed_if_empty(repo: JobRepository) -> int:
         logger.exception("Could not read %s", SEED_PATH)
         return 0
     inserted = 0
+    # On Turso every upsert is a network round-trip, so do not re-submit rows
+    # that are already stored at the same or better trust level. The seed still
+    # adds newly verified jobs and upgrades rows that were only PARTIAL.
+    stored_trust = repo.get_canonical_trust()
     for row in rows:
         try:
             job = JobOpening(
@@ -177,14 +181,20 @@ def _load_seed_if_empty(repo: JobRepository) -> int:
                 requires_gate=bool(row.get("requires_gate")),
                 is_competitive_exam=bool(row.get("is_competitive_exam")),
             )
+            canonical_key = compute_canonical_key(job)
+            incoming_trust = row.get("trust_level", "UNVERIFIED")
+            stored_level = stored_trust.get(canonical_key)
+            if stored_level is not None and trust_rank(stored_level) >= trust_rank(incoming_trust):
+                continue
             result = repo.upsert_job(
                 job,
                 source_track=row.get("source_track", "seed"),
-                trust_level=row.get("trust_level", "UNVERIFIED"),
+                trust_level=incoming_trust,
                 verification_note=row.get("verification_note", ""),
             )
             if result == "inserted":
                 inserted += 1
+                stored_trust[canonical_key] = incoming_trust
         except Exception:
             logger.exception("Skipping invalid seed job")
     return inserted

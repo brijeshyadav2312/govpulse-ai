@@ -80,7 +80,7 @@ export function JobCard({
 
       <div className="card__signal">
         {isNew && (
-          <span className="signal signal--new" title="New since your last visit">
+          <span className="signal signal--new" title="Recently added notice">
             <span>New</span>
           </span>
         )}

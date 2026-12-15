@@ -9,6 +9,23 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.7
+      # Free instances get 512 MB. glibc hands each new thread its own malloc
+      # arena and rarely returns freed pages, so a scan that parses 37 feeds
+      # across dozens of threads can push RSS far past the live Python heap.
+      - key: MALLOC_ARENA_MAX
+        value: "2"
+      - key: MALLOC_TRIM_THRESHOLD_
+        value: "131072"
+      # One scan an hour keeps peak-memory windows rare; the GitHub cron also
+      # triggers a scan every six hours.
+      - key: AUTO_SCAN_INTERVAL_SECONDS
+        value: "3600"
+      - key: RSS_FETCH_WORKERS
+        value: "4"
+      - key: PAGE_FETCH_WORKERS
+        value: "4"
+      - key: LOGO_IMAGE_CACHE_MAX_BYTES
+        value: "16777216"
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL

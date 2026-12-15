@@ -378,9 +378,13 @@ def verify_urls(official_url: str, apply_url: str = "") -> VerificationResult:
 
 
 def verify_batch_concurrently(
-    url_pairs: list[tuple[str, str]], max_workers: int = 8
+    url_pairs: list[tuple[str, str]], max_workers: int = 4
 ) -> list[VerificationResult]:
-    """Verify multiple (official_url, apply_url) pairs concurrently."""
+    """Verify multiple (official_url, apply_url) pairs concurrently.
+
+    Each worker owns a fresh HTTP client and threads are expensive on a 512 MB
+    instance, so keep the pool small; batches are at most five jobs anyway.
+    """
     if not url_pairs:
         return []
     with ThreadPoolExecutor(max_workers=min(max_workers, len(url_pairs))) as pool:

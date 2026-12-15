@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+import ctypes
+import gc
 import json
 import logging
 import mimetypes
 import os
 import secrets
+import sys
 import threading
 import time
 from contextlib import asynccontextmanager
@@ -52,6 +55,7 @@ _REPO_CACHE: dict[str, JobRepository] = {}
 _REPO_LOCK = threading.Lock()
 
 _DISCOVER_LOCK = threading.Lock()
+_DISCOVER_RUN_LOCK = threading.Lock()
 _LAST_DISCOVER_AT = 0.0
 _DISCOVER_COOLDOWN = float(os.getenv("DISCOVER_COOLDOWN_SECONDS", "300"))
 # Feeds overlap (a post appears in both the site-wide and label feeds), and a
@@ -66,12 +70,20 @@ _LOGO_MISS_TTL = float(os.getenv("LOGO_MISS_TTL_SECONDS", str(6 * 60 * 60)))
 
 # Downloaded logo bytes are cached in-process so repeat views never touch a
 # third-party favicon service, and the browser gets a same-origin, immutable URL.
+# The cache is byte-budgeted: a public endpoint must not be able to pin hundreds
+# of megabytes of favicons in a 512 MB Render instance.
 _LOGO_IMAGE_CACHE: dict[str, tuple[float, str, bytes]] = {}
 _LOGO_IMAGE_LOCK = threading.Lock()
 _LOGO_IMAGE_MISS_AT: dict[str, float] = {}
 _LOGO_IMAGE_TTL = float(os.getenv("LOGO_IMAGE_TTL_SECONDS", str(7 * 24 * 60 * 60)))
 _LOGO_IMAGE_MISS_TTL = float(os.getenv("LOGO_IMAGE_MISS_TTL_SECONDS", str(6 * 60 * 60)))
 _LOGO_IMAGE_MAX_BYTES = 512 * 1024
+_LOGO_IMAGE_CACHE_BUDGET = max(
+    _LOGO_IMAGE_MAX_BYTES, int(os.getenv("LOGO_IMAGE_CACHE_MAX_BYTES", str(16 * 1024 * 1024)))
+)
+_LOGO_IMAGE_CACHE_ENTRIES = max(8, int(os.getenv("LOGO_IMAGE_CACHE_MAX_ENTRIES", "96")))
+# Domain -> miss-time maps are filled from user input, so they need a ceiling too.
+_LOGO_MISS_MAX_ENTRIES = max(64, int(os.getenv("LOGO_MISS_MAX_ENTRIES", "1024")))
 _LOGO_FETCH_TIMEOUT = float(os.getenv("LOGO_FETCH_TIMEOUT_SECONDS", "2.5"))
 _LOGO_FETCH_HEADERS = {
     "User-Agent": (
@@ -79,6 +91,61 @@ _LOGO_FETCH_HEADERS = {
         "(KHTML, like Gecko) Chrome/126 Safari/537.36"
     )
 }
+
+
+def _prune_misses(misses: dict[str, float], limit: int = _LOGO_MISS_MAX_ENTRIES) -> None:
+    """Drop the oldest entries once a miss map grows past its ceiling.
+
+    The caller must already hold the matching lock.
+    """
+    overflow = len(misses) - limit
+    if overflow <= 0:
+        return
+    for key in sorted(misses, key=misses.get)[:overflow]:
+        misses.pop(key, None)
+
+
+def _cache_logo_image(domain: str, content_type: str, blob: bytes, now: float) -> None:
+    """Store logo bytes while keeping the cache inside its byte budget."""
+    if len(blob) > _LOGO_IMAGE_CACHE_BUDGET:
+        return
+    with _LOGO_IMAGE_LOCK:
+        _LOGO_IMAGE_CACHE[domain] = (now, content_type, blob)
+        total = sum(len(entry[2]) for entry in _LOGO_IMAGE_CACHE.values())
+        while (
+            total > _LOGO_IMAGE_CACHE_BUDGET
+            or len(_LOGO_IMAGE_CACHE) > _LOGO_IMAGE_CACHE_ENTRIES
+        ):
+            oldest = min(_LOGO_IMAGE_CACHE, key=lambda key: _LOGO_IMAGE_CACHE[key][0])
+            total -= len(_LOGO_IMAGE_CACHE.pop(oldest)[2])
+
+
+def _rss_mb() -> float | None:
+    """Resident set size in MB (Linux/proc only); used to log scan memory."""
+    try:
+        with open("/proc/self/statm", encoding="ascii") as fh:
+            pages = int(fh.read().split()[1])
+        return pages * os.sysconf("SC_PAGE_SIZE") / 1048576
+    except Exception:
+        return None
+
+
+def _release_free_memory() -> None:
+    """Drop cyclic garbage and hand freed heap pages back to the OS.
+
+    A scan parses dozens of feed documents and page bodies, then releases them.
+    glibc keeps those pages in per-thread arenas by default, so RSS stays at the
+    scan's high-water mark long after the live heap shrinks. On a 512 MB Render
+    instance that is exactly the memory the platform counts and kills for.
+    ``malloc_trim`` is Linux-only; elsewhere this is just a ``gc.collect()``.
+    """
+    gc.collect()
+    if not sys.platform.startswith("linux"):
+        return
+    try:
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except Exception:
+        logger.debug("malloc_trim unavailable", exc_info=True)
 
 
 def _logo_image_response(content_type: str, blob: bytes) -> Response:
@@ -202,6 +269,9 @@ def _load_seed_if_empty(repo: JobRepository) -> int:
 
 _SSE_LOCK = threading.Lock()
 _SSE_SUBSCRIBERS: set[tuple[asyncio.AbstractEventLoop, asyncio.Queue[str]]] = set()
+# Browsers reconnect aggressively; without a ceiling a stuck tab farm can pin one
+# queue, task and loop reference per connection for the life of the instance.
+_SSE_MAX_SUBSCRIBERS = max(1, int(os.getenv("SSE_MAX_SUBSCRIBERS", "96")))
 
 
 def _broadcast_event(event_type: str, payload: dict) -> None:
@@ -224,15 +294,18 @@ async def lifespan(_app: FastAPI):
     stop_event = threading.Event()
 
     def _bg_loop() -> None:
+        # Tests must never hit the live feeds or burn Gemini quota.
         try:
-            if len(get_repo().get_all_active_jobs()) < 5 and (
-                os.getenv("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEYS")
+            if (
+                not os.getenv("PYTEST_CURRENT_TEST")
+                and len(get_repo().get_all_active_jobs()) < 5
+                and (os.getenv("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEYS"))
             ):
                 _run_discovery(already_claimed=False)
         except Exception:
             logger.exception("Initial background discovery failed")
 
-        interval = int(os.getenv("AUTO_SCAN_INTERVAL_SECONDS", "900"))
+        interval = int(os.getenv("AUTO_SCAN_INTERVAL_SECONDS", "3600"))
         if interval <= 0 or os.getenv("PYTEST_CURRENT_TEST"):
             return
         while not stop_event.wait(interval):
@@ -267,6 +340,31 @@ def get_repo() -> JobRepository:
             repo = JobRepository(path)
             _REPO_CACHE[path] = repo
         return repo
+
+
+# Render pings /api/stats as the health check. Loading and re-checking every row
+# on each ping was pure waste (and on Turso, a fresh TLS connection each time).
+_ACTIVE_COUNT_TTL = float(os.getenv("ACTIVE_COUNT_CACHE_SECONDS", "60"))
+_ACTIVE_COUNT_LOCK = threading.Lock()
+_ACTIVE_COUNT_CACHE: dict[str, tuple[float, int]] = {}
+
+
+def _cached_active_count(repo: JobRepository) -> int:
+    key = str(repo.db_path)
+    now = time.monotonic()
+    with _ACTIVE_COUNT_LOCK:
+        hit = _ACTIVE_COUNT_CACHE.get(key)
+    if hit is not None and now - hit[0] < _ACTIVE_COUNT_TTL:
+        return hit[1]
+    count = len(repo.get_all_active_jobs())
+    with _ACTIVE_COUNT_LOCK:
+        _ACTIVE_COUNT_CACHE[key] = (now, count)
+    return count
+
+
+def _invalidate_active_count() -> None:
+    with _ACTIVE_COUNT_LOCK:
+        _ACTIVE_COUNT_CACHE.clear()
 
 
 @app.get("/")
@@ -317,7 +415,8 @@ def api_stats() -> dict:
     repo = get_repo()
     return {
         "stats": repo.get_stats(),
-        "active_jobs_count": len(repo.get_all_active_jobs()),
+        "active_jobs_count": _cached_active_count(repo),
+        "process_rss_mb": _rss_mb(),
     }
 
 
@@ -393,6 +492,7 @@ def api_org_logo(domain: str):
             else:
                 with _LOGO_MISS_LOCK:
                     _LOGO_MISS_AT[clean] = now
+                    _prune_misses(_LOGO_MISS_AT)
     if not cached:
         raise HTTPException(status_code=404, detail="Logo not found")
     return RedirectResponse(url=cached, status_code=302)
@@ -426,11 +526,7 @@ def api_org_logo_image(domain: str):
         if not downloaded:
             continue
         ctype, blob = downloaded
-        with _LOGO_IMAGE_LOCK:
-            if len(_LOGO_IMAGE_CACHE) >= 256:
-                oldest = min(_LOGO_IMAGE_CACHE, key=lambda k: _LOGO_IMAGE_CACHE[k][0])
-                _LOGO_IMAGE_CACHE.pop(oldest, None)
-            _LOGO_IMAGE_CACHE[clean] = (now, ctype, blob)
+        _cache_logo_image(clean, ctype, blob, now)
         try:
             if repo.get_cached_logo(clean) != url:
                 repo.save_cached_logo(clean, url)
@@ -442,6 +538,7 @@ def api_org_logo_image(domain: str):
 
     with _LOGO_IMAGE_LOCK:
         _LOGO_IMAGE_MISS_AT[clean] = now
+        _prune_misses(_LOGO_IMAGE_MISS_AT)
     raise HTTPException(
         status_code=404,
         detail="Logo not found",
@@ -489,7 +586,26 @@ def _run_discovery(already_claimed: bool = False) -> dict:
     """Fetch unseen RSS items, extract structured eligibility, verify, and store."""
     if not already_claimed:
         _claim_discovery_slot()
+    # Two overlapping scans roughly double a scan's transient memory. The cron
+    # trigger and the in-process auto-scan used to be able to overlap when a
+    # slow scan outlived the cooldown window.
+    if not _DISCOVER_RUN_LOCK.acquire(blocking=False):
+        raise HTTPException(
+            status_code=409,
+            detail="A discovery scan is already running. Try again shortly.",
+        )
+    try:
+        return _discover_once()
+    finally:
+        _DISCOVER_RUN_LOCK.release()
+        _release_free_memory()
+
+
+def _discover_once() -> dict:
     repo = get_repo()
+    start_rss = _rss_mb()
+    if start_rss is not None:
+        logger.info("Discovery started; RSS %.0f MB", start_rss)
     try:
         raw_items = fetch_rss_items(DEFAULT_RSS_FEEDS, max_per_feed=15)
         unseen = _dedupe_unseen(
@@ -542,6 +658,16 @@ def _run_discovery(already_claimed: bool = False) -> dict:
                 repo.mark_url_seen(item.link)
             processed += len(chunk)
 
+        _invalidate_active_count()
+        end_rss = _rss_mb()
+        if start_rss is not None and end_rss is not None:
+            logger.info(
+                "Discovery finished: %d items, %d inserted; RSS %.0f -> %.0f MB",
+                processed,
+                counts["inserted"],
+                start_rss,
+                end_rss,
+            )
         result_payload = {
             "message": (
                 f"Processed {processed} of {len(batch_items)} items across "
@@ -575,6 +701,11 @@ async def api_events(request: Request) -> StreamingResponse:
     queue: asyncio.Queue[str] = asyncio.Queue(maxsize=32)
     entry = (loop, queue)
     with _SSE_LOCK:
+        if len(_SSE_SUBSCRIBERS) >= _SSE_MAX_SUBSCRIBERS:
+            raise HTTPException(
+                status_code=503,
+                detail="Too many live event streams. Reload to reconnect.",
+            )
         _SSE_SUBSCRIBERS.add(entry)
 
     async def _gen():

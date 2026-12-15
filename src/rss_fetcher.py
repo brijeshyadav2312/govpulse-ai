@@ -5,11 +5,21 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+import os
 import re
 
 from bs4 import BeautifulSoup
 import feedparser
 import httpx
+
+# Feeds and article pages are parsed into full element trees, so a scan's peak
+# memory is driven by how many documents are in flight at once, not by how much
+# text is finally kept. Small batches keep that peak flat on a 512 MB instance.
+_FEED_WORKERS = max(1, int(os.getenv("RSS_FETCH_WORKERS", "4")))
+_FEED_BATCH = max(1, int(os.getenv("RSS_FETCH_BATCH", "8")))
+_PAGE_WORKERS = max(1, int(os.getenv("PAGE_FETCH_WORKERS", "4")))
+_PAGE_MAX_BYTES = max(64 * 1024, int(os.getenv("PAGE_MAX_BYTES", str(1024 * 1024))))
+_HTTP_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; GovJobBot/1.0)"}
 
 _NON_JOB_TITLE_KEYWORDS = (
     "admit card",
@@ -115,27 +125,50 @@ def extract_clean_article(html: str, url: str, max_chars: int = 8000) -> str:
 
 
 def fetch_page_text(url: str, max_chars: int = 8000) -> str:
-    """Fetch a web page, extract clean text, and append outbound official links."""
+    """Fetch a web page, extract clean text, and append outbound official links.
+
+    The body is streamed and capped so a runaway page (some portals serve
+    multi-megabyte HTML) cannot blow the scan's memory budget before
+    BeautifulSoup even starts.
+    """
     try:
-        resp = httpx.get(
+        with httpx.stream(
+            "GET",
             url,
             follow_redirects=True,
             timeout=15.0,
-            headers={"User-Agent": "Mozilla/5.0 (compatible; GovJobBot/1.0)"},
-        )
-        resp.raise_for_status()
-        return extract_clean_article(resp.text, url, max_chars=max_chars)
+            headers=_HTTP_HEADERS,
+        ) as resp:
+            resp.raise_for_status()
+            declared = resp.headers.get("content-length", "")
+            if declared.isdigit() and int(declared) > _PAGE_MAX_BYTES:
+                return ""
+            body = bytearray()
+            for chunk in resp.iter_bytes():
+                body.extend(chunk)
+                if len(body) >= _PAGE_MAX_BYTES:
+                    break
+            if not body:
+                return ""
+            charset = "utf-8"
+            try:
+                charset = resp.charset_encoding or "utf-8"
+            except Exception:
+                pass
+            html = bytes(body).decode(charset, errors="replace")
+        return extract_clean_article(html, url, max_chars=max_chars)
     except Exception:
         return ""
 
 
 def enrich_with_page_text(
-    items: list[RawFeedItem], max_workers: int = 6
+    items: list[RawFeedItem], max_workers: int | None = None
 ) -> list[RawFeedItem]:
     """Fetch article text concurrently and return enriched feed items."""
     if not items:
         return []
-    with ThreadPoolExecutor(max_workers=min(max_workers, len(items))) as pool:
+    workers = min(max_workers or _PAGE_WORKERS, len(items))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
         page_texts = list(pool.map(lambda item: fetch_page_text(item.link), items))
     return [
         RawFeedItem(
@@ -165,7 +198,7 @@ def _fetch_feed(
             url,
             follow_redirects=True,
             timeout=12.0,
-            headers={"User-Agent": "Mozilla/5.0 (compatible; GovJobBot/1.0)"},
+            headers=_HTTP_HEADERS,
         )
         resp.raise_for_status()
         parsed = feedparser.parse(resp.text)
@@ -206,15 +239,23 @@ def fetch_rss_items(
     max_per_feed: int = 10,
     max_age_days: int = 30,
 ) -> list[RawFeedItem]:
-    """Fetch recent job-opening entries across feeds, skipping stale/non-job items."""
+    """Fetch recent job-opening entries across feeds, skipping stale/non-job items.
+
+    Feeds are fetched in small batches so only a handful of parsed XML trees
+    exist at once. Keeping all 37 feeds in flight used to hold ~70 MB of
+    transient element trees during every scan.
+    """
     cutoff = datetime.now(timezone.utc) - timedelta(days=max_age_days)
     if not feeds:
         return []
 
-    with ThreadPoolExecutor(max_workers=min(10, len(feeds))) as pool:
-        per_feed_buckets = list(
-            pool.map(lambda feed: _fetch_feed(feed, max_per_feed, cutoff), feeds)
-        )
+    per_feed_buckets: list[list[RawFeedItem]] = []
+    for start in range(0, len(feeds), _FEED_BATCH):
+        chunk = feeds[start : start + _FEED_BATCH]
+        with ThreadPoolExecutor(max_workers=min(_FEED_WORKERS, len(chunk))) as pool:
+            per_feed_buckets.extend(
+                pool.map(lambda feed: _fetch_feed(feed, max_per_feed, cutoff), chunk)
+            )
 
     # Interleave across feeds so every source gets fair representation
     interleaved: list[RawFeedItem] = []

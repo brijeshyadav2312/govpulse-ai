@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+import time
 
 import pytest
 from fastapi import HTTPException
@@ -145,6 +146,48 @@ def test_discovery_scans_never_overlap(monkeypatch):
 def test_release_free_memory_never_raises():
     app_module._release_free_memory()
     app_module._release_free_memory()
+
+
+def test_logo_fetches_are_bounded_per_page_load(monkeypatch):
+    """Twenty logos at once must not mean twenty outbound clients at once."""
+    limit = app_module._LOGO_FETCH_CONCURRENCY
+    state = {"active": 0, "max": 0}
+    lock = threading.Lock()
+
+    class FakeRepo:
+        def get_cached_logo(self, domain):
+            return None
+
+        def save_cached_logo(self, domain, url):
+            return None
+
+    def fake_download(url):
+        with lock:
+            state["active"] += 1
+            state["max"] = max(state["max"], state["active"])
+        try:
+            time.sleep(0.02)
+            return None
+        finally:
+            with lock:
+                state["active"] -= 1
+
+    monkeypatch.setattr(app_module, "get_repo", lambda: FakeRepo())
+    monkeypatch.setattr(app_module, "_download_logo", fake_download)
+
+    def call(index):
+        try:
+            app_module.api_org_logo_image(f"site{index}.gov.in")
+        except HTTPException:
+            return None
+
+    threads = [threading.Thread(target=call, args=(index,)) for index in range(12)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert 0 < state["max"] <= limit
 
 
 def test_stats_reuses_recent_active_count(monkeypatch):

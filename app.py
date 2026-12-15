@@ -85,6 +85,12 @@ _LOGO_IMAGE_CACHE_ENTRIES = max(8, int(os.getenv("LOGO_IMAGE_CACHE_MAX_ENTRIES",
 # Domain -> miss-time maps are filled from user input, so they need a ceiling too.
 _LOGO_MISS_MAX_ENTRIES = max(64, int(os.getenv("LOGO_MISS_MAX_ENTRIES", "1024")))
 _LOGO_FETCH_TIMEOUT = float(os.getenv("LOGO_FETCH_TIMEOUT_SECONDS", "2.5"))
+# A job grid asks for every logo at once. Without a gate each request opened its
+# own outbound client (and TLS buffers) at the same time, which is the largest
+# memory/thread burst an ordinary page load can cause.
+_LOGO_FETCH_CONCURRENCY = max(1, int(os.getenv("LOGO_FETCH_CONCURRENCY", "4")))
+_LOGO_FETCH_WAIT = float(os.getenv("LOGO_FETCH_WAIT_SECONDS", "1.5"))
+_LOGO_FETCH_SEMAPHORE = threading.BoundedSemaphore(_LOGO_FETCH_CONCURRENCY)
 _LOGO_FETCH_HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -521,20 +527,31 @@ def api_org_logo_image(domain: str):
         )
 
     repo = get_repo()
-    for url in _logo_provider_urls(clean, repo):
-        downloaded = _download_logo(url)
-        if not downloaded:
-            continue
-        ctype, blob = downloaded
-        _cache_logo_image(clean, ctype, blob, now)
-        try:
-            if repo.get_cached_logo(clean) != url:
-                repo.save_cached_logo(clean, url)
-        except Exception:
-            logger.exception("Could not store the logo source for %s", clean)
-        with _LOGO_IMAGE_LOCK:
-            _LOGO_IMAGE_MISS_AT.pop(clean, None)
-        return _logo_image_response(ctype, blob)
+    if not _LOGO_FETCH_SEMAPHORE.acquire(timeout=_LOGO_FETCH_WAIT):
+        # The page can render without this icon; do not queue request threads
+        # behind a slow provider.
+        raise HTTPException(
+            status_code=404,
+            detail="Logo not found",
+            headers={"Cache-Control": "public, max-age=30"},
+        )
+    try:
+        for url in _logo_provider_urls(clean, repo):
+            downloaded = _download_logo(url)
+            if not downloaded:
+                continue
+            ctype, blob = downloaded
+            _cache_logo_image(clean, ctype, blob, now)
+            try:
+                if repo.get_cached_logo(clean) != url:
+                    repo.save_cached_logo(clean, url)
+            except Exception:
+                logger.exception("Could not store the logo source for %s", clean)
+            with _LOGO_IMAGE_LOCK:
+                _LOGO_IMAGE_MISS_AT.pop(clean, None)
+            return _logo_image_response(ctype, blob)
+    finally:
+        _LOGO_FETCH_SEMAPHORE.release()
 
     with _LOGO_IMAGE_LOCK:
         _LOGO_IMAGE_MISS_AT[clean] = now
